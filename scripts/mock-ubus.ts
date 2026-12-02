@@ -156,6 +156,54 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'file.write': ({ path, data }) => ((files[path] = data), {}),
 	'luci.setPassword': () => ({}),
 	'luci.getVersion': () => ({ branch: 'mock', revision: '0' }),
+	'system.info': () => ({
+		uptime: 93784,
+		load: [6553, 3277, 1638],
+		memory: { total: 128e6, available: 60e6 },
+		root: { total: 15e6, used: 9e6, free: 6e6 },
+		tmp: { total: 64e6, used: 2e6, free: 62e6 }
+	}),
+	'network.interface.dump': () => ({
+		interface: [
+			{
+				interface: 'lan',
+				proto: 'static',
+				up: true,
+				uptime: 90000,
+				device: 'br-lan',
+				l3_device: 'br-lan',
+				'ipv4-address': [{ address: '192.168.1.1', mask: 24 }]
+			},
+			{
+				interface: 'wan',
+				proto: 'dhcp',
+				up: true,
+				uptime: 90000,
+				l3_device: 'eth0.2',
+				'ipv4-address': [{ address: '203.0.113.9', mask: 24 }],
+				route: [{ target: '0.0.0.0', mask: 0, nexthop: '203.0.113.1' }],
+				'dns-server': ['1.1.1.1']
+			}
+		]
+	}),
+	'network.device.status': () => ({}),
+	'luci-rpc.getDHCPLeases': () => ({
+		dhcp_leases: [
+			{ hostname: 'printer', macaddr: '00:11:22:33:44:55', ipaddr: '192.168.1.50', expires: 3600 }
+		]
+	}),
+	'luci-rpc.getHostHints': () => ({
+		'00:11:22:33:44:55': { name: 'printer', ipv4: '192.168.1.50' }
+	}),
+	'iwinfo.scan': () => ({ results: [] }),
+	'luci.getRealtimeStats': () => ({ result: [] }),
+	'luci.getProcessList': () => ({ result: [] }),
+	'luci.getConntrackList': () => ({ result: [] }),
+	'luci.getLEDs': () => ({}),
+	'luci.https-dns-proxy.getInitStatus': () => ({}),
+	'log.read': () => ({ log: [] }),
+	'rpc-sys.packagelist': () => ({ packages: { luci: '1', 'nyx-mock': '0' } }),
+	'file.exec': () => ({ code: 1 }),
 	'rc.list': () => ({
 		network: { start: 20, enabled: true, running: true },
 		dnsmasq: { start: 19, enabled: true, running: true }
@@ -181,7 +229,7 @@ Bun.serve({
 						return { jsonrpc: '2.0', id, result: [4] };
 					}
 				})()
-			: { jsonrpc: '2.0', id, result: [6] };
+			: (console.log(`mock: no handler for ${obj}.${method}`), { jsonrpc: '2.0', id, result: [4] });
 		return Response.json(body);
 	}
 });
