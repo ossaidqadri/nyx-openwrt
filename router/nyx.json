@@ -1,0 +1,36 @@
+{
+	"nyx": {
+		"description": "Nyx router UI (read-only)",
+		"read": {
+			"ubus": {
+				"file": ["read", "exec"],
+				"system": ["info", "board"],
+				"rc": ["list"],
+				"log": ["read"],
+				"rpc-sys": ["packagelist"],
+				"iwinfo": ["assoclist", "scan"],
+				"luci": ["getRealtimeStats", "getProcessList", "getConntrackList", "getVersion"],
+				"luci-rpc": ["getDHCPLeases", "getHostHints", "getWirelessDevices"],
+				"luci.https-dns-proxy": ["getInitStatus"],
+				"network.device": ["status"],
+				"network.interface": ["dump"]
+			},
+			"uci": [
+				"wireless",
+				"network",
+				"dhcp",
+				"firewall",
+				"system",
+				"https-dns-proxy",
+				"dropbear",
+				"uhttpd"
+			],
+			"file": {
+				"/etc/crontabs/root": ["read"],
+				"/etc/dropbear/authorized_keys": ["read"],
+				"/usr/bin/zerotier-cli -j listnetworks": ["exec"],
+				"/usr/sbin/nlbw -c json -g mac,ip": ["exec"]
+			}
+		}
+	}
+}
