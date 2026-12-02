@@ -30,7 +30,7 @@
 				"/etc/dropbear/authorized_keys": ["read"],
 				"/usr/bin/zerotier-cli -j listnetworks": ["exec"],
 				"/bin/ping": ["exec"],
-				"/usr/bin/traceroute": ["exec"],
+				"/bin/traceroute": ["exec"],
 				"/usr/bin/nslookup": ["exec"],
 				"/usr/sbin/nlbw -c json -g mac,ip": ["exec"]
 			}

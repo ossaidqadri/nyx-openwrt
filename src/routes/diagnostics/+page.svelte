@@ -10,7 +10,7 @@
 	// is passed as one argument (no shell), after a strict pattern check.
 	const tools: Record<string, { cmd: string; args: string[] }> = {
 		Ping: { cmd: '/bin/ping', args: ['-c', '4', '-W', '2'] },
-		Traceroute: { cmd: '/usr/bin/traceroute', args: ['-m', '15', '-w', '2'] },
+		Traceroute: { cmd: '/bin/traceroute', args: ['-m', '15', '-w', '2'] },
 		Nslookup: { cmd: '/usr/bin/nslookup', args: [] }
 	};
 	let tool = $state('Ping');
