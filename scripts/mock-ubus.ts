@@ -47,6 +47,17 @@ let live = seed({
 		]
 	],
 	dhcp: [
+		[
+			'dnsmasq0',
+			'dnsmasq',
+			{
+				domain: 'lan',
+				domainneeded: '1',
+				rebind_protection: '1',
+				cachesize: '1000',
+				server: ['1.1.1.1']
+			}
+		],
 		['lan', 'dhcp', { interface: 'lan', start: '100', limit: '150', leasetime: '12h' }],
 		['h1', 'host', { name: 'printer', mac: '00:11:22:33:44:55', ip: '192.168.1.50' }]
 	],
@@ -234,7 +245,10 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'luci.https-dns-proxy.getInitStatus': () => ({}),
 	'log.read': () => ({ log: [] }),
 	'rpc-sys.packagelist': () => ({ packages: { luci: '1', 'nyx-mock': '0' } }),
-	'file.exec': () => ({ code: 1 }),
+	'file.exec': ({ command, params }) => ({
+		code: 0,
+		stdout: `mock ${command} ${params.join(' ')}\n`
+	}),
 	'rc.list': () => ({
 		network: { start: 20, enabled: true, running: true },
 		dnsmasq: { start: 19, enabled: true, running: true }

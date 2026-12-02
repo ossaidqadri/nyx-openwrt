@@ -15,6 +15,7 @@ import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
 import ServerIcon from '@lucide/svelte/icons/server';
 import ShieldIcon from '@lucide/svelte/icons/shield';
 import SlidersIcon from '@lucide/svelte/icons/sliders-horizontal';
+import StethoscopeIcon from '@lucide/svelte/icons/stethoscope';
 import UserCogIcon from '@lucide/svelte/icons/user-cog';
 import UsersIcon from '@lucide/svelte/icons/users';
 import WifiIcon from '@lucide/svelte/icons/wifi';
@@ -39,7 +40,8 @@ export const nav = [
 			{ href: '/interfaces', label: 'Interfaces', icon: NetworkIcon },
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon },
 			{ href: '/devices', label: 'Devices', icon: UsersIcon },
-			{ href: '/dhcp', label: 'DHCP and DNS', icon: BlocksIcon }
+			{ href: '/dhcp', label: 'DHCP and DNS', icon: BlocksIcon },
+			{ href: '/diagnostics', label: 'Diagnostics', icon: StethoscopeIcon }
 		]
 	},
 	{

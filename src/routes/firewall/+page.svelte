@@ -8,7 +8,7 @@
 	import { firewall } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
-	import { isOn, uci } from '$lib/uci';
+	import { isOn, list, uci } from '$lib/uci';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 
 	const fw = poll('Firewall', firewall, 30000);
@@ -43,35 +43,60 @@
 		{ key: 'output', label: 'Output', type: 'select', options: policy },
 		{ key: 'forward', label: 'Forward', type: 'select', options: policy },
 		{ key: 'masq', label: 'IPv4 masquerading', type: 'switch' },
-		{ key: 'mtu_fix', label: 'MSS clamping', type: 'switch' }
+		{ key: 'mtu_fix', label: 'MSS clamping', type: 'switch' },
+		{ key: 'network', label: 'Covered networks', type: 'multi', options: [] },
+		{ key: 'to', label: 'Allow forward to zones', type: 'multi', options: [] }
 	];
+	let netOptions = $state<{ value: string; label: string }[]>([]);
+	const zoneFieldsLive = $derived(
+		zoneFields.map((f) =>
+			f.key === 'network' ? { ...f, options: netOptions } : f.key === 'to' ? { ...f, options: zoneOptions.filter((o) => o.value !== zoneName) } : f
+		)
+	);
 	let zoneOpen = $state(false);
 	let zoneId = $state('');
 	let zoneName = $state('');
 	let zoneInitial = $state<Record<string, string | boolean>>({});
 	async function editZone(z: { id: string; name: string }) {
-		const s = (await uci('firewall')).find((x) => x.name === z.id);
+		const [all, net] = await Promise.all([uci('firewall'), uci('network')]);
+		const s = all.find((x) => x.name === z.id);
 		zoneId = z.id;
 		zoneName = z.name;
+		netOptions = net.filter((n) => n.type === 'interface' && n.name !== 'loopback').map((n) => ({ value: n.name, label: n.name }));
 		zoneInitial = {
 			input: String(s?.v.input ?? 'REJECT'),
 			output: String(s?.v.output ?? 'ACCEPT'),
 			forward: String(s?.v.forward ?? 'REJECT'),
 			masq: isOn(s?.v.masq),
-			mtu_fix: isOn(s?.v.mtu_fix)
+			mtu_fix: isOn(s?.v.mtu_fix),
+			network: list(s?.v.network).join(' '),
+			to: all
+				.filter((x) => x.type === 'forwarding' && x.v.src === z.name)
+				.map((x) => String(x.v.dest))
+				.join(' ')
 		};
 		zoneOpen = true;
 	}
 	const saveZone = (v: Record<string, string | boolean>) =>
-		stage(() =>
-			setOptions('firewall', zoneId, {
+		stage(async () => {
+			await setOptions('firewall', zoneId, {
 				input: String(v.input),
 				output: String(v.output),
 				forward: String(v.forward),
 				masq: v.masq ? '1' : '0',
-				mtu_fix: v.mtu_fix ? '1' : '0'
-			})
-		);
+				mtu_fix: v.mtu_fix ? '1' : '0',
+				network: String(v.network).split(/\s+/).filter(Boolean)
+			});
+			// Forwardings are their own sections: add the new ones, delete the unticked ones.
+			const want = new Set(String(v.to).split(/\s+/).filter(Boolean));
+			const have = (await uci('firewall')).filter((x) => x.type === 'forwarding' && x.v.src === zoneName);
+			for (const f of have) {
+				const dest = String(f.v.dest);
+				if (want.has(dest)) want.delete(dest);
+				else await deleteSection('firewall', f.name);
+			}
+			for (const dest of want) await addSection('firewall', 'forwarding', { src: zoneName, dest });
+		});
 	const action = ['ACCEPT', 'REJECT', 'DROP'].map((v) => ({ value: v, label: v }));
 	const baseRuleFields: FormField[] = [
 		{ key: 'name', label: 'Name' },
@@ -259,7 +284,7 @@
 	onconfirm={removeForward}
 />
 
-<FormDialog bind:open={zoneOpen} title={`Edit zone ${zoneName}`} fields={zoneFields} initial={zoneInitial} onsave={saveZone} />
+<FormDialog bind:open={zoneOpen} title={`Edit zone ${zoneName}`} fields={zoneFieldsLive} initial={zoneInitial} onsave={saveZone} />
 
 <FormDialog bind:open={ruleOpen} title={ruleId ? 'Edit rule' : 'Add rule'} fields={ruleFields} initial={ruleInitial} onsave={saveRule} />
 <Confirm

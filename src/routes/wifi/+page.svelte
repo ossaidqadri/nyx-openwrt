@@ -9,7 +9,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
-	import { isOn, uci } from '$lib/uci';
+	import { list as asList, isOn, uci } from '$lib/uci';
 	import { deleteOption, setOptions } from '$lib/uci-write';
 
 	const list = poll('Wi-Fi', radios, 10000);
@@ -29,6 +29,28 @@
 			]
 		},
 		{ key: 'key', label: 'Password', type: 'password', hint: 'At least 8 characters. Ignored for open networks.' },
+		{
+			key: 'ieee80211w',
+			label: 'Management frame protection (802.11w)',
+			type: 'select',
+			options: [
+				{ value: '', label: 'Default' },
+				{ value: '0', label: 'Disabled' },
+				{ value: '1', label: 'Optional' },
+				{ value: '2', label: 'Required' }
+			]
+		},
+		{
+			key: 'macfilter',
+			label: 'MAC address filter',
+			type: 'select',
+			options: [
+				{ value: 'disable', label: 'Off' },
+				{ value: 'allow', label: 'Allow only listed' },
+				{ value: 'deny', label: 'Allow all except listed' }
+			]
+		},
+		{ key: 'maclist', label: 'Filtered MAC addresses', hint: 'Separated by spaces' },
 		{ key: 'hidden', label: 'Hide network name', type: 'switch' },
 		{ key: 'isolate', label: 'Isolate clients', type: 'switch', hint: 'Clients cannot talk to each other' },
 		{ key: 'enabled', label: 'Enabled', type: 'switch' }
@@ -76,6 +98,9 @@
 			ssid: String(s?.v.ssid ?? r.ssid),
 			encryption: String(s?.v.encryption ?? 'none'),
 			key: String(s?.v.key ?? ''),
+			ieee80211w: String(s?.v.ieee80211w ?? ''),
+			macfilter: String(s?.v.macfilter ?? 'disable'),
+			maclist: asList(s?.v.maclist).join(' '),
 			hidden: isOn(s?.v.hidden),
 			isolate: isOn(s?.v.isolate),
 			enabled: s?.v.disabled !== '1'
@@ -100,6 +125,12 @@
 				disabled: v.enabled ? '0' : '1'
 			});
 			if (v.encryption === 'none') await deleteOption('wireless', editing.section, 'key');
+			await setOptions('wireless', editing.section, { macfilter: String(v.macfilter) });
+			const macs = String(v.maclist).trim().split(/\s+/).filter(Boolean);
+			if (macs.length) await setOptions('wireless', editing.section, { maclist: macs });
+			else await deleteOption('wireless', editing.section, 'maclist').catch(() => {});
+			if (v.ieee80211w) await setOptions('wireless', editing.section, { ieee80211w: String(v.ieee80211w) });
+			else await deleteOption('wireless', editing.section, 'ieee80211w').catch(() => {});
 			await refreshChanges();
 			toast.success('Staged. Press Apply in the banner to make it live.');
 		} catch (e) {

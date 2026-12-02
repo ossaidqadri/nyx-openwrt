@@ -10,13 +10,18 @@
 	import { list, ofType, uci } from '$lib/uci';
 	import { deleteOption, setOptions } from '$lib/uci-write';
 	import { reboot } from '$lib/write';
+	import zones from '$lib/zones.json';
 
 	const s = poll('System', systemInfo, 60000);
 	let open = $state(false);
 	const fields: FormField[] = [
 		{ key: 'hostname', label: 'Hostname' },
-		{ key: 'zonename', label: 'Timezone name', hint: 'For example Asia/Karachi' },
-		{ key: 'timezone', label: 'Timezone rule', hint: 'POSIX form, for example PKT-5' },
+		{
+			key: 'zonename',
+			label: 'Timezone',
+			type: 'select',
+			options: Object.keys(zones).map((z) => ({ value: z, label: z }))
+		},
 		{ key: 'description', label: 'Description' },
 		{ key: 'notes', label: 'Notes' },
 		{ key: 'log_size', label: 'Log buffer size (KB)' },
@@ -35,7 +40,6 @@
 		initial = {
 			hostname: String(s?.v.hostname ?? ''),
 			zonename: String(s?.v.zonename ?? ''),
-			timezone: String(s?.v.timezone ?? ''),
 			description: String(s?.v.description ?? ''),
 			notes: String(s?.v.notes ?? ''),
 			log_size: String(s?.v.log_size ?? ''),
@@ -52,7 +56,7 @@
 			await setOptions('system', section, {
 				hostname: String(v.hostname),
 				zonename: String(v.zonename),
-				timezone: String(v.timezone)
+				timezone: (zones as Record<string, string>)[String(v.zonename)] ?? 'UTC0'
 			});
 			for (const k of ['description', 'notes', 'log_size'] as const) {
 				const val = String(v[k]).trim();

@@ -2,7 +2,7 @@
 	export type FormField = {
 		key: string;
 		label: string;
-		type?: 'text' | 'password' | 'select' | 'switch';
+		type?: 'text' | 'password' | 'select' | 'switch' | 'multi'; // multi is a space-separated string of the checked values
 		options?: { value: string; label: string }[];
 		hint?: string;
 	};
@@ -10,6 +10,7 @@
 
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
@@ -34,6 +35,13 @@
 	$effect(() => {
 		if (open) v = { ...initial };
 	});
+	const tokens = (k: string) => String(v[k] ?? '').split(/\s+/).filter(Boolean);
+	const flip = (k: string, o: string, on: boolean) => {
+		const set = new Set(tokens(k));
+		if (on) set.add(o);
+		else set.delete(o);
+		v[k] = [...set].join(' ');
+	};
 	let busy = $state(false);
 	async function save() {
 		busy = true;
@@ -55,6 +63,18 @@
 					<Field.Label for={f.key}>{f.label}</Field.Label>
 					{#if f.type === 'switch'}
 						<Switch id={f.key} checked={v[f.key] === true} onCheckedChange={(c) => (v[f.key] = c)} />
+					{:else if f.type === 'multi'}
+						<div class="grid gap-2">
+							{#each f.options ?? [] as o (o.value)}
+								<label class="flex items-center gap-2 text-sm">
+									<Checkbox
+										checked={tokens(f.key).includes(o.value)}
+										onCheckedChange={(c) => flip(f.key, o.value, c === true)}
+									/>
+									{o.label}
+								</label>
+							{/each}
+						</div>
 					{:else if f.type === 'select'}
 						<NativeSelect.Root id={f.key} bind:value={v[f.key] as string}>
 							{#each f.options ?? [] as o (o.value)}

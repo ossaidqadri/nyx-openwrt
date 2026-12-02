@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { toast } from 'svelte-sonner';
 	import Confirm from '$lib/components/confirm.svelte';
 	import DataTable from '$lib/components/data-table.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
@@ -7,7 +8,8 @@
 	import { dhcpConfig } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
-	import { addSection, deleteSection, setOptions } from '$lib/uci-write';
+	import { isOn, list, uci } from '$lib/uci';
+	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 
 	const d = poll('DHCP', dhcpConfig, 30000);
 
@@ -19,6 +21,44 @@
 	];
 	const mac = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
 	const ipv4 = /^(\d{1,3}\.){3}\d{1,3}$/;
+	const dnsFields: FormField[] = [
+		{ key: 'domain', label: 'Local domain' },
+		{ key: 'server', label: 'DNS forwardings', hint: 'Separated by spaces, for example 1.1.1.1 /example.lan/10.0.0.1' },
+		{ key: 'cachesize', label: 'DNS cache size' },
+		{ key: 'domainneeded', label: 'Never forward plain names', type: 'switch' },
+		{ key: 'boguspriv', label: 'Never forward reverse lookups of private ranges', type: 'switch' },
+		{ key: 'rebind_protection', label: 'Rebind protection', type: 'switch' },
+		{ key: 'authoritative', label: 'Authoritative DHCP server', type: 'switch' },
+		{ key: 'filter_aaaa', label: 'Filter IPv6 (AAAA) answers', type: 'switch' }
+	];
+	const dnsSwitches = ['domainneeded', 'boguspriv', 'rebind_protection', 'authoritative', 'filter_aaaa'];
+	let dnsOpen = $state(false);
+	let dnsId = $state('');
+	let dnsInitial = $state<Record<string, string | boolean>>({});
+	async function editDns() {
+		const s = (await uci('dhcp')).find((x) => x.type === 'dnsmasq');
+		if (!s) return toast.error('No dnsmasq section found');
+		dnsId = s.name;
+		dnsInitial = {
+			domain: String(s.v.domain ?? ''),
+			server: list(s.v.server).join(' '),
+			cachesize: String(s.v.cachesize ?? ''),
+			...Object.fromEntries(dnsSwitches.map((k) => [k, isOn(s.v[k])]))
+		};
+		dnsOpen = true;
+	}
+	const saveDns = (v: Record<string, string | boolean>) =>
+		stage(async () => {
+			await setOptions('dhcp', dnsId, Object.fromEntries(dnsSwitches.map((k) => [k, v[k] ? '1' : '0'])));
+			for (const k of ['domain', 'cachesize'] as const) {
+				const val = String(v[k]).trim();
+				if (val) await setOptions('dhcp', dnsId, { [k]: val });
+				else await deleteOption('dhcp', dnsId, k).catch(() => {});
+			}
+			const servers = String(v.server).trim().split(/\s+/).filter(Boolean);
+			if (servers.length) await setOptions('dhcp', dnsId, { server: servers });
+			else await deleteOption('dhcp', dnsId, 'server').catch(() => {});
+		});
 	let open = $state(false);
 	let editId = $state<string | null>(null);
 	let initial = $state<Record<string, string | boolean>>({});
@@ -86,7 +126,10 @@
 			{/snippet}
 		</DataTable>
 	</div>
-	<KvCard title="dnsmasq" description="DNS and DHCP server options" rows={d.data?.dnsmasq} />
+	<div class="grid gap-2">
+		<KvCard title="dnsmasq" description="DNS and DHCP server options" rows={d.data?.dnsmasq} />
+		<div><Button variant="outline" size="sm" onclick={editDns}>Edit DNS settings</Button></div>
+	</div>
 </div>
 
 <FormDialog bind:open title={editId ? 'Edit static lease' : 'Add static lease'} {fields} {initial} onsave={save} />
@@ -97,3 +140,4 @@
 	action="Delete"
 	onconfirm={removeLease}
 />
+<FormDialog bind:open={dnsOpen} title="DNS settings" fields={dnsFields} initial={dnsInitial} onsave={saveDns} />
