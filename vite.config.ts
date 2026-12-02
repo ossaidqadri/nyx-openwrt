@@ -7,6 +7,10 @@ export default defineConfig(({ mode }) => {
 	// ROUTER=<ip or host> in .env.local (or the environment) points the dev proxy at your router.
 	const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
 	const router = env.ROUTER ?? '192.168.1.1';
+	// MOCK=1 (bun run dev:mock) sends /ubus to scripts/mock-ubus.ts instead, so writes never reach a router.
+	const proxy = env.MOCK
+		? { target: `http://127.0.0.1:${env.MOCK_PORT ?? 8099}` }
+		: { target: `https://${router}`, secure: false, changeOrigin: true };
 	return {
 		plugins: [
 			tailwindcss(),
@@ -23,7 +27,7 @@ export default defineConfig(({ mode }) => {
 		],
 		server: {
 			// Routers use self-signed certs; a same-origin /ubus means no CORS change on the router.
-			proxy: { '/ubus': { target: `https://${router}`, secure: false, changeOrigin: true } }
+			proxy: { '/ubus': proxy }
 		}
 	};
 });

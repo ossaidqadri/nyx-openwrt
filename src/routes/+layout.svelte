@@ -7,6 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Login from '$lib/components/login.svelte';
+	import PendingChanges from '$lib/components/pending-changes.svelte';
 	import SidebarBrand from '$lib/components/sidebar-brand.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
@@ -77,6 +78,7 @@
 				</Button>
 			</div>
 		</header>
+		<PendingChanges />
 		<main class="p-4">{@render children()}</main>
 	</Sidebar.Inset>
 </Sidebar.Provider>

@@ -49,6 +49,7 @@ export async function zerotier(): Promise<ZtNetwork[] | null> {
 
 export type WIface = {
 	ifname: string;
+	section: string;
 	config: { mode?: string; encryption?: string; key?: string; multi_ap?: number | string };
 	iwinfo?: { ssid?: string; channel?: number; frequency?: number; signal?: number };
 };
@@ -114,6 +115,7 @@ export async function devices(): Promise<Device[]> {
 
 export type Radio = {
 	dev: string;
+	section: string;
 	ssid: string;
 	band: Band;
 	mode: 'AP' | 'Uplink';
@@ -134,6 +136,7 @@ export async function radios(): Promise<Radio[]> {
 						.length;
 			return {
 				dev: i.ifname,
+				section: i.section,
 				ssid: i.iwinfo?.ssid ?? '',
 				band: bandOf(i),
 				mode: uplink ? 'Uplink' : 'AP',

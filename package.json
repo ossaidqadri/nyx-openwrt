@@ -19,6 +19,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
+		"dev:mock": "bun scripts/mock-ubus.ts & MOCK=1 vite dev; kill %1",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",

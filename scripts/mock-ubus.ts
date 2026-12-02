@@ -1,0 +1,180 @@
+// Fake ubus for developing the write pages without a router: `bun run dev:mock`.
+// In-memory uci with per-session staging, apply with rollback timer, and confirm.
+// All data is made up. It is not a faithful rpcd; it only covers what Nyx calls.
+type Opts = Record<string, string | string[]>;
+type Sec = { '.name': string; '.type': string; '.index': number } & Opts;
+type Conf = Record<string, Sec>;
+
+const seed = (c: Record<string, [string, string, Opts][]>) =>
+	Object.fromEntries(
+		Object.entries(c).map(([cfg, secs]) => [
+			cfg,
+			Object.fromEntries(
+				secs.map(([name, type, o], i) => [
+					name,
+					{ '.name': name, '.type': type, '.index': i, ...o }
+				])
+			)
+		])
+	) as Record<string, Conf>;
+
+let live = seed({
+	wireless: [
+		['radio0', 'wifi-device', { type: 'mac80211', channel: '36', band: '5g' }],
+		[
+			'wifinet0',
+			'wifi-iface',
+			{
+				device: 'radio0',
+				mode: 'ap',
+				ssid: 'Mock5G',
+				encryption: 'sae-mixed',
+				key: 'mockpass123',
+				network: 'lan'
+			}
+		],
+		[
+			'wifinet1',
+			'wifi-iface',
+			{
+				device: 'radio0',
+				mode: 'ap',
+				ssid: 'MockGuest',
+				encryption: 'none',
+				network: 'lan',
+				disabled: '1'
+			}
+		]
+	],
+	dhcp: [
+		['lan', 'dhcp', { interface: 'lan', start: '100', limit: '150', leasetime: '12h' }],
+		['h1', 'host', { name: 'printer', mac: '00:11:22:33:44:55', ip: '192.168.1.50' }]
+	],
+	firewall: [
+		[
+			'r1',
+			'redirect',
+			{
+				name: 'web',
+				src: 'wan',
+				dest: 'lan',
+				proto: 'tcp',
+				src_dport: '8080',
+				dest_ip: '192.168.1.50',
+				dest_port: '80',
+				target: 'DNAT'
+			}
+		],
+		['t1', 'rule', { name: 'Allow-Ping', src: 'wan', proto: 'icmp', target: 'ACCEPT' }]
+	],
+	system: [['sys', 'system', { hostname: 'MockRouter', zonename: 'UTC', timezone: 'UTC0' }]]
+});
+const staged: Record<string, Conf> = {}; // per config, one session is enough for a mock
+let backup: typeof live | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+const cfg = (n: string) => (staged[n] ??= clone(live[n] ?? {}));
+let n = 0;
+
+const methods: Record<string, (a: Record<string, any>) => unknown> = {
+	'session.login': () => ({ ubus_rpc_session: 'a'.repeat(32) }),
+	'session.access': () => ({ access: true }),
+	'system.board': () => ({
+		hostname: live.system?.sys?.hostname ?? 'mock',
+		model: 'Mock',
+		release: { description: 'Mock' }
+	}),
+	'uci.get': ({ config }) => ({ values: staged[config] ?? live[config] ?? {} }),
+	'uci.set': ({ config, section, values }) => {
+		Object.assign(
+			cfg(config)[section] ??
+				(() => {
+					throw new Error('no section');
+				})(),
+			values
+		);
+		return {};
+	},
+	'uci.add': ({ config, type, name, values }) => {
+		const c = cfg(config);
+		const id = name ?? `cfg${(++n).toString(16).padStart(6, '0')}`;
+		c[id] = { '.name': id, '.type': type, '.index': Object.keys(c).length, ...values };
+		return { section: id };
+	},
+	'uci.delete': ({ config, section, option }) => {
+		if (option) delete cfg(config)[section]?.[option];
+		else delete cfg(config)[section];
+		return {};
+	},
+	'uci.changes': () => ({
+		changes: Object.fromEntries(
+			Object.keys(staged)
+				.filter((k) => JSON.stringify(staged[k]) !== JSON.stringify(live[k]))
+				.map((k) => [k, [['set', k]]])
+		)
+	}),
+	'uci.revert': ({ config }) => {
+		delete staged[config];
+		return {};
+	},
+	'uci.apply': ({ rollback, timeout = 30 }) => {
+		backup = clone(live);
+		for (const k of Object.keys(staged)) live[k] = clone(staged[k] as Conf);
+		for (const k of Object.keys(staged)) delete staged[k];
+		if (rollback) {
+			timer = setTimeout(() => {
+				if (backup) live = backup;
+				backup = null;
+				console.log('mock: apply NOT confirmed, rolled back');
+			}, timeout * 1000);
+		}
+		return {};
+	},
+	'uci.confirm': () => {
+		clearTimeout(timer);
+		backup = null;
+		return {};
+	},
+	'luci-rpc.getWirelessDevices': () => ({
+		radio0: {
+			interfaces: Object.values(live.wireless ?? {})
+				.filter((s) => s['.type'] === 'wifi-iface')
+				.map((s, i) => ({
+					section: s['.name'],
+					ifname: `phy0-ap${i}`,
+					config: s,
+					iwinfo: { ssid: s.ssid, channel: 36, frequency: 5180 }
+				}))
+		}
+	}),
+	'iwinfo.assoclist': () => ({ results: [] }),
+	'rc.list': () => ({
+		network: { start: 20, enabled: true, running: true },
+		dnsmasq: { start: 19, enabled: true, running: true }
+	}),
+	'rc.init': (a) => (console.log('mock rc init', a), {}),
+	'system.reboot': () => (console.log('mock reboot'), {})
+};
+
+Bun.serve({
+	port: Number(process.env.MOCK_PORT ?? 8099),
+	async fetch(req) {
+		const { id, params } = (await req.json()) as {
+			id: number;
+			params: [string, string, string, Record<string, unknown>];
+		};
+		const [, obj, method, args] = params;
+		const fn = methods[`${obj}.${method}`];
+		const body = fn
+			? (() => {
+					try {
+						return { jsonrpc: '2.0', id, result: [0, fn(args)] };
+					} catch {
+						return { jsonrpc: '2.0', id, result: [4] };
+					}
+				})()
+			: { jsonrpc: '2.0', id, result: [6] };
+		return Response.json(body);
+	}
+});
+console.log('mock ubus on :' + (process.env.MOCK_PORT ?? 8099));

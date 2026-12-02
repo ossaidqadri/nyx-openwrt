@@ -1,0 +1,76 @@
+<script lang="ts" module>
+	export type FormField = {
+		key: string;
+		label: string;
+		type?: 'text' | 'password' | 'select' | 'switch';
+		options?: { value: string; label: string }[];
+		hint?: string;
+	};
+</script>
+
+<script lang="ts">
+	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import * as Field from '$lib/components/ui/field';
+	import { Input } from '$lib/components/ui/input';
+	import * as NativeSelect from '$lib/components/ui/native-select';
+	import { Switch } from '$lib/components/ui/switch';
+
+	let {
+		open = $bindable(false),
+		title,
+		fields,
+		initial,
+		onsave
+	}: {
+		open?: boolean;
+		title: string;
+		fields: FormField[];
+		initial: Record<string, string | boolean>;
+		onsave: (values: Record<string, string | boolean>) => void | Promise<void>;
+	} = $props();
+
+	let v = $state<Record<string, string | boolean>>({});
+	$effect(() => {
+		if (open) v = { ...initial };
+	});
+	let busy = $state(false);
+	async function save() {
+		busy = true;
+		try {
+			await onsave(v);
+			open = false;
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<Dialog.Root bind:open>
+	<Dialog.Content>
+		<Dialog.Header><Dialog.Title>{title}</Dialog.Title></Dialog.Header>
+		<Field.Group>
+			{#each fields as f (f.key)}
+				<Field.Field>
+					<Field.Label for={f.key}>{f.label}</Field.Label>
+					{#if f.type === 'switch'}
+						<Switch id={f.key} checked={v[f.key] === true} onCheckedChange={(c) => (v[f.key] = c)} />
+					{:else if f.type === 'select'}
+						<NativeSelect.Root id={f.key} bind:value={v[f.key] as string}>
+							{#each f.options ?? [] as o (o.value)}
+								<NativeSelect.Option value={o.value}>{o.label}</NativeSelect.Option>
+							{/each}
+						</NativeSelect.Root>
+					{:else}
+						<Input id={f.key} type={f.type ?? 'text'} bind:value={v[f.key] as string} />
+					{/if}
+					{#if f.hint}<Field.Description>{f.hint}</Field.Description>{/if}
+				</Field.Field>
+			{/each}
+		</Field.Group>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
+			<Button disabled={busy} onclick={save}>Stage change</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
