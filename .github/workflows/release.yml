@@ -1,29 +1,47 @@
 name: Release
-# Push a tag like v0.1.0 to build the static UI and attach nyx-<version>.tar.gz,
-# which openwrt/nyx/Makefile downloads. The sha256 is printed in the job summary.
+# release-please keeps a release PR open from conventional commits (always bumps
+# minor, like the other repos). Merging that PR tags vX.Y.0; only then do we
+# check, build and attach nyx-<version>.tar.gz, which openwrt/nyx/Makefile downloads.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
-  release:
+  please:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: bun run build
-      - name: Package
+      - uses: googleapis/release-please-action@v4
+        id: rp
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - if: steps.rp.outputs.release_created
+        uses: actions/checkout@v4
+      - if: steps.rp.outputs.release_created
+        uses: oven-sh/setup-bun@v2
+      - if: steps.rp.outputs.release_created
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          bun install --frozen-lockfile
+          bunx biome check .
+          bun run check
+          bun run build
+      - if: steps.rp.outputs.release_created
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rp.outputs.tag_name }}
+        run: |
+          v="${TAG#v}"
           mkdir "nyx-$v"
           cp -r build router LICENSE "nyx-$v/"
           tar czf "nyx-$v.tar.gz" "nyx-$v"
           echo "sha256 \`$(sha256sum "nyx-$v.tar.gz" | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" nyx-*.tar.gz --generate-notes
+          gh release upload "$TAG" "nyx-$v.tar.gz" --clobber
