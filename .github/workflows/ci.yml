@@ -1,8 +1,11 @@
 name: CI
-# PRs only: main is checked again by the release workflow before it publishes.
+# Solo repo: commits go straight to main, so check pushes there. Add a pull_request
+# trigger only when others start sending PRs, or each change runs twice.
 on:
-  pull_request:
+  push:
+    branches: [main]
     paths-ignore: ["**.md", LICENSE, ".gitignore"]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
