@@ -90,8 +90,17 @@ export type Firewall = {
 		masq: boolean;
 	}[];
 	forwardings: { src: string; dest: string }[];
-	rules: { name: string; src: string; dest: string; proto: string; port: string; target: string }[];
-	redirects: { name: string; src: string; port: string; to: string }[];
+	rules: {
+		id: string;
+		on: boolean;
+		name: string;
+		src: string;
+		dest: string;
+		proto: string;
+		port: string;
+		target: string;
+	}[];
+	redirects: { id: string; name: string; src: string; port: string; to: string; on: boolean }[];
 };
 const str = (x: string | string[] | undefined) => list(x).join(', ');
 export async function firewall(): Promise<Firewall> {
@@ -110,6 +119,8 @@ export async function firewall(): Promise<Firewall> {
 		})),
 		forwardings: ofType(s, 'forwarding').map((f) => ({ src: str(f.v.src), dest: str(f.v.dest) })),
 		rules: ofType(s, 'rule').map((r) => ({
+			id: r.name,
+			on: isOn(r.v.enabled, true),
 			name: str(r.v.name),
 			src: str(r.v.src),
 			dest: str(r.v.dest),
@@ -118,6 +129,8 @@ export async function firewall(): Promise<Firewall> {
 			target: str(r.v.target)
 		})),
 		redirects: ofType(s, 'redirect').map((r) => ({
+			id: r.name,
+			on: isOn(r.v.enabled, true),
 			name: str(r.v.name),
 			src: str(r.v.src),
 			port: str(r.v.src_dport),
@@ -128,7 +141,7 @@ export async function firewall(): Promise<Firewall> {
 
 export type DhcpCfg = {
 	pools: { name: string; start: string; limit: string; leasetime: string; ignore: boolean }[];
-	statics: { name: string; mac: string; ip: string }[];
+	statics: { id: string; name: string; mac: string; ip: string }[];
 	dnsmasq: [string, string][];
 };
 export async function dhcpConfig(): Promise<DhcpCfg> {
@@ -143,6 +156,7 @@ export async function dhcpConfig(): Promise<DhcpCfg> {
 			ignore: isOn(p.v.ignore)
 		})),
 		statics: ofType(s, 'host').map((h) => ({
+			id: h.name,
 			name: str(h.v.name),
 			mac: str(h.v.mac),
 			ip: str(h.v.ip)
