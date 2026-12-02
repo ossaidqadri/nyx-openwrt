@@ -1,10 +1,8 @@
 name: CI
-# Solo repo: commits go straight to main, so check pushes there. Add a pull_request
-# trigger only when others start sending PRs, or each change runs twice.
+# Manual only. Solo repo: run `bunx biome check . && bun run check` before pushing; the
+# tag workflow (release.yml) runs the same checks before it publishes. Add `push` or
+# `pull_request` here only when other people start contributing.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["**.md", LICENSE, ".gitignore"]
   workflow_dispatch:
 
 concurrency:
