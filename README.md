@@ -57,7 +57,7 @@ Then open `https://<router>/nyx/`. The scripts use SSH and `scp -O` (Dropbear ha
 
 `router/nyx-write.json` grants the writes below. It is not installed unless you ask: `WRITE=1 scripts/install.sh`. Without it every page still loads and the buttons fail with a toast.
 
-Wi-Fi (name, security, password, on/off), DHCP static leases, firewall port forwards and rule on/off, hostname and timezone, crontab, SSH keys, root password, service start/stop/enable, reboot.
+Wi-Fi (name, security, password, hidden, isolation, on/off, channel, width, power), interfaces (current protocol's fields), DHCP static leases, firewall zones, rules and port forwards, hostname, timezone, description, notes, log size, NTP servers, LEDs, crontab, SSH access and keys, root password, service start/stop/restart/reload/enable, reboot.
 
 uci changes are staged first. A banner offers Apply or Discard. Apply uses rpcd's apply with rollback: Nyx confirms once the router still answers, and if a change cuts the connection (a radio restart) the router reverts it on its own. Crontab, SSH keys and password are written directly after a confirm dialog.
 
