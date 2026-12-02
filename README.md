@@ -4,7 +4,7 @@ A modern admin UI for [OpenWrt](https://openwrt.org). It runs in your browser, t
 
 Built with SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svelte](https://shadcn-svelte.com).
 
-**Status: read-only by default.** It shows data. Service control and reboot exist but only work if you install the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device. Other targets should work because nothing is hardcoded to a board, but they are untested. Issues and reports welcome.
+**Status: read-only by default.** It shows data. Editing exists but only works if you install the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device. Other targets should work because nothing is hardcoded to a board, but they are untested. Issues and reports welcome.
 
 ## How this came about
 
@@ -53,13 +53,19 @@ Then open `https://<router>/nyx/`. The scripts use SSH and `scp -O` (Dropbear ha
 
 `openwrt/nyx/` is a package Makefile that installs the prebuilt UI and the ACL file, then reloads rpcd. Copy it into a feed or `package/` of a buildroot or SDK and build with `make package/nyx/compile`. It downloads the tarball a tagged release publishes (`.github/workflows/release.yml`), so set `PKG_HASH` to the sha256 shown in that release's job summary. _The package definition has not been built yet; treat it as a starting point and send fixes._
 
-### Optional: service control and reboot
+### Optional: editing
 
-`router/nyx-write.json` grants `rc init` and `system reboot`. It is not installed unless you ask: `WRITE=1 scripts/install.sh`. Without it the Services and System pages still load; the buttons fail with a toast. Every action asks for confirmation first.
+`router/nyx-write.json` grants the writes below. It is not installed unless you ask: `WRITE=1 scripts/install.sh`. Without it every page still loads and the buttons fail with a toast.
+
+Wi-Fi (name, security, password, on/off), DHCP static leases, firewall port forwards and rule on/off, hostname and timezone, crontab, SSH keys, root password, service start/stop/enable, reboot.
+
+uci changes are staged first. A banner offers Apply or Discard. Apply uses rpcd's apply with rollback: Nyx confirms once the router still answers, and if a change cuts the connection (a radio restart) the router reverts it on its own. Crontab, SSH keys and password are written directly after a confirm dialog.
+
+No router needed to try it: `bun run dev:mock` starts a fake ubus with made-up data. Sign in with any password.
 
 ## Not included (yet)
 
-Wi-Fi, DHCP and firewall editing, package install, backup and firmware flashing. Wi-Fi editing is blocked on LuCI not exposing which config section a radio interface belongs to.
+Network interface and zone editing, package install, backup restore and firmware flashing. The last two stay out on purpose: a bad one bricks the router.
 
 ## License
 
