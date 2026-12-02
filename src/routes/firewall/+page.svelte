@@ -47,10 +47,12 @@
 	];
 	let zoneOpen = $state(false);
 	let zoneId = $state('');
+	let zoneName = $state('');
 	let zoneInitial = $state<Record<string, string | boolean>>({});
 	async function editZone(z: { id: string; name: string }) {
 		const s = (await uci('firewall')).find((x) => x.name === z.id);
 		zoneId = z.id;
+		zoneName = z.name;
 		zoneInitial = {
 			input: String(s?.v.input ?? 'REJECT'),
 			output: String(s?.v.output ?? 'ACCEPT'),
@@ -192,4 +194,4 @@
 	onconfirm={removeForward}
 />
 
-<FormDialog bind:open={zoneOpen} title={`Edit zone ${zoneId}`} fields={zoneFields} initial={zoneInitial} onsave={saveZone} />
+<FormDialog bind:open={zoneOpen} title={`Edit zone ${zoneName}`} fields={zoneFields} initial={zoneInitial} onsave={saveZone} />
