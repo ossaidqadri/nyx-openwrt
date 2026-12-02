@@ -69,6 +69,10 @@ let live = seed({
 	],
 	system: [['sys', 'system', { hostname: 'MockRouter', zonename: 'UTC', timezone: 'UTC0' }]]
 });
+const files: Record<string, string> = {
+	'/etc/crontabs/root': '0 4 * * * /sbin/reboot\n',
+	'/etc/dropbear/authorized_keys': 'ssh-ed25519 AAAAmock demo@mock\n'
+};
 const staged: Record<string, Conf> = {}; // per config, one session is enough for a mock
 let backup: typeof live | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -148,6 +152,10 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 		}
 	}),
 	'iwinfo.assoclist': () => ({ results: [] }),
+	'file.read': ({ path }) => ({ data: files[path] ?? '' }),
+	'file.write': ({ path, data }) => ((files[path] = data), {}),
+	'luci.setPassword': () => ({}),
+	'luci.getVersion': () => ({ branch: 'mock', revision: '0' }),
 	'rc.list': () => ({
 		network: { start: 20, enabled: true, running: true },
 		dnsmasq: { start: 19, enabled: true, running: true }

@@ -75,6 +75,7 @@ export async function admin() {
 	const d = ofType(db, 'dropbear')[0]?.v ?? {};
 	const u = ofType(ui, 'uhttpd')[0]?.v ?? {};
 	return {
+		keys: keys ? keys.data : null,
 		ssh: [
 			['Port', list(d.Port).join(', ')],
 			['Password login', isOn(d.PasswordAuth, true) ? 'on' : 'off'],

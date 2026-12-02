@@ -5,9 +5,14 @@
 			"ubus": {
 				"rc": ["init"],
 				"system": ["reboot"],
+				"luci": ["setPassword"],
 				"uci": ["set", "add", "delete", "revert", "apply", "confirm"]
 			},
-			"uci": ["wireless", "dhcp", "firewall", "system"]
+			"uci": ["wireless", "dhcp", "firewall", "system"],
+			"file": {
+				"/etc/crontabs/root": ["write"],
+				"/etc/dropbear/authorized_keys": ["write"]
+			}
 		}
 	}
 }
