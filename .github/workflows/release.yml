@@ -1,0 +1,29 @@
+name: Release
+# Push a tag like v0.1.0 to build the static UI and attach nyx-<version>.tar.gz,
+# which openwrt/nyx/Makefile downloads. The sha256 is printed in the job summary.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Package
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          mkdir "nyx-$v"
+          cp -r build router LICENSE "nyx-$v/"
+          tar czf "nyx-$v.tar.gz" "nyx-$v"
+          echo "sha256 \`$(sha256sum "nyx-$v.tar.gz" | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" nyx-*.tar.gz --generate-notes
