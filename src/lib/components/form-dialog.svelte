@@ -57,6 +57,7 @@
 <Dialog.Root bind:open>
 	<Dialog.Content>
 		<Dialog.Header><Dialog.Title>{title}</Dialog.Title></Dialog.Header>
+		<div class="max-h-[60dvh] overflow-y-auto pr-1">
 		<Field.Group>
 			{#each fields as f (f.key)}
 				<Field.Field>
@@ -88,6 +89,7 @@
 				</Field.Field>
 			{/each}
 		</Field.Group>
+		</div>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 			<Button disabled={busy} onclick={save}>Stage change</Button>

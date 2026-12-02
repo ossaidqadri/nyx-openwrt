@@ -6,7 +6,7 @@
 @source '../routes';
 @source '../lib/*.ts';
 @source '../lib/components/*.svelte';
-@source '../lib/components/ui/{badge,button,card,chart,input,label,separator,sheet,sidebar,skeleton,sonner,table,tooltip}';
+@source '../lib/components/ui/{alert-dialog,badge,button,card,chart,checkbox,dialog,field,input,label,native-select,separator,sheet,sidebar,skeleton,sonner,switch,table,textarea,tooltip}';
 @custom-variant dark (&:is(.dark *));
 
 :root {

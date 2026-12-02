@@ -11,7 +11,7 @@ free_kb=$(rsh "df -k /overlay | awk 'NR==2{print \$4}'")
 [ "$free_kb" -ge "$need_kb" ] || { echo "overlay has ${free_kb} KB free, need ${need_kb}" >&2; exit 1; }
 
 rsh "rm -rf /www/nyx.new && mkdir -p /www/nyx.new"
-scp -O -r $SSH_OPTS build/. "root@$ROUTER:/www/nyx.new/"
+tar -C build -cf - . | rsh "tar -C /www/nyx.new -xf -"
 scp -O $SSH_OPTS router/nyx.json "root@$ROUTER:/usr/share/rpcd/acl.d/nyx.json"
 [ "${WRITE:-}" = 1 ] && scp -O $SSH_OPTS router/nyx-write.json "root@$ROUTER:/usr/share/rpcd/acl.d/nyx-write.json"
 rsh "rm -rf /www/nyx && mv /www/nyx.new /www/nyx && /etc/init.d/rpcd reload"
