@@ -38,7 +38,7 @@ export async function interfaces(): Promise<NetIface[]> {
 	return Promise.all(
 		(await dump()).map(async (i) => {
 			const st = i.l3_device
-				? await call<{ statistics: { rx_bytes: number; tx_bytes: number } }>(
+				? await call<{ statistics?: { rx_bytes: number; tx_bytes: number } }>(
 						'network.device',
 						'status',
 						{ name: i.l3_device }
@@ -54,8 +54,8 @@ export async function interfaces(): Promise<NetIface[]> {
 				ipv6: (i['ipv6-address'] ?? []).map((a) => `${a.address}/${a.mask}`),
 				dns: i['dns-server'] ?? [],
 				gateway: i.route?.find((r) => r.mask === 0)?.nexthop,
-				rx: st?.statistics.rx_bytes,
-				tx: st?.statistics.tx_bytes
+				rx: st?.statistics?.rx_bytes,
+				tx: st?.statistics?.tx_bytes
 			};
 		})
 	);
@@ -82,6 +82,7 @@ export async function routes(): Promise<RouteRow[]> {
 export type Firewall = {
 	defaults: Record<string, string>;
 	zones: {
+		id: string;
 		name: string;
 		input: string;
 		output: string;
@@ -100,7 +101,15 @@ export type Firewall = {
 		port: string;
 		target: string;
 	}[];
-	redirects: { id: string; name: string; src: string; port: string; to: string; on: boolean }[];
+	redirects: {
+		id: string;
+		name: string;
+		src: string;
+		dest: string;
+		port: string;
+		to: string;
+		on: boolean;
+	}[];
 };
 const str = (x: string | string[] | undefined) => list(x).join(', ');
 export async function firewall(): Promise<Firewall> {
@@ -110,6 +119,7 @@ export async function firewall(): Promise<Firewall> {
 			Object.entries(ofType(s, 'defaults')[0]?.v ?? {}).map(([k, v]) => [k, str(v)])
 		),
 		zones: ofType(s, 'zone').map((z) => ({
+			id: z.name,
 			name: str(z.v.name),
 			input: str(z.v.input),
 			output: str(z.v.output),
@@ -133,6 +143,7 @@ export async function firewall(): Promise<Firewall> {
 			on: isOn(r.v.enabled, true),
 			name: str(r.v.name),
 			src: str(r.v.src),
+			dest: str(r.v.dest),
 			port: str(r.v.src_dport),
 			to: `${str(r.v.dest_ip)}:${str(r.v.dest_port)}`
 		}))
@@ -141,7 +152,7 @@ export async function firewall(): Promise<Firewall> {
 
 export type DhcpCfg = {
 	pools: { name: string; start: string; limit: string; leasetime: string; ignore: boolean }[];
-	statics: { id: string; name: string; mac: string; ip: string }[];
+	statics: { id: string; name: string; mac: string; ip: string; leasetime: string }[];
 	dnsmasq: [string, string][];
 };
 export async function dhcpConfig(): Promise<DhcpCfg> {
@@ -157,6 +168,7 @@ export async function dhcpConfig(): Promise<DhcpCfg> {
 		})),
 		statics: ofType(s, 'host').map((h) => ({
 			id: h.name,
+			leasetime: str(h.v.leasetime),
 			name: str(h.v.name),
 			mac: str(h.v.mac),
 			ip: str(h.v.ip)

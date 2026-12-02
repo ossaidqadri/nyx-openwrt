@@ -14,7 +14,8 @@
 	const fields: FormField[] = [
 		{ key: 'name', label: 'Hostname' },
 		{ key: 'mac', label: 'MAC address', hint: 'aa:bb:cc:dd:ee:ff' },
-		{ key: 'ip', label: 'IPv4 address' }
+		{ key: 'ip', label: 'IPv4 address' },
+		{ key: 'leasetime', label: 'Lease time', hint: 'Optional, for example 12h, 3d or infinite' }
 	];
 	const mac = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
 	const ipv4 = /^(\d{1,3}\.){3}\d{1,3}$/;
@@ -24,9 +25,9 @@
 	let del = $state<string | null>(null);
 	let delOpen = $state(false);
 
-	const openForm = (row?: { id: string; name: string; mac: string; ip: string }) => {
+	const openForm = (row?: { id: string; name: string; mac: string; ip: string; leasetime?: string }) => {
 		editId = row?.id ?? null;
-		initial = { name: row?.name ?? '', mac: row?.mac ?? '', ip: row?.ip ?? '' };
+		initial = { name: row?.name ?? '', mac: row?.mac ?? '', ip: row?.ip ?? '', leasetime: row?.leasetime ?? '' };
 		open = true;
 	};
 	async function save(v: Record<string, string | boolean>) {
@@ -35,7 +36,12 @@
 			toast.error('Enter a valid MAC and IPv4 address');
 			throw new Error('invalid');
 		}
-		const values = { name: String(v.name), mac: String(v.mac).toLowerCase(), ip: String(v.ip) };
+		const values = {
+			name: String(v.name),
+			mac: String(v.mac).toLowerCase(),
+			ip: String(v.ip),
+			...(v.leasetime ? { leasetime: String(v.leasetime) } : {})
+		};
 		await stage(() =>
 			editId ? setOptions('dhcp', editId, values) : addSection('dhcp', 'host', values)
 		);

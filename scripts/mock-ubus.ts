@@ -52,6 +52,24 @@ let live = seed({
 	],
 	firewall: [
 		[
+			'z1',
+			'zone',
+			{ name: 'lan', input: 'ACCEPT', output: 'ACCEPT', forward: 'ACCEPT', network: ['lan'] }
+		],
+		[
+			'z2',
+			'zone',
+			{
+				name: 'wan',
+				input: 'REJECT',
+				output: 'ACCEPT',
+				forward: 'REJECT',
+				masq: '1',
+				mtu_fix: '1',
+				network: ['wan']
+			}
+		],
+		[
 			'r1',
 			'redirect',
 			{
@@ -66,6 +84,14 @@ let live = seed({
 			}
 		],
 		['t1', 'rule', { name: 'Allow-Ping', src: 'wan', proto: 'icmp', target: 'ACCEPT' }]
+	],
+	network: [
+		[
+			'lan',
+			'interface',
+			{ proto: 'static', device: 'br-lan', ipaddr: '192.168.1.1', netmask: '255.255.255.0' }
+		],
+		['wan', 'interface', { proto: 'dhcp', device: 'eth0.2' }]
 	],
 	system: [['sys', 'system', { hostname: 'MockRouter', zonename: 'UTC', timezone: 'UTC0' }]]
 });
@@ -186,7 +212,7 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 			}
 		]
 	}),
-	'network.device.status': () => ({}),
+	'network.device.status': () => ({ statistics: { rx_bytes: 123456789, tx_bytes: 23456789 } }),
 	'luci-rpc.getDHCPLeases': () => ({
 		dhcp_leases: [
 			{ hostname: 'printer', macaddr: '00:11:22:33:44:55', ipaddr: '192.168.1.50', expires: 3600 }

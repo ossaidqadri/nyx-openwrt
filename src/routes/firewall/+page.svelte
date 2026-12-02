@@ -8,12 +8,15 @@
 	import { firewall } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
+	import { isOn, uci } from '$lib/uci';
 	import { addSection, deleteSection, setOptions } from '$lib/uci-write';
 
 	const fw = poll('Firewall', firewall, 30000);
 
-	const fields: FormField[] = [
+	const baseFields: FormField[] = [
 		{ key: 'name', label: 'Name' },
+		{ key: 'src', label: 'Source zone', type: 'select', options: [] },
+		{ key: 'dest', label: 'Destination zone', type: 'select', options: [] },
 		{
 			key: 'proto',
 			label: 'Protocol',
@@ -28,18 +31,55 @@
 		{ key: 'dest_ip', label: 'Internal IPv4 address' },
 		{ key: 'dest_port', label: 'Internal port' }
 	];
+	const zoneOptions = $derived((fw.data?.zones ?? []).map((z) => ({ value: z.name, label: z.name })));
+	const fields = $derived(
+		baseFields.map((f) => (f.key === 'src' || f.key === 'dest' ? { ...f, options: zoneOptions } : f))
+	);
 	const port = /^\d{1,5}(-\d{1,5})?$/;
 	const ipv4 = /^(\d{1,3}\.){3}\d{1,3}$/;
+	const policy = ['ACCEPT', 'REJECT', 'DROP'].map((v) => ({ value: v, label: v }));
+	const zoneFields: FormField[] = [
+		{ key: 'input', label: 'Input', type: 'select', options: policy },
+		{ key: 'output', label: 'Output', type: 'select', options: policy },
+		{ key: 'forward', label: 'Forward', type: 'select', options: policy },
+		{ key: 'masq', label: 'IPv4 masquerading', type: 'switch' },
+		{ key: 'mtu_fix', label: 'MSS clamping', type: 'switch' }
+	];
+	let zoneOpen = $state(false);
+	let zoneId = $state('');
+	let zoneInitial = $state<Record<string, string | boolean>>({});
+	async function editZone(z: { id: string; name: string }) {
+		const s = (await uci('firewall')).find((x) => x.name === z.id);
+		zoneId = z.id;
+		zoneInitial = {
+			input: String(s?.v.input ?? 'REJECT'),
+			output: String(s?.v.output ?? 'ACCEPT'),
+			forward: String(s?.v.forward ?? 'REJECT'),
+			masq: isOn(s?.v.masq),
+			mtu_fix: isOn(s?.v.mtu_fix)
+		};
+		zoneOpen = true;
+	}
+	const saveZone = (v: Record<string, string | boolean>) =>
+		stage(() =>
+			setOptions('firewall', zoneId, {
+				input: String(v.input),
+				output: String(v.output),
+				forward: String(v.forward),
+				masq: v.masq ? '1' : '0',
+				mtu_fix: v.mtu_fix ? '1' : '0'
+			})
+		);
 	let open = $state(false);
 	let editId = $state<string | null>(null);
 	let initial = $state<Record<string, string | boolean>>({});
 	let del = $state<string | null>(null);
 	let delOpen = $state(false);
 
-	const openForm = (r?: { id: string; name: string; port: string; to: string }) => {
+	const openForm = (r?: { id: string; name: string; src: string; dest: string; port: string; to: string }) => {
 		const [ip = '', p = ''] = r?.to.split(':') ?? [];
 		editId = r?.id ?? null;
-		initial = { name: r?.name ?? '', proto: 'tcp udp', src_dport: r?.port ?? '', dest_ip: ip, dest_port: p };
+		initial = { name: r?.name ?? '', src: r?.src ?? 'wan', dest: r?.dest || 'lan', proto: 'tcp udp', src_dport: r?.port ?? '', dest_ip: ip, dest_port: p };
 		open = true;
 	};
 	async function save(v: Record<string, string | boolean>) {
@@ -49,8 +89,8 @@
 		}
 		const values = {
 			name: String(v.name),
-			src: 'wan',
-			dest: 'lan',
+			src: String(v.src),
+			dest: String(v.dest),
 			target: 'DNAT',
 			proto: String(v.proto).split(' '),
 			src_dport: String(v.src_dport),
@@ -80,9 +120,16 @@
 			{ key: 'input', label: 'Input' },
 			{ key: 'output', label: 'Output' },
 			{ key: 'forward', label: 'Forward' },
-			{ key: 'masq', label: 'NAT' }
+			{ key: 'masq', label: 'NAT' },
+			{ key: 'id', label: '' }
 		]}
-	/>
+	>
+		{#snippet cell(row, key)}
+			{#if key === 'id'}
+				<Button variant="ghost" size="sm" onclick={() => editZone(row)}>Edit</Button>
+			{:else}{row[key as keyof typeof row]}{/if}
+		{/snippet}
+	</DataTable>
 	<DataTable
 		rows={fw.data?.forwardings}
 		empty="No forwardings."
@@ -144,3 +191,5 @@
 	action="Delete"
 	onconfirm={removeForward}
 />
+
+<FormDialog bind:open={zoneOpen} title={`Edit zone ${zoneId}`} fields={zoneFields} initial={zoneInitial} onsave={saveZone} />

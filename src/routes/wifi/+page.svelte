@@ -8,7 +8,8 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { poll } from '$lib/poll.svelte';
-	import { uci } from '$lib/uci';
+	import { stage } from '$lib/stage';
+	import { isOn, uci } from '$lib/uci';
 	import { deleteOption, setOptions } from '$lib/uci-write';
 
 	const list = poll('Wi-Fi', radios, 10000);
@@ -28,8 +29,43 @@
 			]
 		},
 		{ key: 'key', label: 'Password', type: 'password', hint: 'At least 8 characters. Ignored for open networks.' },
+		{ key: 'hidden', label: 'Hide network name', type: 'switch' },
+		{ key: 'isolate', label: 'Isolate clients', type: 'switch', hint: 'Clients cannot talk to each other' },
 		{ key: 'enabled', label: 'Enabled', type: 'switch' }
 	];
+	const radioFields: FormField[] = [
+		{ key: 'channel', label: 'Channel', hint: 'auto, or a channel number' },
+		{ key: 'htmode', label: 'Channel width', hint: 'For example HT20, HT40, VHT80' },
+		{ key: 'txpower', label: 'Transmit power (dBm)', hint: 'Empty for the maximum the hardware allows' }
+	];
+	let radioOpen = $state(false);
+	let radioId = $state('');
+	let radioInitial = $state<Record<string, string | boolean>>({});
+	async function editRadio(r: Radio) {
+		const all = await uci('wireless');
+		const dev = all.find((x) => x.name === r.section)?.v.device;
+		const s = all.find((x) => x.name === dev);
+		if (!s) return toast.error('Could not find the radio section');
+		radioId = s.name;
+		radioInitial = {
+			channel: String(s.v.channel ?? 'auto'),
+			htmode: String(s.v.htmode ?? ''),
+			txpower: String(s.v.txpower ?? '')
+		};
+		radioOpen = true;
+	}
+	async function saveRadio(v: Record<string, string | boolean>) {
+		const ch = String(v.channel).trim() || 'auto';
+		if (ch !== 'auto' && !/^\d{1,3}$/.test(ch)) {
+			toast.error('Channel must be auto or a number');
+			throw new Error('invalid');
+		}
+		await stage(async () => {
+			await setOptions('wireless', radioId, { channel: ch, ...(v.htmode ? { htmode: String(v.htmode) } : {}) });
+			if (v.txpower) await setOptions('wireless', radioId, { txpower: String(v.txpower) });
+			else await deleteOption('wireless', radioId, 'txpower').catch(() => {});
+		});
+	}
 	let editing = $state<Radio | null>(null);
 	let open = $state(false);
 	let initial = $state<Record<string, string | boolean>>({});
@@ -40,12 +76,14 @@
 			ssid: String(s?.v.ssid ?? r.ssid),
 			encryption: String(s?.v.encryption ?? 'none'),
 			key: String(s?.v.key ?? ''),
+			hidden: isOn(s?.v.hidden),
+			isolate: isOn(s?.v.isolate),
 			enabled: s?.v.disabled !== '1'
 		};
 		editing = r;
 		open = true;
 	}
-	async function stage(v: Record<string, string | boolean>) {
+	async function saveWifi(v: Record<string, string | boolean>) {
 		if (!editing) return;
 		const key = String(v.key);
 		if (v.encryption !== 'none' && key.length < 8) {
@@ -57,6 +95,8 @@
 				ssid: String(v.ssid),
 				encryption: String(v.encryption),
 				...(v.encryption === 'none' ? {} : { key }),
+				hidden: v.hidden ? '1' : '0',
+				isolate: v.isolate ? '1' : '0',
 				disabled: v.enabled ? '0' : '1'
 			});
 			if (v.encryption === 'none') await deleteOption('wireless', editing.section, 'key');
@@ -104,10 +144,14 @@
 						</div>
 					{/if}
 				</Card.Content>
-				<Card.Footer><Button variant="outline" size="sm" onclick={() => edit(r)}>Edit</Button></Card.Footer>
+				<Card.Footer class="gap-2">
+					<Button variant="outline" size="sm" onclick={() => edit(r)}>Edit</Button>
+					<Button variant="ghost" size="sm" onclick={() => editRadio(r)}>Radio settings</Button>
+				</Card.Footer>
 			</Card.Root>
 		{/each}
 	{/if}
 </div>
 
-<FormDialog bind:open title={`Edit ${editing?.ssid ?? ''}`} {fields} {initial} onsave={stage} />
+<FormDialog bind:open title={`Edit ${editing?.ssid ?? ''}`} {fields} {initial} onsave={saveWifi} />
+<FormDialog bind:open={radioOpen} title="Radio settings" fields={radioFields} initial={radioInitial} onsave={saveRadio} />
