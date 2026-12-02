@@ -1,6 +1,6 @@
 import { call } from './ubus.svelte';
 
-export type ServiceAction = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+export type ServiceAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
 
 /** Runs an init script action. Needs the opt-in write ACL (router/nyx-write.json). */
 export const serviceAction = (name: string, action: ServiceAction) =>

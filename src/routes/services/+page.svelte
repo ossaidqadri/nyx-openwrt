@@ -29,6 +29,7 @@
 	}
 	const actions = (s: InitScript): ServiceAction[] => [
 		'restart',
+		'reload',
 		s.running ? 'stop' : 'start',
 		s.enabled ? 'disable' : 'enable'
 	];

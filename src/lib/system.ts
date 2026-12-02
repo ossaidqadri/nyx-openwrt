@@ -52,9 +52,20 @@ export async function cron() {
 		.filter((l) => l && !l.startsWith('#'));
 }
 
-export type Led = { name: string; sysfs: string; trigger: string; detail: string };
+export type Led = {
+	id: string;
+	dev: string;
+	mode: string;
+	name: string;
+	sysfs: string;
+	trigger: string;
+	detail: string;
+};
 export async function leds(): Promise<Led[]> {
 	return ofType(await uci('system'), 'led').map((l) => ({
+		id: l.name,
+		dev: list(l.v.dev)[0] ?? '',
+		mode: list(l.v.mode).join(' '),
 		name: list(l.v.name)[0] ?? l.name,
 		sysfs: list(l.v.sysfs)[0] ?? '',
 		trigger: list(l.v.trigger)[0] ?? '',
@@ -76,6 +87,13 @@ export async function admin() {
 	const u = ofType(ui, 'uhttpd')[0]?.v ?? {};
 	return {
 		keys: keys ? keys.data : null,
+		dropbear: {
+			id: ofType(db, 'dropbear')[0]?.name ?? '',
+			port: list(d.Port)[0] ?? '22',
+			passwordAuth: isOn(d.PasswordAuth, true),
+			rootPasswordAuth: isOn(d.RootPasswordAuth, true),
+			interface: list(d.Interface).join(' ')
+		},
 		ssh: [
 			['Port', list(d.Port).join(', ')],
 			['Password login', isOn(d.PasswordAuth, true) ? 'on' : 'off'],

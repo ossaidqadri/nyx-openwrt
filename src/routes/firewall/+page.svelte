@@ -9,7 +9,7 @@
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { isOn, uci } from '$lib/uci';
-	import { addSection, deleteSection, setOptions } from '$lib/uci-write';
+	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 
 	const fw = poll('Firewall', firewall, 30000);
 
@@ -72,6 +72,66 @@
 				mtu_fix: v.mtu_fix ? '1' : '0'
 			})
 		);
+	const action = ['ACCEPT', 'REJECT', 'DROP'].map((v) => ({ value: v, label: v }));
+	const baseRuleFields: FormField[] = [
+		{ key: 'name', label: 'Name' },
+		{
+			key: 'proto',
+			label: 'Protocol',
+			type: 'select',
+			options: ['all', 'tcp', 'udp', 'icmp', 'tcp udp'].map((v) => ({ value: v, label: v }))
+		},
+		{ key: 'src', label: 'Source zone', type: 'select', options: [] },
+		{ key: 'dest', label: 'Destination zone', type: 'select', options: [] },
+		{ key: 'dest_port', label: 'Destination port', hint: 'Empty for any' },
+		{ key: 'target', label: 'Action', type: 'select', options: action }
+	];
+	const ruleFields = $derived(
+		baseRuleFields.map((f) =>
+			f.key === 'src'
+				? { ...f, options: [{ value: '', label: 'any' }, ...zoneOptions] }
+				: f.key === 'dest'
+					? { ...f, options: [{ value: '', label: 'device (input)' }, ...zoneOptions] }
+					: f
+		)
+	);
+	let ruleOpen = $state(false);
+	let ruleId = $state<string | null>(null);
+	let ruleInitial = $state<Record<string, string | boolean>>({});
+	let ruleDel = $state<string | null>(null);
+	let ruleDelOpen = $state(false);
+	const openRule = (r?: { id: string; name: string; src: string; dest: string; proto: string; port: string; target: string }) => {
+		ruleId = r?.id ?? null;
+		ruleInitial = {
+			name: r?.name ?? '',
+			proto: r?.proto || 'tcp',
+			src: r?.src ?? '',
+			dest: r?.dest ?? '',
+			dest_port: r?.port ?? '',
+			target: r?.target || 'ACCEPT'
+		};
+		ruleOpen = true;
+	};
+	async function saveRule(v: Record<string, string | boolean>) {
+		if (v.dest_port && !port.test(String(v.dest_port))) {
+			toast.error('Check the destination port');
+			throw new Error('invalid');
+		}
+		const set = { name: String(v.name), target: String(v.target), proto: String(v.proto).split(' ') };
+		await stage(async () => {
+			const id = ruleId ?? (await addSection('firewall', 'rule', set)).section;
+			if (ruleId) await setOptions('firewall', id, set);
+			for (const k of ['src', 'dest', 'dest_port'] as const) {
+				const val = String(v[k]).trim();
+				if (val) await setOptions('firewall', id, { [k]: val });
+				else if (ruleId) await deleteOption('firewall', id, k).catch(() => {});
+			}
+		});
+	}
+	async function removeRule() {
+		const id = ruleDel;
+		if (id) await stage(() => deleteSection('firewall', id)).catch(() => {});
+	}
 	let open = $state(false);
 	let editId = $state<string | null>(null);
 	let initial = $state<Record<string, string | boolean>>({});
@@ -140,6 +200,7 @@
 			{ key: 'dest', label: 'to' }
 		]}
 	/>
+	<div class="flex justify-end"><Button size="sm" onclick={() => openRule()}>Add rule</Button></div>
 	<DataTable
 		rows={fw.data?.rules}
 		empty="No rules."
@@ -155,7 +216,11 @@
 	>
 		{#snippet cell(row, key)}
 			{#if key === 'id'}
-				<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
+				<span class="flex gap-1">
+					<Button variant="ghost" size="sm" onclick={() => openRule(row)}>Edit</Button>
+					<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
+					<Button variant="ghost" size="sm" onclick={() => ((ruleDel = row.id), (ruleDelOpen = true))}>Delete</Button>
+				</span>
 			{:else}{row[key as keyof typeof row]}{/if}
 		{/snippet}
 	</DataTable>
@@ -195,3 +260,12 @@
 />
 
 <FormDialog bind:open={zoneOpen} title={`Edit zone ${zoneName}`} fields={zoneFields} initial={zoneInitial} onsave={saveZone} />
+
+<FormDialog bind:open={ruleOpen} title={ruleId ? 'Edit rule' : 'Add rule'} fields={ruleFields} initial={ruleInitial} onsave={saveRule} />
+<Confirm
+	bind:open={ruleDelOpen}
+	title="Delete this rule?"
+	description="The change is staged; nothing happens until you press Apply."
+	action="Delete"
+	onconfirm={removeRule}
+/>

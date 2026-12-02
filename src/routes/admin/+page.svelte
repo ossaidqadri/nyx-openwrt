@@ -5,7 +5,9 @@
 	import TextEditor from '$lib/components/text-editor.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { poll } from '$lib/poll.svelte';
+	import { stage } from '$lib/stage';
 	import { admin } from '$lib/system';
+	import { deleteOption, setOptions } from '$lib/uci-write';
 	import { setPassword, writeFile } from '$lib/write';
 
 	const a = poll('Administration', admin, 60000);
@@ -13,6 +15,43 @@
 		{ key: 'pw', label: 'New password', type: 'password' },
 		{ key: 'pw2', label: 'Confirm password', type: 'password' }
 	];
+	const sshFields: FormField[] = [
+		{ key: 'Port', label: 'Port' },
+		{ key: 'Interface', label: 'Listen interface', hint: 'Empty listens on all interfaces' },
+		{ key: 'PasswordAuth', label: 'Allow password login', type: 'switch' },
+		{ key: 'RootPasswordAuth', label: 'Allow root password login', type: 'switch' }
+	];
+	let sshOpen = $state(false);
+	let sshInitial = $state<Record<string, string | boolean>>({});
+	const editSsh = () => {
+		const d = a.data?.dropbear;
+		if (!d) return;
+		sshInitial = {
+			Port: d.port,
+			Interface: d.interface,
+			PasswordAuth: d.passwordAuth,
+			RootPasswordAuth: d.rootPasswordAuth
+		};
+		sshOpen = true;
+	};
+	async function saveSsh(v: Record<string, string | boolean>) {
+		const id = a.data?.dropbear.id;
+		if (!id) return;
+		if (!/^\d{1,5}$/.test(String(v.Port))) {
+			toast.error('Port must be a number');
+			throw new Error('invalid');
+		}
+		await stage(async () => {
+			await setOptions('dropbear', id, {
+				Port: String(v.Port),
+				PasswordAuth: v.PasswordAuth ? 'on' : 'off',
+				RootPasswordAuth: v.RootPasswordAuth ? 'on' : 'off'
+			});
+			const iface = String(v.Interface).trim();
+			if (iface) await setOptions('dropbear', id, { Interface: iface });
+			else await deleteOption('dropbear', id, 'Interface').catch(() => {});
+		});
+	}
 	let open = $state(false);
 
 	async function changePassword(v: Record<string, string | boolean>) {
@@ -46,7 +85,11 @@
 			onsave={saveKeys}
 		/>
 	</div>
-	<div><Button variant="outline" onclick={() => (open = true)}>Change root password</Button></div>
+	<div class="flex gap-2">
+		<Button variant="outline" onclick={editSsh}>Edit SSH access</Button>
+		<Button variant="outline" onclick={() => (open = true)}>Change root password</Button>
+	</div>
 </div>
 
 <FormDialog bind:open title="Change root password" {fields} initial={{ pw: '', pw2: '' }} onsave={changePassword} />
+<FormDialog bind:open={sshOpen} title="Edit SSH access" fields={sshFields} initial={sshInitial} onsave={saveSsh} />

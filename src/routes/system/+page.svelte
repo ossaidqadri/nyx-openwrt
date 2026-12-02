@@ -7,8 +7,8 @@
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { systemInfo } from '$lib/system';
-	import { ofType, uci } from '$lib/uci';
-	import { setOptions } from '$lib/uci-write';
+	import { list, ofType, uci } from '$lib/uci';
+	import { deleteOption, setOptions } from '$lib/uci-write';
 	import { reboot } from '$lib/write';
 
 	const s = poll('System', systemInfo, 60000);
@@ -16,18 +16,30 @@
 	const fields: FormField[] = [
 		{ key: 'hostname', label: 'Hostname' },
 		{ key: 'zonename', label: 'Timezone name', hint: 'For example Asia/Karachi' },
-		{ key: 'timezone', label: 'Timezone rule', hint: 'POSIX form, for example PKT-5' }
+		{ key: 'timezone', label: 'Timezone rule', hint: 'POSIX form, for example PKT-5' },
+		{ key: 'description', label: 'Description' },
+		{ key: 'notes', label: 'Notes' },
+		{ key: 'log_size', label: 'Log buffer size (KB)' },
+		{ key: 'ntp', label: 'NTP servers', hint: 'Separated by spaces' }
 	];
 	let editOpen = $state(false);
 	let initial = $state<Record<string, string | boolean>>({});
 	let section = '';
+	let ntpSection = '';
 	async function edit() {
-		const s = ofType(await uci('system'), 'system')[0];
+		const all = await uci('system');
+		const s = ofType(all, 'system')[0];
 		section = s?.name ?? '';
+		const ntp = ofType(all, 'timeserver')[0];
+		ntpSection = ntp?.name ?? '';
 		initial = {
 			hostname: String(s?.v.hostname ?? ''),
 			zonename: String(s?.v.zonename ?? ''),
-			timezone: String(s?.v.timezone ?? '')
+			timezone: String(s?.v.timezone ?? ''),
+			description: String(s?.v.description ?? ''),
+			notes: String(s?.v.notes ?? ''),
+			log_size: String(s?.v.log_size ?? ''),
+			ntp: list(ntp?.v.server).join(' ')
 		};
 		editOpen = true;
 	}
@@ -36,13 +48,20 @@
 			toast.error('Hostname: letters, digits and hyphens only');
 			throw new Error('invalid');
 		}
-		await stage(() =>
-			setOptions('system', section, {
+		await stage(async () => {
+			await setOptions('system', section, {
 				hostname: String(v.hostname),
 				zonename: String(v.zonename),
 				timezone: String(v.timezone)
-			})
-		);
+			});
+			for (const k of ['description', 'notes', 'log_size'] as const) {
+				const val = String(v[k]).trim();
+				if (val) await setOptions('system', section, { [k]: val });
+				else await deleteOption('system', section, k).catch(() => {});
+			}
+			const servers = String(v.ntp).trim().split(/\s+/).filter(Boolean);
+			if (ntpSection && servers.length) await setOptions('system', ntpSection, { server: servers });
+		});
 	}
 	async function run() {
 		try {

@@ -8,7 +8,7 @@
 				"luci": ["setPassword"],
 				"uci": ["set", "add", "delete", "revert", "apply", "confirm"]
 			},
-			"uci": ["wireless", "network", "dhcp", "firewall", "system"],
+			"uci": ["wireless", "network", "dhcp", "firewall", "system", "dropbear"],
 			"file": {
 				"/etc/crontabs/root": ["write"],
 				"/etc/dropbear/authorized_keys": ["write"]

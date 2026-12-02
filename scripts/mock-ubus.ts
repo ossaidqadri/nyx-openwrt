@@ -93,7 +93,12 @@ let live = seed({
 		],
 		['wan', 'interface', { proto: 'dhcp', device: 'eth0.2' }]
 	],
-	system: [['sys', 'system', { hostname: 'MockRouter', zonename: 'UTC', timezone: 'UTC0' }]]
+	dropbear: [['main', 'dropbear', { Port: '22', PasswordAuth: 'off', RootPasswordAuth: 'off' }]],
+	system: [
+		['sys', 'system', { hostname: 'MockRouter', zonename: 'UTC', timezone: 'UTC0' }],
+		['ntp', 'timeserver', { server: ['0.pool.ntp.org'] }],
+		['led1', 'led', { name: 'LAN', sysfs: 'green:lan', trigger: 'switch0' }]
+	]
 });
 const files: Record<string, string> = {
 	'/etc/crontabs/root': '0 4 * * * /sbin/reboot\n',
