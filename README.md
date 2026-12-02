@@ -51,6 +51,10 @@ Then open `https://<router>/nyx/`. The scripts use SSH and `scp -O` (Dropbear ha
 
 Anything that changes the router: Wi-Fi, DHCP and firewall editing, service control, reboot, package install, backup and firmware flashing. These need write grants and confirmation dialogs and are planned for later.
 
+## Related projects
+
+- [meshkeeper](https://github.com/ossaidqadri/meshkeeper): a tiny EasyMesh controller for OpenWrt that keeps a stock-firmware satellite (like a TP-Link AX12) in your mesh, even after a power cut. Same author; the two work well side by side on a small router.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
