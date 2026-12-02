@@ -1,0 +1,184 @@
+import { call } from './ubus.svelte';
+import { isOn, list, ofType, type Section, uci } from './uci';
+
+type Route = { target: string; mask: number; nexthop?: string; source?: string; metric?: number };
+type RawIface = {
+	interface: string;
+	proto: string;
+	up: boolean;
+	uptime?: number;
+	device?: string;
+	l3_device?: string;
+	'ipv4-address'?: { address: string; mask: number }[];
+	'ipv6-address'?: { address: string; mask: number }[];
+	'dns-server'?: string[];
+	route?: Route[];
+};
+
+const dump = async () =>
+	(await call<{ interface: RawIface[] }>('network.interface', 'dump')).interface.filter(
+		(i) => i.interface !== 'loopback'
+	);
+
+export type NetIface = {
+	name: string;
+	proto: string;
+	up: boolean;
+	uptime?: number;
+	device?: string;
+	ipv4: string[];
+	ipv6: string[];
+	dns: string[];
+	gateway?: string;
+	rx?: number;
+	tx?: number;
+};
+
+export async function interfaces(): Promise<NetIface[]> {
+	return Promise.all(
+		(await dump()).map(async (i) => {
+			const st = i.l3_device
+				? await call<{ statistics: { rx_bytes: number; tx_bytes: number } }>(
+						'network.device',
+						'status',
+						{ name: i.l3_device }
+					).catch(() => null)
+				: null;
+			return {
+				name: i.interface,
+				proto: i.proto,
+				up: i.up,
+				uptime: i.uptime,
+				device: i.l3_device ?? i.device,
+				ipv4: (i['ipv4-address'] ?? []).map((a) => `${a.address}/${a.mask}`),
+				ipv6: (i['ipv6-address'] ?? []).map((a) => `${a.address}/${a.mask}`),
+				dns: i['dns-server'] ?? [],
+				gateway: i.route?.find((r) => r.mask === 0)?.nexthop,
+				rx: st?.statistics.rx_bytes,
+				tx: st?.statistics.tx_bytes
+			};
+		})
+	);
+}
+
+export type RouteRow = { iface: string; target: string; via: string; source: string };
+export async function routes(): Promise<RouteRow[]> {
+	return (await dump()).flatMap((i) => [
+		...(i['ipv4-address'] ?? []).map((a) => ({
+			iface: i.interface,
+			target: `${a.address}/${a.mask}`,
+			via: 'connected',
+			source: ''
+		})),
+		...(i.route ?? []).map((r) => ({
+			iface: i.interface,
+			target: `${r.target}/${r.mask}`,
+			via: r.nexthop ?? '',
+			source: r.source ?? ''
+		}))
+	]);
+}
+
+export type Firewall = {
+	defaults: Record<string, string>;
+	zones: {
+		name: string;
+		input: string;
+		output: string;
+		forward: string;
+		networks: string;
+		masq: boolean;
+	}[];
+	forwardings: { src: string; dest: string }[];
+	rules: { name: string; src: string; dest: string; proto: string; port: string; target: string }[];
+	redirects: { name: string; src: string; port: string; to: string }[];
+};
+const str = (x: string | string[] | undefined) => list(x).join(', ');
+export async function firewall(): Promise<Firewall> {
+	const s = await uci('firewall');
+	return {
+		defaults: Object.fromEntries(
+			Object.entries(ofType(s, 'defaults')[0]?.v ?? {}).map(([k, v]) => [k, str(v)])
+		),
+		zones: ofType(s, 'zone').map((z) => ({
+			name: str(z.v.name),
+			input: str(z.v.input),
+			output: str(z.v.output),
+			forward: str(z.v.forward),
+			networks: str(z.v.network),
+			masq: isOn(z.v.masq)
+		})),
+		forwardings: ofType(s, 'forwarding').map((f) => ({ src: str(f.v.src), dest: str(f.v.dest) })),
+		rules: ofType(s, 'rule').map((r) => ({
+			name: str(r.v.name),
+			src: str(r.v.src),
+			dest: str(r.v.dest),
+			proto: str(r.v.proto),
+			port: str(r.v.dest_port),
+			target: str(r.v.target)
+		})),
+		redirects: ofType(s, 'redirect').map((r) => ({
+			name: str(r.v.name),
+			src: str(r.v.src),
+			port: str(r.v.src_dport),
+			to: `${str(r.v.dest_ip)}:${str(r.v.dest_port)}`
+		}))
+	};
+}
+
+export type DhcpCfg = {
+	pools: { name: string; start: string; limit: string; leasetime: string; ignore: boolean }[];
+	statics: { name: string; mac: string; ip: string }[];
+	dnsmasq: [string, string][];
+};
+export async function dhcpConfig(): Promise<DhcpCfg> {
+	const s = await uci('dhcp');
+	const skip = new Set(['doh_backup_noresolv', 'doh_backup_server', 'doh_server']);
+	return {
+		pools: ofType(s, 'dhcp').map((p) => ({
+			name: p.name,
+			start: str(p.v.start),
+			limit: str(p.v.limit),
+			leasetime: str(p.v.leasetime),
+			ignore: isOn(p.v.ignore)
+		})),
+		statics: ofType(s, 'host').map((h) => ({
+			name: str(h.v.name),
+			mac: str(h.v.mac),
+			ip: str(h.v.ip)
+		})),
+		dnsmasq: Object.entries(ofType(s, 'dnsmasq')[0]?.v ?? {})
+			.filter(([k]) => !skip.has(k))
+			.map(([k, v]) => [k, str(v)])
+	};
+}
+
+export type Doh = {
+	running: boolean | null;
+	version?: string;
+	forceDns: boolean;
+	instances: { resolver: string; port: string; bootstrap: string }[];
+};
+export async function doh(): Promise<Doh> {
+	const [s, st] = await Promise.all([
+		uci('https-dns-proxy'),
+		call<Record<string, { running: boolean; version?: string }>>(
+			'luci.https-dns-proxy',
+			'getInitStatus',
+			{ name: 'https-dns-proxy' }
+		).catch(() => null)
+	]);
+	const main = ofType(s, 'main')[0]?.v ?? {};
+	return {
+		running: st?.['https-dns-proxy']?.running ?? null,
+		version: st?.['https-dns-proxy']?.version,
+		forceDns: isOn(main.force_dns),
+		instances: ofType(s, 'https-dns-proxy').map((i) => ({
+			resolver: str(i.v.resolver_url),
+			port: str(i.v.listen_port),
+			bootstrap: str(i.v.bootstrap_dns)
+		}))
+	};
+}
+
+export type { Section };

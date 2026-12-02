@@ -1,0 +1,118 @@
+import { call } from './ubus.svelte';
+import { isOn, list, ofType, uci } from './uci';
+
+type Board = {
+	hostname: string;
+	kernel: string;
+	system: string;
+	model: string;
+	board_name: string;
+};
+
+export async function systemInfo() {
+	const [b, sys, ver] = await Promise.all([
+		call<Board>('system', 'board'),
+		uci('system'),
+		call<{ branch: string; revision: string }>('luci', 'getVersion')
+	]);
+	const main = ofType(sys, 'system')[0]?.v ?? {};
+	return {
+		rows: [
+			['Hostname', b.hostname],
+			['Model', b.model],
+			['Board', b.board_name],
+			['CPU', b.system],
+			['Kernel', b.kernel],
+			['LuCI', `${ver.branch} ${ver.revision}`],
+			['Timezone', `${list(main.zonename)[0] ?? ''} (${list(main.timezone)[0] ?? ''})`],
+			['Log buffer', `${list(main.log_size)[0] ?? 'default'} KB`],
+			['NTP servers', list(ofType(sys, 'timeserver')[0]?.v.server).join(', ')]
+		] as [string, string][]
+	};
+}
+
+export async function packages() {
+	const { packages: p } = await call<{ packages: Record<string, string> }>(
+		'rpc-sys',
+		'packagelist',
+		{
+			all: false
+		}
+	);
+	return Object.entries(p)
+		.map(([name, version]) => ({ name, version }))
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function cron() {
+	const { data } = await call<{ data: string }>('file', 'read', { path: '/etc/crontabs/root' });
+	return data
+		.split('\n')
+		.map((l) => l.trim())
+		.filter((l) => l && !l.startsWith('#'));
+}
+
+export type Led = { name: string; sysfs: string; trigger: string; detail: string };
+export async function leds(): Promise<Led[]> {
+	return ofType(await uci('system'), 'led').map((l) => ({
+		name: list(l.v.name)[0] ?? l.name,
+		sysfs: list(l.v.sysfs)[0] ?? '',
+		trigger: list(l.v.trigger)[0] ?? '',
+		detail: [l.v.dev && `dev ${list(l.v.dev)[0]}`, l.v.mode && `mode ${list(l.v.mode).join('+')}`]
+			.filter(Boolean)
+			.join(', ')
+	}));
+}
+
+export async function admin() {
+	const [db, ui, keys] = await Promise.all([
+		uci('dropbear'),
+		uci('uhttpd'),
+		call<{ data: string }>('file', 'read', { path: '/etc/dropbear/authorized_keys' }).catch(
+			() => null
+		)
+	]);
+	const d = ofType(db, 'dropbear')[0]?.v ?? {};
+	const u = ofType(ui, 'uhttpd')[0]?.v ?? {};
+	return {
+		ssh: [
+			['Port', list(d.Port).join(', ')],
+			['Password login', isOn(d.PasswordAuth, true) ? 'on' : 'off'],
+			['Root password login', isOn(d.RootPasswordAuth, true) ? 'on' : 'off'],
+			['Listens on', list(d.Interface).join(', ') || 'all interfaces'],
+			[
+				'Authorized keys',
+				keys ? String(keys.data.split('\n').filter((l) => l.trim()).length) : 'n/a'
+			]
+		] as [string, string][],
+		web: [
+			['HTTPS', list(u.listen_https).join(', ')],
+			['HTTP', list(u.listen_http).join(', ')],
+			['Redirect HTTP to HTTPS', isOn(u.redirect_https) ? 'yes' : 'no']
+		] as [string, string][]
+	};
+}
+
+export type Usage = { mac: string; ip: string; rx: number; tx: number };
+/** nlbwmon totals per device. Needs the file-exec ACL, so null until nyx.json is installed. */
+export async function bandwidth(): Promise<Usage[] | null> {
+	const r = await call<{ code: number; stdout?: string }>('file', 'exec', {
+		command: '/usr/sbin/nlbw',
+		params: ['-c', 'json', '-g', 'mac,ip']
+	}).catch(() => null);
+	if (!r?.stdout) return null;
+	try {
+		const j = JSON.parse(r.stdout) as { columns: string[]; data: (string | number)[][] };
+		const col = (n: string) => j.columns.indexOf(n);
+		return j.data
+			.map((row) => ({
+				mac: String(row[col('mac')]),
+				ip: String(row[col('ip')]),
+				rx: Number(row[col('rx_bytes')]),
+				tx: Number(row[col('tx_bytes')])
+			}))
+			.sort((a, b) => b.rx + b.tx - (a.rx + a.tx));
+	} catch {
+		return null;
+	}
+}
