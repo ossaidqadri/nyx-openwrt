@@ -6,6 +6,12 @@ Built with SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svel
 
 **Status: v0.1, read-only.** It shows data; it does not change your router. Developed against OpenWrt 25.12 on an ath79 device. Other targets should work because nothing is hardcoded to a board, but they are untested. Issues and reports welcome.
 
+## How this came about
+
+I'm Ossaid. I run an Archer C6 on OpenWrt as my main router, with a TP-Link AX12 on stock firmware as a wireless satellite, since the AX12 can't run OpenWrt. Getting the two to work as one mesh took more than a config change: the AX12 would not rejoin after a power cut without someone pressing its WPS button. So I explored how EasyMesh actually works and wrote [meshkeeper](https://github.com/ossaidqadri/meshkeeper), a tiny controller that keeps a stock satellite in the mesh on its own.
+
+Doing that meant living in LuCI: checking radios, clients, logs and services every few minutes. I wanted a faster, calmer view of the same data, one I could open from my phone. Nyx is that. It is the second project from the same setup, and the two are meant to sit side by side on a small router.
+
 ## What it shows
 
 - **Status:** overview, realtime graphs (traffic, load, connections), connections, processes, system log, Wi-Fi channel analysis, routing, firewall.
@@ -29,7 +35,7 @@ The dev server proxies `/ubus` to your router, so there is no CORS setup. Sign i
 
 ## Install on a router
 
-Flash space matters: the build is about 1.4 MB on disk. Check `df -h /overlay` first.
+Flash space matters: the UI is about 1.4 MB on disk. Check `df -h /overlay` first.
 
 ```sh
 bun run build
@@ -50,10 +56,6 @@ Then open `https://<router>/nyx/`. The scripts use SSH and `scp -O` (Dropbear ha
 ## Not included (yet)
 
 Anything that changes the router: Wi-Fi, DHCP and firewall editing, service control, reboot, package install, backup and firmware flashing. These need write grants and confirmation dialogs and are planned for later.
-
-## Related projects
-
-- [meshkeeper](https://github.com/ossaidqadri/meshkeeper): a tiny EasyMesh controller for OpenWrt that keeps a stock-firmware satellite (like a TP-Link AX12) in your mesh, even after a power cut. Same author; the two work well side by side on a small router.
 
 ## License
 
