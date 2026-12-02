@@ -2,7 +2,7 @@ name: CI
 # PRs only: main is checked again by the release workflow before it publishes.
 on:
   pull_request:
-    paths-ignore: ['**.md', LICENSE, '.gitignore']
+    paths-ignore: ["**.md", LICENSE, ".gitignore"]
 
 concurrency:
   group: ci-${{ github.ref }}

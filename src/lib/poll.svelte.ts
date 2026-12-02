@@ -2,7 +2,7 @@ import { toast } from 'svelte-sonner';
 
 /** Runs `fn` now and every `ms` while the tab is visible. Call during component init. Failures toast once per outage. */
 export function poll<T>(label: string, fn: () => Promise<T>, ms = 5000) {
-	const s = $state<{ data?: T; error: string }>({ error: '' });
+	const s = $state<{ data?: T; error: string; refresh: () => void }>({ error: '', refresh() {} });
 	$effect(() => {
 		let timer: ReturnType<typeof setTimeout>;
 		let stopped = false;
@@ -24,6 +24,10 @@ export function poll<T>(label: string, fn: () => Promise<T>, ms = 5000) {
 				clearTimeout(timer);
 				tick();
 			}
+		};
+		s.refresh = () => {
+			clearTimeout(timer);
+			tick();
 		};
 		tick();
 		document.addEventListener('visibilitychange', onVisible);

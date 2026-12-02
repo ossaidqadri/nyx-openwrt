@@ -4,7 +4,7 @@ A modern admin UI for [OpenWrt](https://openwrt.org). It runs in your browser, t
 
 Built with SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svelte](https://shadcn-svelte.com).
 
-**Status: v0.1, read-only.** It shows data; it does not change your router. Developed against OpenWrt 25.12 on an ath79 device. Other targets should work because nothing is hardcoded to a board, but they are untested. Issues and reports welcome.
+**Status: read-only by default.** It shows data. Service control and reboot exist but only work if you install the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device. Other targets should work because nothing is hardcoded to a board, but they are untested. Issues and reports welcome.
 
 ## How this came about
 
@@ -51,11 +51,15 @@ Then open `https://<router>/nyx/`. The scripts use SSH and `scp -O` (Dropbear ha
 
 ### As an OpenWrt package
 
-`openwrt/nyx/` is a package Makefile that installs the prebuilt UI and the ACL file, then reloads rpcd. Copy it into a feed or `package/` of a buildroot or SDK and build with `make package/nyx/compile`. It downloads the tarball a tagged release publishes (`.github/workflows/release.yml`), so set `PKG_HASH` to the sha256 shown in that release's job summary. *The package definition has not been built yet; treat it as a starting point and send fixes.*
+`openwrt/nyx/` is a package Makefile that installs the prebuilt UI and the ACL file, then reloads rpcd. Copy it into a feed or `package/` of a buildroot or SDK and build with `make package/nyx/compile`. It downloads the tarball a tagged release publishes (`.github/workflows/release.yml`), so set `PKG_HASH` to the sha256 shown in that release's job summary. _The package definition has not been built yet; treat it as a starting point and send fixes._
+
+### Optional: service control and reboot
+
+`router/nyx-write.json` grants `rc init` and `system reboot`. It is not installed unless you ask: `WRITE=1 scripts/install.sh`. Without it the Services and System pages still load; the buttons fail with a toast. Every action asks for confirmation first.
 
 ## Not included (yet)
 
-Anything that changes the router: Wi-Fi, DHCP and firewall editing, service control, reboot, package install, backup and firmware flashing. These need write grants and confirmation dialogs and are planned for later.
+Wi-Fi, DHCP and firewall editing, package install, backup and firmware flashing. Wi-Fi editing is blocked on LuCI not exposing which config section a radio interface belongs to.
 
 ## License
 

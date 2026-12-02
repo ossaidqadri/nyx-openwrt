@@ -1,0 +1,11 @@
+{
+	"nyx-write": {
+		"description": "Nyx router UI: service control and reboot (opt-in)",
+		"write": {
+			"ubus": {
+				"rc": ["init"],
+				"system": ["reboot"]
+			}
+		}
+	}
+}
