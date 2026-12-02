@@ -6,7 +6,7 @@
 				"rc": ["init"],
 				"system": ["reboot"],
 				"luci": ["setPassword"],
-				"uci": ["set", "add", "delete", "revert", "apply", "confirm"]
+				"uci": ["get", "changes", "set", "add", "delete", "revert", "apply", "confirm"]
 			},
 			"uci": ["wireless", "network", "dhcp", "firewall", "system", "dropbear"],
 			"file": {
