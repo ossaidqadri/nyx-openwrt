@@ -1,47 +1,37 @@
 name: Release
-# release-please keeps a release PR open from conventional commits (always bumps
-# minor, like the other repos). Merging that PR tags vX.Y.0; only then do we
-# check, build and attach nyx-<version>.tar.gz, which openwrt/nyx/Makefile downloads.
+# Runs only when a v* tag is pushed (scripts/release.sh makes it). Attaches
+# nyx-<version>.tar.gz, which openwrt/nyx/Makefile downloads.
 on:
   push:
-    branches: [main]
-
-concurrency:
-  group: release
-  cancel-in-progress: false
+    tags: ["v*"]
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
-  please:
+  release:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: googleapis/release-please-action@v4
-        id: rp
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
         with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-      - if: steps.rp.outputs.release_created
-        uses: actions/checkout@v4
-      - if: steps.rp.outputs.release_created
-        uses: oven-sh/setup-bun@v2
-      - if: steps.rp.outputs.release_created
-        run: |
+          path: ~/.bun/install/cache
+          key: bun-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-
+      - run: |
           bun install --frozen-lockfile
           bunx biome check .
           bun run check
           bun run build
-      - if: steps.rp.outputs.release_created
+      - name: Package and publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.rp.outputs.tag_name }}
         run: |
-          v="${TAG#v}"
+          v="${GITHUB_REF_NAME#v}"
           mkdir "nyx-$v"
           cp -r build router LICENSE "nyx-$v/"
           tar czf "nyx-$v.tar.gz" "nyx-$v"
           echo "sha256 \`$(sha256sum "nyx-$v.tar.gz" | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
-          gh release upload "$TAG" "nyx-$v.tar.gz" --clobber
+          gh release create "$GITHUB_REF_NAME" "nyx-$v.tar.gz" --generate-notes
