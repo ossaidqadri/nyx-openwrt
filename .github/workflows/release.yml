@@ -44,7 +44,10 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w alpine:edge sh -c \
             "apk add --no-cache apk-tools >/dev/null && sh scripts/mkapk.sh $v apk && sh scripts/sign-feed.sh apk signing.key router/nyx-apk.rsa.pub"
           rm -f signing.key
-          gh release create "$GITHUB_REF_NAME" "nyx-$v.tar.gz" apk/*.apk --generate-notes
+          # idempotent: a rerun after a failed Pages deploy must not die on the release it already made
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" "nyx-$v.tar.gz" apk/*.apk --clobber \
+            || gh release create "$GITHUB_REF_NAME" "nyx-$v.tar.gz" apk/*.apk --generate-notes
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apk
