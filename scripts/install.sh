@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copies build/ to /www/nyx and the read-only ACL to rpcd. Needs `bun run build` first.
+# Copies build/ to /www/nyx and the read ACL to rpcd. Needs `bun run build` first.
 # WRITE=1 also installs router/nyx-write.json (service control, reboot).
 set -eu
 cd "$(dirname "$0")/.."

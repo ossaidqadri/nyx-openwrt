@@ -1,6 +1,6 @@
 {
 	"nyx": {
-		"description": "Nyx router UI (read-only)",
+		"description": "Nyx: read status, logs and settings",
 		"read": {
 			"ubus": {
 				"file": ["read", "exec", "list"],

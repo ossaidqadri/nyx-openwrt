@@ -1,6 +1,6 @@
 {
 	"nyx-write": {
-		"description": "Nyx router UI: edits and service control (opt-in)",
+		"description": "Nyx: change settings, control services, reboot, manage packages and keys, download backups (opt-in)",
 		"write": {
 			"ubus": {
 				"rc": ["init"],

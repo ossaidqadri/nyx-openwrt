@@ -16,7 +16,7 @@
 
 Screenshots come from the mock backend (`bun run dev:mock`), not a real network.
 
-**Status:** read-only until you install the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device; nothing is hardcoded to a board, but other targets are untested. Issues and reports welcome.
+**Status:** view-only until you install `nyx-ui-write`, the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device; nothing is hardcoded to a board, but other targets are untested. Issues and reports welcome.
 
 ## How this came about
 

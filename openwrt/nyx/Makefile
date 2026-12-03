@@ -20,16 +20,16 @@ include $(INCLUDE_DIR)/package.mk
 define Package/nyx-ui
   SECTION:=admin
   CATEGORY:=Administration
-  TITLE:=Nyx, a modern read-only admin UI
+  TITLE:=Nyx, a modern admin UI
   URL:=https://github.com/ossaidqadri/nyx-openwrt
   DEPENDS:=+luci-base +rpcd-mod-rpcsys +rpcd-mod-iwinfo +rpcd-mod-file
   PKGARCH:=all
 endef
 
 define Package/nyx-ui/description
-  A read-only admin UI served as static files from /www/nyx and reached at
+  An admin UI served as static files from /www/nyx and reached at
   https://<router>/nyx/. It talks to the router's ubus JSON-RPC and ships an
-  rpcd ACL file that grants only read access. LuCI is not modified.
+  rpcd ACL file that grants read access; the nyx-ui-write package adds editing. LuCI is not modified.
 endef
 
 define Build/Compile
