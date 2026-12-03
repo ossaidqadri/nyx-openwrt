@@ -1,10 +1,22 @@
-# Nyx
+<h1 align="center">Nyx</h1>
+<p align="center">A fast, plain-language admin UI for <a href="https://openwrt.org">OpenWrt</a>.<br>Static files, no extra daemon, runs alongside LuCI.</p>
 
-A modern admin UI for [OpenWrt](https://openwrt.org). It runs in your browser, talks to the router's built-in `/ubus` JSON-RPC API, and is served as plain static files from `/www/nyx/`. LuCI stays untouched and keeps working.
+<p align="center">
+  <img src="docs/screenshots/realtime-graphs.png" alt="Nyx realtime graphs, dark theme" width="900">
+</p>
 
-Built with SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svelte](https://shadcn-svelte.com).
+- **Plain labels, raw values on demand.** "Drop silently" instead of `DROP`; flip **Show raw values** in the sidebar and the router's own names appear next to them.
+- **Safe edits.** Changes are staged, applied with an automatic rollback, and only after you confirm do they stick.
+- **Light on the router.** About 1.5 MB on flash, no backend of its own: it talks to the built-in `/ubus` JSON-RPC API.
+- **Built from standard parts.** SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svelte](https://shadcn-svelte.com).
 
-**Status: read-only by default.** It shows data. Editing exists but only works if you install the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device. Other targets should work because nothing is hardcoded to a board, but they are untested. Issues and reports welcome.
+<p align="center">
+  <img src="docs/screenshots/firewall-light.png" alt="Nyx firewall page, light theme" width="900">
+</p>
+
+Screenshots come from the mock backend (`bun run dev:mock`), not a real network.
+
+**Status:** read-only until you install the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device; nothing is hardcoded to a board, but other targets are untested. Issues and reports welcome.
 
 ## How this came about
 
@@ -14,8 +26,8 @@ Doing that meant living in LuCI: checking radios, clients, logs and services eve
 
 ## What it shows
 
-- **Status:** overview, realtime graphs (traffic, load, connections), connections, processes, system log, kernel log, Wi-Fi channel analysis, routing, firewall.
-- **Network:** interfaces, Wi-Fi, connected devices, DHCP and DNS, NAT rules, IP sets, diagnostics.
+- **Status:** overview, realtime graphs (traffic, load, connections), connections, processes, system log, kernel log, Wi-Fi channel analysis, routing.
+- **Network:** interfaces, Wi-Fi, connected devices, DHCP and DNS, firewall, NAT rules, IP sets, diagnostics.
 - **Services:** init scripts and their state, HTTPS DNS proxy, per-device bandwidth (needs nlbwmon).
 - **System:** board info, administration, installed packages, scheduled tasks, mount points, package repository keys, configuration backup (download only), LEDs.
 

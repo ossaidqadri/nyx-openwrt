@@ -21,15 +21,16 @@ const seed = (c: Record<string, [string, string, Opts][]>) =>
 let live = seed({
 	wireless: [
 		['radio0', 'wifi-device', { type: 'mac80211', channel: '36', band: '5g' }],
+		['radio1', 'wifi-device', { type: 'mac80211', channel: '6', band: '2g' }],
 		[
 			'wifinet0',
 			'wifi-iface',
 			{
 				device: 'radio0',
 				mode: 'ap',
-				ssid: 'Mock5G',
+				ssid: 'Home-5G',
 				encryption: 'sae-mixed',
-				key: 'mockpass123',
+				key: 'demo-pass-123',
 				network: 'lan'
 			}
 		],
@@ -37,12 +38,12 @@ let live = seed({
 			'wifinet1',
 			'wifi-iface',
 			{
-				device: 'radio0',
+				device: 'radio1',
 				mode: 'ap',
-				ssid: 'MockGuest',
-				encryption: 'none',
-				network: 'lan',
-				disabled: '1'
+				ssid: 'Home-2.4G',
+				encryption: 'sae-mixed',
+				key: 'demo-pass-123',
+				network: 'lan'
 			}
 		]
 	],
@@ -62,6 +63,17 @@ let live = seed({
 		['h1', 'host', { name: 'printer', mac: '00:11:22:33:44:55', ip: '192.168.1.50' }]
 	],
 	firewall: [
+		[
+			'd0',
+			'defaults',
+			{
+				input: 'REJECT',
+				output: 'ACCEPT',
+				forward: 'REJECT',
+				synflood_protect: '1',
+				drop_invalid: '1'
+			}
+		],
 		[
 			'z1',
 			'zone',
@@ -121,7 +133,7 @@ let live = seed({
 	],
 	dropbear: [['main', 'dropbear', { Port: '22', PasswordAuth: 'off', RootPasswordAuth: 'off' }]],
 	system: [
-		['sys', 'system', { hostname: 'MockRouter', zonename: 'UTC', timezone: 'UTC0' }],
+		['sys', 'system', { hostname: 'Demo-Router', zonename: 'UTC', timezone: 'UTC0' }],
 		['ntp', 'timeserver', { server: ['0.pool.ntp.org'] }],
 		['led1', 'led', { name: 'LAN', sysfs: 'green:lan', trigger: 'switch0' }]
 	]
@@ -146,8 +158,8 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'session.access': () => ({ access: true }),
 	'system.board': () => ({
 		hostname: live.system?.sys?.hostname ?? 'mock',
-		model: 'Mock',
-		release: { description: 'Mock' }
+		model: 'Demo Router AC1200',
+		release: { description: 'OpenWrt 25.12.6 r33311-981c978eff' }
 	}),
 	'uci.get': ({ config }) => ({ values: staged[config] ?? live[config] ?? {} }),
 	'uci.set': ({ config, section, values }) => {
@@ -206,13 +218,27 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				.filter((s) => s['.type'] === 'wifi-iface')
 				.map((s, i) => ({
 					section: s['.name'],
-					ifname: `phy0-ap${i}`,
+					ifname: `phy${s.device === 'radio1' ? 1 : 0}-ap0${i > 1 ? i : ''}`,
 					config: s,
-					iwinfo: { ssid: s.ssid, channel: 36, frequency: 5180 }
+					iwinfo:
+						s.device === 'radio1'
+							? { ssid: s.ssid, channel: 6, frequency: 2437 }
+							: { ssid: s.ssid, channel: 36, frequency: 5180 }
 				}))
 		}
 	}),
-	'iwinfo.assoclist': () => ({ results: [] }),
+	'iwinfo.assoclist': ({ device }) => ({
+		results:
+			device === 'phy0-ap0'
+				? [
+						{ mac: 'AA:BB:CC:00:00:11', signal: -52, rx: { rate: 866000 }, tx: { rate: 780000 } },
+						{ mac: 'AA:BB:CC:00:00:12', signal: -61, rx: { rate: 650000 }, tx: { rate: 585000 } },
+						{ mac: 'AA:BB:CC:00:00:13', signal: -67, rx: { rate: 433000 }, tx: { rate: 390000 } }
+					]
+				: device === 'phy1-ap0'
+					? [{ mac: 'AA:BB:CC:00:00:14', signal: -58, rx: { rate: 144000 }, tx: { rate: 130000 } }]
+					: []
+	}),
 	'file.read': ({ path }) => ({ data: files[path] ?? '' }),
 	'file.write': ({ path, data }) => {
 		if (String(path).startsWith('/etc/apk/keys/'))
@@ -221,13 +247,35 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 		return {};
 	},
 	'luci.setPassword': () => ({}),
+	'luci.getRealtimeStats': ({ mode, device }) => {
+		const now = Math.floor(Date.now() / 1000);
+		const pts = Array.from({ length: 120 }, (_, i) => now - (119 - i) * 3);
+		const wave = (t: number, base: number, amp: number) =>
+			Math.max(0, base + amp * Math.sin(t / 40) + amp * 0.4 * Math.sin(t / 7));
+		if (mode === 'load')
+			return {
+				result: pts.map((t) => [t, wave(t, 25, 12), wave(t + 90, 20, 6), wave(t + 200, 18, 3)])
+			};
+		if (mode === 'conntrack')
+			return { result: pts.map((t) => [t, wave(t, 30, 10), wave(t, 90, 25), wave(t, 8, 3)]) };
+		let rx = 5e8;
+		let tx = 1e8;
+		const down = device === 'eth0.2' ? 1.6e6 : 1.1e6;
+		return {
+			result: pts.map((t) => {
+				rx += wave(t, down, down * 0.6);
+				tx += wave(t, down / 6, down / 8);
+				return [t, rx, 0, tx, 0];
+			})
+		};
+	},
 	'luci.getVersion': () => ({ branch: 'mock', revision: '0' }),
 	'system.info': () => ({
 		uptime: 93784,
 		load: [6553, 3277, 1638],
-		memory: { total: 128e6, available: 60e6 },
-		root: { total: 15e6, used: 9e6, free: 6e6 },
-		tmp: { total: 64e6, used: 2e6, free: 62e6 }
+		memory: { total: 128e6, available: 61e6 },
+		root: { total: 15360, used: 9800, free: 5560 },
+		tmp: { total: 61800, used: 2200, free: 59600 }
 	}),
 	'network.interface.dump': () => ({
 		interface: [
@@ -255,14 +303,17 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'network.device.status': () => ({ statistics: { rx_bytes: 123456789, tx_bytes: 23456789 } }),
 	'luci-rpc.getDHCPLeases': () => ({
 		dhcp_leases: [
-			{ hostname: 'printer', macaddr: '00:11:22:33:44:55', ipaddr: '192.168.1.50', expires: 3600 }
-		]
+			['printer', '00:11:22:33:44:55', '192.168.1.50'],
+			['Living-room-TV', 'AA:BB:CC:00:00:11', '192.168.1.101'],
+			['Pixel-8', 'AA:BB:CC:00:00:12', '192.168.1.102'],
+			['MacBook-Air', 'AA:BB:CC:00:00:13', '192.168.1.103'],
+			['Smart-plug', 'AA:BB:CC:00:00:14', '192.168.1.120']
+		].map(([hostname, macaddr, ipaddr]) => ({ hostname, macaddr, ipaddr, expires: 3600 }))
 	}),
 	'luci-rpc.getHostHints': () => ({
 		'00:11:22:33:44:55': { name: 'printer', ipv4: '192.168.1.50' }
 	}),
 	'iwinfo.scan': () => ({ results: [] }),
-	'luci.getRealtimeStats': () => ({ result: [] }),
 	'luci.getProcessList': () => ({ result: [] }),
 	'luci.getConntrackList': () => ({ result: [] }),
 	'luci.getLEDs': () => ({}),
@@ -272,9 +323,19 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'file.exec': ({ command, params }) => ({
 		code: 0,
 		stdout:
-			command === '/bin/dmesg'
-				? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
-				: `mock ${command} ${params.join(' ')}\n`
+			command === '/usr/sbin/nlbw'
+				? JSON.stringify({
+						columns: ['mac', 'ip', 'rx_bytes', 'tx_bytes'],
+						data: [
+							['AA:BB:CC:00:00:11', '192.168.1.101', 8.4e9, 2.1e8],
+							['AA:BB:CC:00:00:13', '192.168.1.103', 3.2e9, 9.5e8],
+							['AA:BB:CC:00:00:12', '192.168.1.102', 1.1e9, 6.3e8],
+							['00:11:22:33:44:55', '192.168.1.50', 2.4e7, 1.2e7]
+						]
+					})
+				: command === '/bin/dmesg'
+					? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
+					: `mock ${command} ${params.join(' ')}\n`
 	}),
 	'luci.getMountPoints': () => ({
 		result: [
