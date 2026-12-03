@@ -1,13 +1,22 @@
 <script lang="ts">
+	import EyeIcon from '@lucide/svelte/icons/eye';
+	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
+	import LockIcon from '@lucide/svelte/icons/lock';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
-	import { Input } from '$lib/components/ui/input';
+	import * as InputGroup from '$lib/components/ui/input-group';
 	import { Label } from '$lib/components/ui/label';
-	import { login } from '$lib/ubus.svelte';
+	import { Spinner } from '$lib/components/ui/spinner';
+	import { login, UbusError } from '$lib/ubus.svelte';
 
 	let password = $state('');
+	let shown = $state(false);
+	let caps = $state(false);
 	let error = $state('');
 	let busy = $state(false);
+	let input = $state<HTMLInputElement | null>(null);
+	$effect(() => input?.focus());
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
@@ -15,30 +24,68 @@
 		error = '';
 		try {
 			await login(password);
-		} catch {
-			error = 'Wrong password or router unreachable.';
+			password = '';
+		} catch (err) {
+			// ubus code 6 is "access denied": the router answered, so the password is wrong. Anything else means it did not.
+			const denied = err instanceof UbusError && err.code === 6;
+			error = denied ? 'Wrong password.' : "Can't reach the router. Check the connection and try again.";
+			if (denied) password = '';
 		} finally {
 			busy = false;
-			password = '';
 		}
 	}
 </script>
 
-<div class="grid min-h-svh place-items-center p-4">
-	<Card.Root class="w-full max-w-sm">
-		<Card.Header>
-			<Card.Title>Nyx</Card.Title>
-			<Card.Description>Sign in with the router root password.</Card.Description>
-		</Card.Header>
-		<form onsubmit={submit}>
-			<Card.Content class="grid gap-2">
-				<Label for="password">Password</Label>
-				<Input id="password" type="password" autocomplete="current-password" bind:value={password} required />
-				{#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
-			</Card.Content>
-			<Card.Footer class="pt-4">
-				<Button type="submit" class="w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
-			</Card.Footer>
+<main class="grid min-h-svh place-items-center bg-muted/40 p-4">
+	<div class="grid w-full max-w-sm gap-6">
+		<div class="grid justify-items-center gap-3 text-center">
+			<svg viewBox="0 0 64 64" class="size-14" role="img" aria-label="Nyx">
+				<rect width="64" height="64" rx="14" class="fill-foreground" />
+				<path class="fill-background" d="M40 14a20 20 0 1 0 10 34A16 16 0 0 1 40 14z" />
+				<circle class="fill-sky-400" cx="46" cy="22" r="4" />
+			</svg>
+			<div class="grid gap-1">
+				<h1 class="text-2xl font-semibold tracking-tight">Nyx</h1>
+				<p class="text-sm text-muted-foreground">Sign in to manage your router</p>
+			</div>
+		</div>
+
+		<form onsubmit={submit} class="grid gap-4 rounded-2xl border bg-card p-6 shadow-sm">
+			<div class="grid gap-2">
+				<Label for="password">Root password</Label>
+				<InputGroup.Root>
+					<InputGroup.Addon><LockIcon /></InputGroup.Addon>
+					<InputGroup.Input
+						id="password"
+						type={shown ? 'text' : 'password'}
+						autocomplete="current-password"
+						bind:ref={input}
+						required
+						bind:value={password}
+						onkeydown={(e: KeyboardEvent) => (caps = e.getModifierState('CapsLock'))}
+						onkeyup={(e: KeyboardEvent) => (caps = e.getModifierState('CapsLock'))}
+					/>
+					<InputGroup.Addon align="inline-end">
+						<InputGroup.Button size="icon-xs" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onclick={() => (shown = !shown)}>
+							{#if shown}<EyeOffIcon />{:else}<EyeIcon />{/if}
+						</InputGroup.Button>
+					</InputGroup.Addon>
+				</InputGroup.Root>
+				{#if caps}<p class="text-xs text-amber-600 dark:text-amber-400">Caps Lock is on.</p>{/if}
+			</div>
+
+			{#if error}
+				<Alert variant="destructive" role="alert">
+					<TriangleAlertIcon />
+					<AlertDescription>{error}</AlertDescription>
+				</Alert>
+			{/if}
+
+			<Button type="submit" class="w-full" disabled={busy || !password}>
+				{#if busy}<Spinner />Signing in{:else}Sign in{/if}
+			</Button>
 		</form>
-	</Card.Root>
-</div>
+
+		<p class="text-center text-xs text-muted-foreground">Nyx v{__NYX_VERSION__}</p>
+	</div>
+</main>
