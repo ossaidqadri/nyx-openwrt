@@ -2,16 +2,21 @@
 	import { toast } from 'svelte-sonner';
 	import { type Radio, radios } from '$lib/api';
 	import { refreshChanges } from '$lib/changes.svelte';
+	import Confirm from '$lib/components/confirm.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
+	import ScanJoin from '$lib/components/scan-join.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { securityLabel, securityOptions } from '$lib/labels';
+	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
+	import type { AirNet } from '$lib/status';
 	import { list as asList, isOn, uci } from '$lib/uci';
-	import { deleteOption, setOptions } from '$lib/uci-write';
+	import { deleteOption, deleteSection, setOptions } from '$lib/uci-write';
+	import { addNetwork } from '$lib/wifi-write';
 
 	const list = poll('Wi-Fi', radios, 10000);
 	let shown = $state<Record<string, boolean>>({});
@@ -54,7 +59,8 @@
 	const radioFields: FormField[] = [
 		{ key: 'channel', label: 'Channel', hint: 'auto, or a channel number' },
 		{ key: 'htmode', label: 'Channel width', hint: 'For example HT20, HT40, VHT80' },
-		{ key: 'txpower', label: 'Transmit power (dBm)', hint: 'Empty for the maximum the hardware allows' }
+		{ key: 'txpower', label: 'Transmit power (dBm)', hint: 'Empty for the maximum the hardware allows' },
+		{ key: 'enabled', label: 'Radio on', type: 'switch', hint: 'Turning a radio off drops every network on it' }
 	];
 	let radioOpen = $state(false);
 	let radioId = $state('');
@@ -68,7 +74,8 @@
 		radioInitial = {
 			channel: String(s.v.channel ?? 'auto'),
 			htmode: String(s.v.htmode ?? ''),
-			txpower: String(s.v.txpower ?? '')
+			txpower: String(s.v.txpower ?? ''),
+			enabled: s.v.disabled !== '1'
 		};
 		radioOpen = true;
 	}
@@ -79,7 +86,11 @@
 			throw new Error('invalid');
 		}
 		await stage(async () => {
-			await setOptions('wireless', radioId, { channel: ch, ...(v.htmode ? { htmode: String(v.htmode) } : {}) });
+			await setOptions('wireless', radioId, {
+				channel: ch,
+				disabled: v.enabled ? '0' : '1',
+				...(v.htmode ? { htmode: String(v.htmode) } : {})
+			});
 			if (v.txpower) await setOptions('wireless', radioId, { txpower: String(v.txpower) });
 			else await deleteOption('wireless', radioId, 'txpower').catch(() => {});
 		});
@@ -134,8 +145,85 @@
 			throw e;
 		}
 	}
+
+	const del = pendingDelete();
+	const delRadio = $derived(list.data?.find((r) => r.section === del.id));
+	const askDelete = (r: Radio) => del.ask(r.section);
+	async function removeNetwork() {
+		const id = del.id;
+		if (id) await stage(() => deleteSection('wireless', id)).catch(() => {});
+	}
+
+	let addOpen = $state(false);
+	let addInitial = $state<Record<string, string | boolean>>({});
+	let devices = $state<{ value: string; label: string }[]>([]);
+	const addFields = $derived<FormField[]>([
+		{ key: 'device', label: 'Radio', type: 'select', options: devices },
+		{
+			key: 'mode',
+			label: 'Role',
+			type: 'select',
+			options: [
+				{ value: 'ap', label: 'Access point (devices connect to this router)' },
+				{ value: 'sta', label: 'Connect to another Wi-Fi (use it as the internet uplink)' }
+			]
+		},
+		{ key: 'ssid', label: 'Network name (SSID)' },
+		{ key: 'encryption', label: 'Security', type: 'select', options: securityOptions },
+		{ key: 'key', label: 'Password', type: 'password', hint: 'At least 8 characters. Ignored for open networks.' },
+		{ key: 'network', label: 'Attach to network', hint: 'Access points: usually lan. Ignored when connecting to another Wi-Fi; an uplink interface is created for you' },
+		{ key: 'enabled', label: 'Enabled', type: 'switch' }
+	]);
+	async function openAdd(preset: Record<string, string | boolean> = {}) {
+		const all = await uci('wireless');
+		devices = all.filter((s) => s.type === 'wifi-device').map((s) => ({ value: s.name, label: `${s.name} (${s.v.band ?? s.v.hwmode ?? 'radio'})` }));
+		addInitial = {
+			device: devices[0]?.value ?? '',
+			mode: 'ap',
+			ssid: '',
+			encryption: 'psk2',
+			key: '',
+			network: 'lan',
+			enabled: true,
+			...preset
+		};
+		addOpen = true;
+	}
+	async function saveAdd(v: Record<string, string | boolean>) {
+		const ssid = String(v.ssid).trim();
+		if (!ssid || ssid.length > 32 || (v.encryption !== 'none' && String(v.key).length < 8)) {
+			toast.error('Enter a network name (up to 32 characters) and a password of at least 8 characters');
+			throw new Error('invalid');
+		}
+		await stage(() =>
+			addNetwork({
+				device: String(v.device),
+				mode: v.mode === 'sta' ? 'sta' : 'ap',
+				ssid,
+				encryption: String(v.encryption),
+				key: String(v.key),
+				network: String(v.network).trim() || 'lan',
+				enabled: v.enabled === true
+			})
+		);
+	}
+	let scanOpen = $state(false);
+	const joinFrom = (n: AirNet) => {
+		const enc = n.encryption.toLowerCase();
+		openAdd({
+			mode: 'sta',
+			ssid: n.ssid,
+			encryption: enc.includes('none') || enc.includes('open') ? 'none' : enc.includes('wpa3') && !enc.includes('wpa2') ? 'sae' : 'psk2',
+			network: 'wwan',
+			enabled: true
+		});
+	};
 </script>
 
+<div class="mb-4 flex justify-end gap-2">
+	<Button size="sm" variant="outline" onclick={() => (scanOpen = true)}>Join a Wi-Fi network</Button>
+	<Button size="sm" onclick={() => openAdd()}>Add network</Button>
+</div>
 <div class="grid gap-4 md:grid-cols-2">
 	{#if !list.data}
 		<Skeleton class="h-40" />
@@ -171,6 +259,7 @@
 				{#snippet footer()}
 					<Button variant="outline" size="sm" onclick={() => edit(r)}>Edit</Button>
 					<Button variant="ghost" size="sm" onclick={() => editRadio(r)}>Radio settings</Button>
+					<Button variant="ghost" size="sm" onclick={() => askDelete(r)}>Remove</Button>
 				{/snippet}
 			</KvCard>
 		{/each}
@@ -179,3 +268,14 @@
 
 <FormDialog bind:open title={`Edit ${editing?.ssid ?? ''}`} {fields} {initial} onsave={saveWifi} />
 <FormDialog bind:open={radioOpen} title="Radio settings" fields={radioFields} initial={radioInitial} onsave={saveRadio} />
+<FormDialog bind:open={addOpen} title="Add Wi-Fi network" fields={addFields} initial={addInitial} onsave={saveAdd} />
+<ScanJoin bind:open={scanOpen} onpick={joinFrom} />
+<Confirm
+	bind:open={del.open}
+	title={`Remove ${delRadio?.ssid || 'this network'}?`}
+	description={delRadio?.mode === 'Uplink'
+		? 'This is the uplink the router gets its internet through. Removing it can cut your connection; the apply rolls back if you lose the router.'
+		: 'Devices on this network are disconnected. Staged until you press Apply.'}
+	action="Remove"
+	onconfirm={removeNetwork}
+/>

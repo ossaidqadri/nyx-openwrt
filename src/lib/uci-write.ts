@@ -5,8 +5,8 @@ type Values = Record<string, string | string[]>;
 export const setOptions = (config: string, section: string, values: Values) =>
 	call('uci', 'set', { config, section, values });
 
-export const addSection = (config: string, type: string, values: Values) =>
-	call<{ section: string }>('uci', 'add', { config, type, values });
+export const addSection = (config: string, type: string, values: Values, name?: string) =>
+	call<{ section: string }>('uci', 'add', { config, type, values, ...(name ? { name } : {}) });
 
 export const deleteSection = (config: string, section: string) =>
 	call('uci', 'delete', { config, section });
