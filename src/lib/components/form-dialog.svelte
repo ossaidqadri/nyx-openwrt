@@ -2,7 +2,7 @@
 	export type FormField = {
 		key: string;
 		label: string;
-		type?: 'text' | 'password' | 'select' | 'switch' | 'multi'; // multi is a space-separated string of the checked values
+		type?: 'text' | 'password' | 'select' | 'switch' | 'multi' | 'textarea'; // multi is a space-separated string of the checked values
 		options?: { value: string; label: string }[];
 		hint?: string;
 	};
@@ -16,6 +16,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as NativeSelect from '$lib/components/ui/native-select';
 	import { Switch } from '$lib/components/ui/switch';
+	import { Textarea } from '$lib/components/ui/textarea';
 
 	let {
 		open = $bindable(false),
@@ -82,6 +83,8 @@
 								<NativeSelect.Option value={o.value}>{o.label}</NativeSelect.Option>
 							{/each}
 						</NativeSelect.Root>
+					{:else if f.type === 'textarea'}
+						<Textarea id={f.key} rows={6} class="font-mono text-xs" bind:value={v[f.key] as string} />
 					{:else}
 						<Input id={f.key} type={f.type ?? 'text'} bind:value={v[f.key] as string} />
 					{/if}

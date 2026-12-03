@@ -26,6 +26,20 @@ export async function systemInfo() {
 	};
 }
 
+export type Mount = { device: string; mount: string; size: number; avail: number };
+export const mounts = async () =>
+	(await call<{ result: Mount[] }>('luci', 'getMountPoints')).result
+		.filter((m) => m.size > 0)
+		.sort((a, b) => a.mount.localeCompare(b.mount));
+
+export type RepoKey = { name: string; size: number };
+export async function repoKeys(): Promise<RepoKey[]> {
+	const { entries } = await call<{ entries: { name: string; type: string; size: number }[] }>('file', 'list', {
+		path: '/etc/apk/keys'
+	});
+	return entries.filter((e) => e.type === 'file').map((e) => ({ name: e.name, size: e.size }));
+}
+
 export async function packages() {
 	const { packages: p } = await call<{ packages: Record<string, string> }>(
 		'rpc-sys',

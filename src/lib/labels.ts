@@ -57,6 +57,15 @@ export const dnsmasqOption: Record<string, [string, (v: string) => string]> = {
 	filter_aaaa: ['Filter IPv6 (AAAA) answers', yes]
 };
 
+/** What a mount point is for, by path. Anything unlisted shows no description. */
+export const mountPurpose: Record<string, string> = {
+	'/': 'Root file system (firmware plus changes)',
+	'/rom': 'Read-only firmware image',
+	'/overlay': 'Writable flash storage',
+	'/tmp': 'Temporary files (in RAM)',
+	'/dev': 'Device files (in RAM)'
+};
+
 /** LED trigger names as a plain description. The raw trigger stays editable in the form. */
 export function ledTrigger(trigger: string, dev: string, mode: string) {
 	const what = mode ? ` (${mode.split(/\s+/).join(', ')})` : '';

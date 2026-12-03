@@ -3,24 +3,65 @@
 		"description": "Nyx router UI: edits and service control (opt-in)",
 		"write": {
 			"ubus": {
-				"rc": ["init"],
-				"system": ["reboot"],
-				"luci": ["setPassword"],
-				"uci": ["get", "changes", "set", "add", "delete", "revert", "apply", "confirm"],
-				"file": ["write", "exec"]
+				"rc": [
+					"init"
+				],
+				"system": [
+					"reboot"
+				],
+				"luci": [
+					"setPassword"
+				],
+				"uci": [
+					"get",
+					"changes",
+					"set",
+					"add",
+					"delete",
+					"revert",
+					"apply",
+					"confirm"
+				],
+				"file": [
+					"write",
+					"exec",
+					"remove"
+				]
 			},
-			"uci": ["wireless", "network", "dhcp", "firewall", "system", "dropbear"],
+			"uci": [
+				"wireless",
+				"network",
+				"dhcp",
+				"firewall",
+				"system",
+				"dropbear"
+			],
 			"file": {
-				"/etc/crontabs/root": ["write"],
-				"/etc/dropbear/authorized_keys": ["write"],
-				"/usr/libexec/package-manager-call install *": ["exec"],
-				"/usr/libexec/package-manager-call remove *": ["exec"],
-				"/usr/libexec/package-manager-call update": ["exec"]
+				"/etc/crontabs/root": [
+					"write"
+				],
+				"/etc/dropbear/authorized_keys": [
+					"write"
+				],
+				"/usr/libexec/package-manager-call install *": [
+					"exec"
+				],
+				"/usr/libexec/package-manager-call remove *": [
+					"exec"
+				],
+				"/usr/libexec/package-manager-call update": [
+					"exec"
+				],
+				"/etc/apk/keys/*": [
+					"write"
+				]
 			}
 		},
 		"read": {
 			"file": {
-				"/usr/libexec/package-manager-call list-available": ["exec"]
+				"/usr/libexec/package-manager-call list-available": [
+					"exec"
+				]
 			}
 		}
 	}

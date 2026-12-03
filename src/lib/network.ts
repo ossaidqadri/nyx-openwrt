@@ -154,6 +154,44 @@ export async function firewall(): Promise<Firewall> {
 	};
 }
 
+export type NatRule = {
+	id: string;
+	on: boolean;
+	name: string;
+	src: string;
+	proto: string;
+	srcIp: string;
+	destIp: string;
+	destPort: string;
+	target: string;
+	snatIp: string;
+};
+export async function natRules(): Promise<NatRule[]> {
+	return ofType(await uci('firewall'), 'nat').map((r) => ({
+		id: r.name,
+		on: isOn(r.v.enabled, true),
+		name: str(r.v.name),
+		src: str(r.v.src),
+		proto: str(r.v.proto),
+		srcIp: str(r.v.src_ip),
+		destIp: str(r.v.dest_ip),
+		destPort: str(r.v.dest_port),
+		target: str(r.v.target) || 'SNAT',
+		snatIp: str(r.v.snat_ip)
+	}));
+}
+
+export type IpSet = { id: string; name: string; family: string; match: string; entries: string };
+export async function ipsets(): Promise<IpSet[]> {
+	return ofType(await uci('firewall'), 'ipset').map((r) => ({
+		id: r.name,
+		name: str(r.v.name),
+		family: str(r.v.family) || 'ipv4',
+		match: str(r.v.match),
+		entries: list(r.v.entry).join(' ')
+	}));
+}
+
 export type DhcpCfg = {
 	pools: { name: string; start: string; limit: string; leasetime: string; ignore: boolean }[];
 	statics: { id: string; name: string; mac: string; ip: string; leasetime: string }[];

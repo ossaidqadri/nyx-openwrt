@@ -37,7 +37,8 @@
 							<Sidebar.MenuItem>
 								<Sidebar.MenuButton isActive={page.url.pathname === item.href}>
 									{#snippet child({ props })}
-										<a href={resolve(item.href)} {...props}>
+										<!-- shortcut: TypeScript cannot check a union of more than 25 routes against resolve(); every href comes from nav.ts. -->
+										<a href={resolve(item.href as '/')} {...props}>
 											<item.icon />
 											<span>{item.label}</span>
 										</a>

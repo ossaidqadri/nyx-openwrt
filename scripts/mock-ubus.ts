@@ -94,7 +94,9 @@ let live = seed({
 				target: 'DNAT'
 			}
 		],
-		['t1', 'rule', { name: 'Allow-Ping', src: 'wan', proto: 'icmp', target: 'ACCEPT' }]
+		['t1', 'rule', { name: 'Allow-Ping', src: 'wan', proto: 'icmp', target: 'ACCEPT' }],
+		['n1', 'nat', { name: 'Masq-guest', src: 'wan', src_ip: '192.168.2.0/24', target: 'MASQUERADE' }],
+		['s1', 'ipset', { name: 'blocklist', family: 'ipv4', match: ['src_ip'], entry: ['203.0.113.7', '198.51.100.0/24'] }]
 	],
 	network: [
 		[
@@ -115,6 +117,7 @@ const files: Record<string, string> = {
 	'/etc/crontabs/root': '0 4 * * * /sbin/reboot\n',
 	'/etc/dropbear/authorized_keys': 'ssh-ed25519 AAAAmock demo@mock\n'
 };
+const keyFiles: Record<string, string> = { 'openwrt-25.12.pem': '-----BEGIN PUBLIC KEY-----\nmock\n-----END PUBLIC KEY-----\n' };
 const staged: Record<string, Conf> = {}; // per config, one session is enough for a mock
 let backup: typeof live | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -195,7 +198,11 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	}),
 	'iwinfo.assoclist': () => ({ results: [] }),
 	'file.read': ({ path }) => ({ data: files[path] ?? '' }),
-	'file.write': ({ path, data }) => ((files[path] = data), {}),
+	'file.write': ({ path, data }) => {
+		if (String(path).startsWith('/etc/apk/keys/')) keyFiles[String(path).split('/').pop() ?? ''] = data;
+		else files[path] = data;
+		return {};
+	},
 	'luci.setPassword': () => ({}),
 	'luci.getVersion': () => ({ branch: 'mock', revision: '0' }),
 	'system.info': () => ({
@@ -247,8 +254,20 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'rpc-sys.packagelist': () => ({ packages: { luci: '1', 'nyx-mock': '0' } }),
 	'file.exec': ({ command, params }) => ({
 		code: 0,
-		stdout: `mock ${command} ${params.join(' ')}\n`
+		stdout:
+			command === '/bin/dmesg'
+				? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
+				: `mock ${command} ${params.join(' ')}\n`
 	}),
+	'luci.getMountPoints': () => ({
+		result: [
+			{ device: '/dev/root', mount: '/rom', size: 4980736, avail: 0, free: 0 },
+			{ device: '/dev/mtdblock6', mount: '/overlay', size: 8650752, avail: 3067904, free: 3067904 },
+			{ device: 'tmpfs', mount: '/tmp', size: 61800448, avail: 61124608, free: 61124608 }
+		]
+	}),
+	'file.list': () => ({ entries: Object.keys(keyFiles).map((name) => ({ name, type: 'file', size: keyFiles[name]?.length ?? 0 })) }),
+	'file.remove': ({ path }) => (delete keyFiles[String(path).split('/').pop() ?? ''], {}),
 	'rc.list': () => ({
 		network: { start: 20, enabled: true, running: true },
 		dnsmasq: { start: 19, enabled: true, running: true }

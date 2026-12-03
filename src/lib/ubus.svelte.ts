@@ -69,6 +69,9 @@ export async function login(password: string) {
 	setSession(sid);
 }
 
+/** The current session id, for the few endpoints outside JSON-RPC (config backup download). */
+export const sessionId = () => sid;
+
 export function logout() {
 	sid = null;
 	setSession(null);

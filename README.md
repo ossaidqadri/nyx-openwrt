@@ -14,10 +14,10 @@ Doing that meant living in LuCI: checking radios, clients, logs and services eve
 
 ## What it shows
 
-- **Status:** overview, realtime graphs (traffic, load, connections), connections, processes, system log, Wi-Fi channel analysis, routing, firewall.
-- **Network:** interfaces, Wi-Fi, connected devices, DHCP and DNS.
+- **Status:** overview, realtime graphs (traffic, load, connections), connections, processes, system log, kernel log, Wi-Fi channel analysis, routing, firewall.
+- **Network:** interfaces, Wi-Fi, connected devices, DHCP and DNS, NAT rules, IP sets, diagnostics.
 - **Services:** init scripts and their state, HTTPS DNS proxy, per-device bandwidth (needs nlbwmon).
-- **System:** board info, administration, installed packages, scheduled tasks, LEDs.
+- **System:** board info, administration, installed packages, scheduled tasks, mount points, package repository keys, configuration backup (download only), LEDs.
 
 Optional cards appear only when the router has the matching software (for example ZeroTier).
 
@@ -61,7 +61,7 @@ Each tagged release attaches `nyx-<version>.apk` (UI and read-only ACL) and `nyx
 
 `router/nyx-write.json` grants the writes below. It is not installed unless you ask: `WRITE=1 scripts/install.sh`. Without it every page still loads and the buttons fail with a toast.
 
-Wi-Fi (name, security, password, hidden, isolation, on/off, channel, width, power), interfaces (current protocol's fields), DHCP static leases, firewall zones, rules and port forwards, hostname, timezone, description, notes, log size, NTP servers, LEDs, crontab, SSH access and keys, root password, service start/stop/restart/reload/enable, reboot.
+Wi-Fi (name, security, password, hidden, isolation, on/off, channel, width, power), interfaces (current protocol's fields), DHCP static leases, firewall zones, rules, port forwards, NAT rules and IP sets, package repository keys, hostname, timezone, description, notes, log size, NTP servers, LEDs, crontab, SSH access and keys, root password, service start/stop/restart/reload/enable, reboot.
 
 uci changes are staged first. A banner offers Apply or Discard. Apply uses rpcd's apply with rollback: Nyx confirms once the router still answers, and if a change cuts the connection (a radio restart) the router reverts it on its own. Crontab, SSH keys and password are written directly after a confirm dialog.
 
@@ -69,7 +69,7 @@ No router needed to try it: `bun run dev:mock` starts a fake ubus with made-up d
 
 ## Not included (yet)
 
-Network interface and zone editing, package install, backup restore and firmware flashing. The last two stay out on purpose: a bad one bricks the router.
+Backup restore and firmware flashing stay out on purpose: a bad one bricks the router. Custom firewall rules (`/etc/firewall.user`) are left out too: the file is written without a syntax check and the apply rollback does not cover it. Mount points are read-only because editing them needs `block-mount`.
 
 ## License
 
