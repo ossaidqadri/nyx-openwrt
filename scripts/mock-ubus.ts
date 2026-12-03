@@ -19,6 +19,18 @@ const seed = (c: Record<string, [string, string, Opts][]>) =>
 	) as Record<string, Conf>;
 
 let live = seed({
+	'https-dns-proxy': [
+		['config', 'main', { force_dns: '1' }],
+		[
+			'i1',
+			'https-dns-proxy',
+			{
+				resolver_url: 'https://security.cloudflare-dns.com/dns-query',
+				listen_port: '5053',
+				bootstrap_dns: '1.1.1.2,1.0.0.2'
+			}
+		]
+	],
 	wireless: [
 		['radio0', 'wifi-device', { type: 'mac80211', channel: '36', band: '5g' }],
 		['radio1', 'wifi-device', { type: 'mac80211', channel: '6', band: '2g' }],
@@ -129,7 +141,18 @@ let live = seed({
 			'interface',
 			{ proto: 'static', device: 'br-lan', ipaddr: '192.168.1.1', netmask: '255.255.255.0' }
 		],
-		['wan', 'interface', { proto: 'dhcp', device: 'eth0.2' }]
+		['wan', 'interface', { proto: 'dhcp', device: 'eth0.2' }],
+		[
+			'r1',
+			'route',
+			{
+				interface: 'lan',
+				target: '10.9.0.0',
+				netmask: '255.255.0.0',
+				gateway: '192.168.1.254',
+				metric: '10'
+			}
+		]
 	],
 	dropbear: [['main', 'dropbear', { Port: '22', PasswordAuth: 'off', RootPasswordAuth: 'off' }]],
 	system: [
