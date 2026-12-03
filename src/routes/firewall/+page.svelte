@@ -6,6 +6,7 @@
 	import KvCard from '$lib/components/kv-card.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { firewallDefault, policyLabel } from '$lib/labels';
+	import { netName } from '$lib/names.svelte';
 	import { firewall } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { raw, tag } from '$lib/raw.svelte';
@@ -207,7 +208,7 @@
 		key === 'src' || key === 'dest'
 			? v === '*'
 				? 'Any zone'
-				: v || (key === 'src' || ('src' in row && row.src) ? 'Router itself' : 'Anywhere') : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : v;
+				: v || (key === 'src' || ('src' in row && row.src) ? 'Router itself' : 'Anywhere') : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : key === 'networks' ? v.split(/\s+/).filter(Boolean).map(netName).join(', ') : v;
 </script>
 
 <div class="grid gap-6">

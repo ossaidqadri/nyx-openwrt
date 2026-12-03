@@ -4,6 +4,7 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { devName, netName } from '$lib/names.svelte';
 	import { interfaces, routes, type StaticRoute, staticRoutes } from '$lib/network';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
@@ -21,7 +22,7 @@
 			key: 'interface',
 			label: 'Interface',
 			type: 'select',
-			options: (ifs.data ?? []).filter((i) => i.name !== 'loopback').map((i) => ({ value: i.name, label: i.name }))
+			options: (ifs.data ?? []).filter((i) => i.name !== 'loopback').map((i) => ({ value: i.name, label: netName(i.name) }))
 		},
 		{ key: 'target', label: 'Destination network', hint: 'For example 10.0.5.0/24, or a single address' },
 		{ key: 'gateway', label: 'Gateway', hint: 'Next hop on that interface. Leave empty for a directly attached network' },
@@ -98,6 +99,7 @@
 						<Button variant="ghost" size="sm" onclick={() => toggle(row)}>{row.on ? 'Disable' : 'Enable'}</Button>
 						<Button variant="ghost" size="sm" onclick={() => del.ask(row.id)}>Delete</Button>
 					</span>
+				{:else if key === 'iface'}{netName(row.iface)}
 				{:else}{row[key as keyof typeof row] || (key === 'gateway' ? 'Directly attached' : '')}{/if}
 			{/snippet}
 		</DataTable>
@@ -109,7 +111,8 @@
 			rows={r.data?.map((x) => ({
 				...x,
 				target: ['0.0.0.0/0', '::/0'].includes(x.target) ? tag('Default route (internet)', x.target) : x.target,
-				via: x.via === 'connected' ? 'Directly connected' : x.via
+				via: x.via === 'connected' ? 'Directly connected' : x.via,
+				iface: devName(x.iface)
 			}))}
 			columns={[
 				{ key: 'iface', label: 'Interface' },

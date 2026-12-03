@@ -4,6 +4,7 @@
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
 	import { page } from '$app/state';
+	import { changes } from '$lib/changes.svelte';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
 	import Login from '$lib/components/login.svelte';
 	import PageSearch from '$lib/components/page-search.svelte';
@@ -13,11 +14,20 @@
 	import { Separator } from '$lib/components/ui/separator';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import { Toaster } from '$lib/components/ui/sonner';
+	import { loadNames } from '$lib/names.svelte';
 	import { titles } from '$lib/nav';
 	import { auth, logout } from '$lib/ubus.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Plain interface and device names, re-read after any staged or applied change.
+	$effect(() => {
+		if (auth.ok) {
+			void changes.gen;
+			loadNames();
+		}
+	});
 </script>
 
 <svelte:head>

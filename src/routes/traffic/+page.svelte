@@ -3,6 +3,7 @@
 	import TimeChart from '$lib/components/time-chart.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import { netWithDevice } from '$lib/names.svelte';
 	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { connStats, ifaceStats, loadStats } from '$lib/status';
@@ -82,7 +83,7 @@
 			<Card.Description class="flex flex-wrap gap-2 pt-1">
 				{#each devices as d (d.dev)}
 					<Button size="sm" variant={dev === d.dev ? 'default' : 'outline'} onclick={() => (pick = d.dev)}>
-						{d.name} ({d.dev})
+						{netWithDevice(d.name, d.dev)}
 					</Button>
 				{/each}
 			</Card.Description>

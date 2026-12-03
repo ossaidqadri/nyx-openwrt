@@ -57,6 +57,18 @@ let live = seed({
 				key: 'demo-pass-123',
 				network: 'lan'
 			}
+		],
+		[
+			'wifinet2',
+			'wifi-iface',
+			{
+				device: 'radio1',
+				mode: 'sta',
+				ssid: 'Neighbour-WiFi',
+				encryption: 'psk2',
+				key: 'demo-pass-123',
+				network: 'wwan'
+			}
 		]
 	],
 	dhcp: [
@@ -101,7 +113,7 @@ let live = seed({
 				forward: 'REJECT',
 				masq: '1',
 				mtu_fix: '1',
-				network: ['wan']
+				network: ['wan', 'wwan']
 			}
 		],
 		[
@@ -247,7 +259,10 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				.filter((s) => s['.type'] === 'wifi-iface')
 				.map((s, i) => ({
 					section: s['.name'],
-					ifname: `phy${s.device === 'radio1' ? 1 : 0}-ap0${i > 1 ? i : ''}`,
+					ifname:
+						s.mode === 'sta'
+							? 'phy1-sta0'
+							: `phy${s.device === 'radio1' ? 1 : 0}-ap0${i > 1 ? i : ''}`,
 					config: s,
 					iwinfo:
 						s.device === 'radio1'
@@ -326,6 +341,15 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				'ipv4-address': [{ address: '203.0.113.9', mask: 24 }],
 				route: [{ target: '0.0.0.0', mask: 0, nexthop: '203.0.113.1' }],
 				'dns-server': ['1.1.1.1']
+			},
+			{
+				interface: 'wwan',
+				proto: 'dhcp',
+				up: true,
+				uptime: 3600,
+				device: 'phy1-sta0',
+				l3_device: 'phy1-sta0',
+				'ipv4-address': [{ address: '192.168.43.20', mask: 24 }]
 			}
 		]
 	}),

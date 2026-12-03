@@ -7,6 +7,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { bytes, duration } from '$lib/format';
 	import { protocolLabel } from '$lib/labels';
+	import { devName, names, netName } from '$lib/names.svelte';
 	import { firewall, interfaces, type NetIface } from '$lib/network';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
@@ -151,8 +152,8 @@
 		{#each ifs.data as i (i.name)}
 			<div class="grid gap-2">
 				<KvCard
-					title={i.name}
-					description={`${i.gateway ? 'Internet side · ' : ''}${protocolLabel(i.proto)} on ${i.device ?? 'no device'}`}
+					title={netName(i.name)}
+					description={`${i.gateway ? 'Internet side · ' : ''}${protocolLabel(i.proto)} ${i.device ? (names.dev[i.device] === names.net[i.name] ? '' : ` on ${devName(i.device)}`) : ' on no device'}`}
 					rows={[
 						['Status', i.up ? `Up for ${duration(i.uptime ?? 0)}` : 'Down'],
 						['IPv4', i.ipv4.join(', ') || 'none'],

@@ -2,6 +2,7 @@
 	import { board, sysInfo, uplink, zerotier } from '$lib/api';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import { duration, kb, mb } from '$lib/format';
+	import { netWithDevice } from '$lib/names.svelte';
 	import { poll } from '$lib/poll.svelte';
 
 	const info = poll('System info', sysInfo);
@@ -26,7 +27,7 @@
 			description="Connection to the internet"
 			rows={up.data?.v ? [
 				['Status', 'Up'],
-				['Connected through', `${up.data.v.name} (${up.data.v.l3_device})`],
+				['Connected through', netWithDevice(up.data.v.name, up.data.v.l3_device)],
 				['Address on that connection', up.data.v['ipv4-address']?.[0]?.address ?? 'none'],
 				['Connected for', duration(up.data.v.uptime ?? 0)]
 			] : undefined}
