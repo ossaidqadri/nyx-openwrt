@@ -20,6 +20,6 @@ jobs:
             mkdir keys && cp test.pub keys/nyx.pub
             apk adbsign --allow-untrusted --sign-key signing.key apk/*.apk
             apk adbdump apk/nyx-0.0.1-r1.apk | head -30
-            apk --keys-dir keys verify apk/*.apk
-            apk --keys-dir keys mkndx --sign-key signing.key -o apk/packages.adb apk/*.apk
+            apk --keys-dir /w/keys verify apk/*.apk
+            apk --keys-dir /w/keys mkndx --sign-key signing.key -o apk/packages.adb apk/*.apk
             apk adbdump apk/packages.adb | head -20'
