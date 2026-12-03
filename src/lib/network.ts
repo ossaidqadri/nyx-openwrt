@@ -83,6 +83,26 @@ export async function routes(): Promise<RouteRow[]> {
 	]);
 }
 
+export type StaticRoute = {
+	id: string;
+	on: boolean;
+	iface: string;
+	target: string;
+	gateway: string;
+	metric: string;
+};
+/** Routes the user configured (uci network `route`), as opposed to the kernel's live table above. */
+export async function staticRoutes(): Promise<StaticRoute[]> {
+	return ofType(await uci('network'), 'route').map((r) => ({
+		id: r.name,
+		on: !isOn(r.v.disabled),
+		iface: str(r.v.interface),
+		target: str(r.v.netmask) ? `${str(r.v.target)}/${str(r.v.netmask)}` : str(r.v.target),
+		gateway: str(r.v.gateway),
+		metric: str(r.v.metric)
+	}));
+}
+
 export type Firewall = {
 	nat: NatRule[];
 	defaults: Record<string, string>;
