@@ -1,5 +1,6 @@
 import { uci } from './uci';
 import { addSection, deleteOption, setOptions } from './uci-write';
+import { ipv4, ipv4Cidr } from './validate';
 import { ensureUplink } from './wifi-write';
 
 export type WiredProto = 'dhcp' | 'pppoe' | 'static';
@@ -8,6 +9,21 @@ const keys: Record<WiredProto, string[]> = {
 	pppoe: ['username', 'password'],
 	static: ['ipaddr', 'netmask', 'gateway', 'dns']
 };
+/** Returns what is wrong with the entered wired settings, or null. */
+export function wiredProblem(proto: WiredProto, v: Record<string, string>): string | null {
+	const s = (k: string) => (v[k] ?? '').trim();
+	if (proto === 'pppoe' && (!s('username') || !s('password')))
+		return 'Enter the username and password from your provider';
+	if (
+		proto === 'static' &&
+		(!ipv4Cidr.test(s('ipaddr')) || (s('gateway') && !ipv4.test(s('gateway'))))
+	)
+		return 'Check the address and gateway';
+	if (s('macaddr') && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(s('macaddr')))
+		return 'MAC address looks like aa:bb:cc:dd:ee:ff';
+	return null;
+}
+
 const allKeys = [...new Set(Object.values(keys).flat())];
 
 /** Cloned MAC lives on the device section of the WAN port (OpenWrt 25.12 ignores it on the interface). */

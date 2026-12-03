@@ -8,14 +8,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { duration } from '$lib/format';
-	import { useWifiUplink, useWired, type WiredProto } from '$lib/internet';
+	import { useWifiUplink, useWired, type WiredProto, wiredProblem } from '$lib/internet';
 	import { protocolLabel, securityOptions } from '$lib/labels';
 	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import type { AirNet } from '$lib/status';
 	import { list, uci } from '$lib/uci';
-	import { ipv4, ipv4Cidr } from '$lib/validate';
 	import { radioForBand, setUplinkNetwork } from '$lib/wifi-write';
 
 	const ifs = poll('Interfaces', interfaces, 5000);
@@ -72,16 +71,9 @@
 	}
 	async function saveWired(v: Record<string, string | boolean>) {
 		const s = (k: string) => String(v[k] ?? '').trim();
-		if (proto === 'pppoe' && (!s('username') || !s('password'))) {
-			toast.error('Enter the username and password from your provider');
-			throw new Error('invalid');
-		}
-		if (proto === 'static' && (!ipv4Cidr.test(s('ipaddr')) || (s('gateway') && !ipv4.test(s('gateway'))))) {
-			toast.error('Check the address and gateway');
-			throw new Error('invalid');
-		}
-		if (s('macaddr') && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(s('macaddr'))) {
-			toast.error('MAC address looks like aa:bb:cc:dd:ee:ff');
+		const problem = wiredProblem(proto, Object.fromEntries(Object.keys(v).map((k) => [k, s(k)])));
+		if (problem) {
+			toast.error(problem);
 			throw new Error('invalid');
 		}
 		await stage(() =>

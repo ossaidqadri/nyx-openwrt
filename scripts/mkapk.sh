@@ -22,7 +22,7 @@ mk() { # name root description depends
 	apk --root "$tmp/fakeroot" mkpkg --info "name:$1" --info "version:$v-r1" --info "arch:noarch" --info "license:MIT" \
 		--info "description:$3" --info "url:https://github.com/ossaidqadri/nyx-openwrt" \
 		${4:+--info "depends:$4"} --files "$tmp/$2" \
-		--script "post-install:$tmp/${5:-reload.sh}" --script "post-deinstall:$tmp/reload.sh" \
+		--script "post-install:$tmp/${5:-reload.sh}" --script "post-upgrade:$tmp/${5:-reload.sh}" --script "post-deinstall:$tmp/reload.sh" \
 		--output "$out/$1-$v-r1.apk"
 }
 mk nyx-ui nyx "Nyx, a modern admin UI for OpenWrt" "luci-base rpcd-mod-rpcsys rpcd-mod-iwinfo rpcd-mod-file"

@@ -44,6 +44,7 @@ export const nav = [
 	{
 		group: 'Network',
 		items: [
+			{ href: '/setup', label: 'Quick setup', icon: GlobeIcon },
 			{ href: '/internet', label: 'Internet connection', icon: GlobeIcon },
 			{ href: '/interfaces', label: 'Interfaces', icon: NetworkIcon },
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon },
