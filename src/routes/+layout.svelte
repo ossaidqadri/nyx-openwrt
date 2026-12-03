@@ -7,6 +7,7 @@
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
 	import Login from '$lib/components/login.svelte';
 	import PageSearch from '$lib/components/page-search.svelte';
+	import PageTitle from '$lib/components/page-title.svelte';
 	import PendingChanges from '$lib/components/pending-changes.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
@@ -19,11 +20,15 @@
 	let { children }: LayoutProps = $props();
 </script>
 
+<svelte:head>
+	{#if !auth.ok}<title>Sign in · Nyx</title>{/if}
+</svelte:head>
 <ModeWatcher />
 <Toaster />
 {#if !auth.ok}
 	<Login />
 {:else}
+<PageTitle />
 <Sidebar.Provider>
 	<AppSidebar />
 	<Sidebar.Inset>
