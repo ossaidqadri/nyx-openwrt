@@ -99,7 +99,7 @@
 		</div>
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>
-				<Sidebar.MenuButton tooltipContent="LuCI (Argon)">
+				<Sidebar.MenuButton tooltipContent="LuCI">
 					{#snippet child({ props })}
 						<a href="/cgi-bin/luci" {...props}>
 							<ExternalLinkIcon />
