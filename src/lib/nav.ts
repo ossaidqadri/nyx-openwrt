@@ -1,31 +1,36 @@
-import ActivityIcon from '@lucide/svelte/icons/activity';
-import ArchiveIcon from '@lucide/svelte/icons/archive';
 import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
-import BlocksIcon from '@lucide/svelte/icons/blocks';
-import CableIcon from '@lucide/svelte/icons/cable';
+import BookUserIcon from '@lucide/svelte/icons/book-user';
+import BrickWallIcon from '@lucide/svelte/icons/brick-wall';
+import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
+import ChartColumnIcon from '@lucide/svelte/icons/chart-column';
 import ChartLineIcon from '@lucide/svelte/icons/chart-line';
-import ClockIcon from '@lucide/svelte/icons/clock';
 import CpuIcon from '@lucide/svelte/icons/cpu';
-import GaugeIcon from '@lucide/svelte/icons/gauge';
+import DatabaseBackupIcon from '@lucide/svelte/icons/database-backup';
+import EthernetPortIcon from '@lucide/svelte/icons/ethernet-port';
+import FileCodeIcon from '@lucide/svelte/icons/file-code';
 import GlobeIcon from '@lucide/svelte/icons/globe';
 import GlobeLockIcon from '@lucide/svelte/icons/globe-lock';
 import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+import LayersIcon from '@lucide/svelte/icons/layers';
+import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
 import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
-import ListIcon from '@lucide/svelte/icons/list';
+import LogsIcon from '@lucide/svelte/icons/logs';
+import MonitorSmartphoneIcon from '@lucide/svelte/icons/monitor-smartphone';
 import NetworkIcon from '@lucide/svelte/icons/network';
 import PackageIcon from '@lucide/svelte/icons/package';
-import RadioIcon from '@lucide/svelte/icons/radio';
+import RadarIcon from '@lucide/svelte/icons/radar';
+import RocketIcon from '@lucide/svelte/icons/rocket';
 import RouteIcon from '@lucide/svelte/icons/route';
 import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
-import ServerIcon from '@lucide/svelte/icons/server';
-import ShieldIcon from '@lucide/svelte/icons/shield';
-import SlidersIcon from '@lucide/svelte/icons/sliders-horizontal';
+import ServerCogIcon from '@lucide/svelte/icons/server-cog';
+import SettingsIcon from '@lucide/svelte/icons/settings';
+import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
+import ShieldUserIcon from '@lucide/svelte/icons/shield-user';
+import SignpostIcon from '@lucide/svelte/icons/signpost';
 import StethoscopeIcon from '@lucide/svelte/icons/stethoscope';
 import TerminalIcon from '@lucide/svelte/icons/terminal';
-import UserCogIcon from '@lucide/svelte/icons/user-cog';
-import UsersIcon from '@lucide/svelte/icons/users';
-import WandSparklesIcon from '@lucide/svelte/icons/wand-sparkles';
+import WaypointsIcon from '@lucide/svelte/icons/waypoints';
 import WifiIcon from '@lucide/svelte/icons/wifi';
 
 import type { Component } from 'svelte';
@@ -38,24 +43,24 @@ export type NavGroup = { group: string; items: NavItem[] };
 export const nav: NavGroup[] = [
 	{
 		group: 'Setup',
-		items: [{ href: '/setup', label: 'Quick setup', icon: WandSparklesIcon }]
+		items: [{ href: '/setup', label: 'Quick setup', icon: RocketIcon }]
 	},
 	{
 		group: 'Status',
 		items: [
-			{ href: '/', label: 'Overview', icon: ActivityIcon },
+			{ href: '/', label: 'Overview', icon: LayoutDashboardIcon },
 			{ href: '/traffic', label: 'Realtime graphs', icon: ChartLineIcon },
-			{ href: '/connections', label: 'Connections', icon: CableIcon },
+			{ href: '/connections', label: 'Connections', icon: ArrowLeftRightIcon },
 			{ href: '/processes', label: 'Processes', icon: CpuIcon },
 			{
 				label: 'Logs',
-				icon: ScrollTextIcon,
+				icon: LogsIcon,
 				children: [
 					{ href: '/log', label: 'System log', icon: ScrollTextIcon },
 					{ href: '/kernel', label: 'Kernel log', icon: TerminalIcon }
 				]
 			},
-			{ href: '/channels', label: 'Channel analysis', icon: RadioIcon }
+			{ href: '/channels', label: 'Channel analysis', icon: RadarIcon }
 		]
 	},
 	{
@@ -63,25 +68,30 @@ export const nav: NavGroup[] = [
 		items: [
 			{ href: '/internet', label: 'Internet connection', icon: GlobeIcon, config: 'network' },
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon, config: 'wireless' },
-			{ href: '/devices', label: 'Devices', icon: UsersIcon },
-			{ href: '/dhcp', label: 'DHCP and DNS', icon: BlocksIcon, config: 'dhcp' },
+			{ href: '/devices', label: 'Devices', icon: MonitorSmartphoneIcon },
+			{ href: '/dhcp', label: 'DHCP and DNS', icon: BookUserIcon, config: 'dhcp' },
 			{
 				label: 'Routing and ports',
-				icon: RouteIcon,
+				icon: WaypointsIcon,
 				children: [
-					{ href: '/interfaces', label: 'Interfaces', icon: NetworkIcon, config: 'network' },
+					{ href: '/interfaces', label: 'Interfaces', icon: EthernetPortIcon, config: 'network' },
 					{ href: '/routing', label: 'Routing', icon: RouteIcon, config: 'network' },
 					{ href: '/switch', label: 'Switch', icon: NetworkIcon, config: 'network' }
 				]
 			},
 			{
 				label: 'Firewall',
-				icon: ShieldIcon,
+				icon: BrickWallIcon,
 				children: [
-					{ href: '/firewall', label: 'Rules and zones', icon: ShieldIcon, config: 'firewall' },
-					{ href: '/nat', label: 'NAT rules', icon: ArrowLeftRightIcon, config: 'firewall' },
-					{ href: '/ipsets', label: 'IP sets', icon: ListIcon, config: 'firewall' },
-					{ href: '/custom-rules', label: 'Custom rules', icon: ShieldIcon }
+					{
+						href: '/firewall',
+						label: 'Rules and zones',
+						icon: ShieldCheckIcon,
+						config: 'firewall'
+					},
+					{ href: '/nat', label: 'NAT rules', icon: SignpostIcon, config: 'firewall' },
+					{ href: '/ipsets', label: 'IP sets', icon: LayersIcon, config: 'firewall' },
+					{ href: '/custom-rules', label: 'Custom rules', icon: FileCodeIcon }
 				]
 			},
 			{ href: '/diagnostics', label: 'Diagnostics', icon: StethoscopeIcon }
@@ -90,21 +100,21 @@ export const nav: NavGroup[] = [
 	{
 		group: 'Services',
 		items: [
-			{ href: '/services', label: 'Services', icon: ServerIcon },
+			{ href: '/services', label: 'Services', icon: ServerCogIcon },
 			{ href: '/doh', label: 'HTTPS DNS proxy', icon: GlobeLockIcon, config: 'https-dns-proxy' },
-			{ href: '/bandwidth', label: 'Bandwidth', icon: GaugeIcon }
+			{ href: '/bandwidth', label: 'Bandwidth', icon: ChartColumnIcon }
 		]
 	},
 	{
 		group: 'System',
 		items: [
-			{ href: '/system', label: 'System', icon: SlidersIcon, config: 'system' },
-			{ href: '/admin', label: 'Administration', icon: UserCogIcon, config: 'dropbear' },
+			{ href: '/system', label: 'System', icon: SettingsIcon, config: 'system' },
+			{ href: '/admin', label: 'Administration', icon: ShieldUserIcon, config: 'dropbear' },
 			{ href: '/software', label: 'Software', icon: PackageIcon },
-			{ href: '/cron', label: 'Scheduled tasks', icon: ClockIcon },
+			{ href: '/cron', label: 'Scheduled tasks', icon: CalendarClockIcon },
 			{ href: '/mounts', label: 'Mount points', icon: HardDriveIcon },
 			{ href: '/keys', label: 'Repository keys', icon: KeyRoundIcon },
-			{ href: '/backup', label: 'Backup', icon: ArchiveIcon },
+			{ href: '/backup', label: 'Backup', icon: DatabaseBackupIcon },
 			{ href: '/leds', label: 'LEDs', icon: LightbulbIcon, config: 'system' }
 		]
 	}
