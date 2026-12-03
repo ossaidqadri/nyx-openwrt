@@ -4,7 +4,8 @@
 	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
 	import * as Command from '$lib/components/ui/command';
-	import { leaves, nav } from '$lib/nav';
+	import { leaves, navFor } from '$lib/nav';
+	import { raw } from '$lib/raw.svelte';
 
 	let open = $state(false);
 	const go = (href: string) => {
@@ -30,7 +31,7 @@
 	<Command.Input placeholder="Search pages…" />
 	<Command.List>
 		<Command.Empty>No page found.</Command.Empty>
-		{#each nav as g (g.group)}
+		{#each navFor(raw.on) as g (g.group)}
 			<Command.Group heading={g.group}>
 				{#each g.items.flatMap(leaves) as l (l.href)}
 					<Command.Item value={`${g.group} ${l.label}`} onSelect={() => go(l.href)}>

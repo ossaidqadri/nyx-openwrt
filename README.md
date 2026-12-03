@@ -5,7 +5,7 @@
   <img src="docs/screenshots/quick-setup.png" alt="Nyx Quick setup wizard, dark theme" width="900">
 </p>
 
-- **Plain labels, raw values on demand.** "Drop silently" instead of `DROP`; flip **Show raw values** in the sidebar and the router's own names appear next to them.
+- **Plain labels, raw values on demand.** "Drop silently" instead of `DROP`; switch on **Advanced mode** in the sidebar and every page and the router's own names appear. Basic mode keeps the menu short.
 - **Safe edits.** Changes are staged, applied with an automatic rollback, and only after you confirm do they stick.
 - **Light on the router.** About 1.5 MB on flash, no backend of its own: it talks to the built-in `/ubus` JSON-RPC API.
 - **Built from standard parts.** SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svelte](https://shadcn-svelte.com).

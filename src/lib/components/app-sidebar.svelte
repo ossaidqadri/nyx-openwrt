@@ -9,7 +9,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import { Switch } from '$lib/components/ui/switch';
-	import { leaves, type NavItem, nav } from '$lib/nav';
+	import { leaves, type NavItem, navFor } from '$lib/nav';
 	import { raw, setRaw } from '$lib/raw.svelte';
 
 	const KEY = 'nyx.nav';
@@ -38,7 +38,7 @@
 <Sidebar.Root collapsible="icon">
 	<Sidebar.Header><SidebarBrand /></Sidebar.Header>
 	<Sidebar.Content>
-		{#each nav as g (g.group)}
+		{#each navFor(raw.on) as g (g.group)}
 			<Sidebar.Group>
 				<Sidebar.GroupLabel>{g.group}</Sidebar.GroupLabel>
 				<Sidebar.Menu>
@@ -93,9 +93,12 @@
 		{/each}
 	</Sidebar.Content>
 	<Sidebar.Footer>
-		<div class="flex items-center justify-between gap-2 px-2 text-sm group-data-[collapsible=icon]:hidden">
-			<Label for="raw-values">Show raw values</Label>
+		<div class="grid gap-1 px-2 group-data-[collapsible=icon]:hidden">
+			<div class="flex items-center justify-between gap-2 text-sm">
+			<Label for="raw-values">Advanced mode</Label>
 			<Switch id="raw-values" checked={raw.on} onCheckedChange={setRaw} />
+		</div>
+			<p class="text-xs text-muted-foreground">All pages and the router's own names.</p>
 		</div>
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>

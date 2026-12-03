@@ -125,3 +125,31 @@ export const allLeaves = nav.flatMap((g) => g.items.flatMap(leaves));
 export const titles: Record<string, string> = Object.fromEntries(
 	allLeaves.map((i) => [i.href, i.label])
 );
+
+/**
+ * Basic mode shows only these pages; Advanced shows all of them. The one list decides it, so adding a page
+ * needs no flag. A hidden page still opens by its direct address.
+ */
+const BASIC = new Set([
+	'Quick setup',
+	'Overview',
+	'Realtime graphs',
+	'Internet connection',
+	'Wi-Fi',
+	'Devices',
+	'Diagnostics',
+	'Bandwidth',
+	'System',
+	'Administration',
+	'Backup'
+]);
+const inBasic = (l: Leaf) => BASIC.has(l.label);
+export function navFor(advanced: boolean): NavGroup[] {
+	if (advanced) return nav;
+	return nav
+		.map((g) => ({
+			...g,
+			items: g.items.filter((i) => ('children' in i ? i.children.some(inBasic) : inBasic(i)))
+		}))
+		.filter((g) => g.items.length);
+}
