@@ -12,7 +12,7 @@ export type NewNetwork = {
 };
 
 /** A client uplink needs its own DHCP interface in the wan zone, or the router would treat it as LAN. */
-async function ensureUplink(name: string) {
+export async function ensureUplink(name: string) {
 	if (!(await uci('network')).some((s) => s.name === name))
 		await addSection('network', 'interface', { proto: 'dhcp' }, name);
 	const wan = (await uci('firewall')).find((s) => s.type === 'zone' && s.v.name === 'wan');
@@ -31,5 +31,32 @@ export async function addNetwork(n: NewNetwork) {
 		encryption: n.encryption,
 		...(n.encryption === 'none' ? {} : { key: n.key }),
 		...(n.enabled ? {} : { disabled: '1' })
+	});
+}
+
+/** The radio that covers a scanned network's band: 2.4 GHz networks need the 2.4 GHz radio. */
+export async function radioForBand(band: number): Promise<string> {
+	const radios = (await uci('wireless')).filter((s) => s.type === 'wifi-device');
+	const want = band >= 5 ? '5g' : '2g';
+	return (radios.find((r) => String(r.v.band) === want) ?? radios[0])?.name ?? '';
+}
+
+/** Points the router's Wi-Fi uplink at a network: updates the existing client section or adds one. */
+export async function setUplinkNetwork(n: {
+	device: string;
+	ssid: string;
+	encryption: string;
+	key: string;
+}) {
+	const sta = (await uci('wireless')).find((s) => s.type === 'wifi-iface' && s.v.mode === 'sta');
+	await ensureUplink('wwan');
+	if (!sta) return addNetwork({ ...n, mode: 'sta', network: 'wwan', enabled: true });
+	await setOptions('wireless', sta.name, {
+		device: n.device,
+		ssid: n.ssid,
+		encryption: n.encryption,
+		network: 'wwan',
+		disabled: '0',
+		...(n.encryption === 'none' ? {} : { key: n.key })
 	});
 }

@@ -340,7 +340,12 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 		'AA:BB:CC:00:00:13': { name: 'MacBook-Air', ipv4: '192.168.1.103' },
 		'AA:BB:CC:00:00:14': { name: 'Smart-plug', ipv4: '192.168.1.120' }
 	}),
-	'iwinfo.scan': () => ({ results: [] }),
+	'iwinfo.scan': () => ({
+		results: [
+			{ ssid: 'Neighbour-Router', bssid: 'AA:11:22:33:44:01', band: 2, channel: 6, signal: -52, encryption: { description: 'WPA2 PSK (CCMP)' } },
+			{ ssid: 'CoffeeShop', bssid: 'AA:11:22:33:44:02', band: 5, channel: 36, signal: -67, encryption: { description: 'none' } }
+		]
+	}),
 	'luci.getProcessList': () => ({ result: [] }),
 	'luci.getConntrackList': () => ({ result: [] }),
 	'luci.getLEDs': () => ({}),

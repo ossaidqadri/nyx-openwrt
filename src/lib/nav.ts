@@ -7,6 +7,7 @@ import ChartLineIcon from '@lucide/svelte/icons/chart-line';
 import ClockIcon from '@lucide/svelte/icons/clock';
 import CpuIcon from '@lucide/svelte/icons/cpu';
 import GaugeIcon from '@lucide/svelte/icons/gauge';
+import GlobeIcon from '@lucide/svelte/icons/globe';
 import GlobeLockIcon from '@lucide/svelte/icons/globe-lock';
 import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 import KeyRoundIcon from '@lucide/svelte/icons/key-round';
@@ -43,6 +44,7 @@ export const nav = [
 	{
 		group: 'Network',
 		items: [
+			{ href: '/internet', label: 'Internet connection', icon: GlobeIcon },
 			{ href: '/interfaces', label: 'Interfaces', icon: NetworkIcon },
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon },
 			{ href: '/devices', label: 'Devices', icon: UsersIcon },

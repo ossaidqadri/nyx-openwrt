@@ -27,7 +27,7 @@ Doing that meant living in LuCI: checking radios, clients, logs and services eve
 ## What it shows
 
 - **Status:** overview, realtime graphs (traffic, load, connections), connections, processes, system log, kernel log, Wi-Fi channel analysis, routing.
-- **Network:** interfaces, Wi-Fi, connected devices, DHCP and DNS, firewall, NAT rules, IP sets, diagnostics.
+- **Network:** internet connection (PPPoE, cable DHCP, fixed address, or join another router over Wi-Fi), interfaces (add, delete, switch protocol), Wi-Fi (add or remove networks, scan and join), connected devices, DHCP and DNS (pools, static leases), static routes, firewall, NAT rules, IP sets, diagnostics.
 - **Services:** init scripts and their state, HTTPS DNS proxy, per-device bandwidth (needs nlbwmon).
 - **System:** board info, administration, installed packages, scheduled tasks, mount points, package repository keys, configuration backup (download only), LEDs.
 
