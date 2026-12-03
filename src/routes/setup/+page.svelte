@@ -5,6 +5,7 @@
 	import CableIcon from '@lucide/svelte/icons/cable';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import EthernetPortIcon from '@lucide/svelte/icons/ethernet-port';
 	import EyeIcon from '@lucide/svelte/icons/eye';
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import InfoIcon from '@lucide/svelte/icons/info';
@@ -12,10 +13,11 @@
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import MonitorSmartphoneIcon from '@lucide/svelte/icons/monitor-smartphone';
 	import RouterIcon from '@lucide/svelte/icons/router';
-	import ServerIcon from '@lucide/svelte/icons/server';
+	
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import WifiIcon from '@lucide/svelte/icons/wifi';
 	import { tick } from 'svelte';
+	import { board, uplink } from '$lib/api';
 	import { changes } from '$lib/changes.svelte';
 	import ScanJoin from '$lib/components/scan-join.svelte';
 	import * as Alert from '$lib/components/ui/alert';
@@ -25,9 +27,13 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import * as Field from '$lib/components/ui/field';
 	import * as InputGroup from '$lib/components/ui/input-group';
+	import { Progress } from '$lib/components/ui/progress';
 	import * as RadioGroup from '$lib/components/ui/radio-group';
+	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import { useWifiUplink, useWired, type WiredProto, wiredProblem } from '$lib/internet';
 	import { interfaces } from '$lib/network';
+	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import type { AirNet } from '$lib/status';
 	import { list, ofType, type Section, uci } from '$lib/uci';
@@ -36,7 +42,7 @@
 
 	type Method = WiredProto | 'wifi';
 	const methods = [
-		{ id: 'dhcp', icon: CableIcon, title: 'Cable, automatic', text: 'Modem or ISP cable in the WAN port; the address arrives by itself. The usual choice.', from: ServerIcon, fromLabel: 'Modem' },
+		{ id: 'dhcp', icon: CableIcon, title: 'Cable, automatic', text: 'Modem or ISP cable in the WAN port; the address arrives by itself. The usual choice.', from: EthernetPortIcon, fromLabel: 'Modem' },
 		{ id: 'pppoe', icon: KeyRoundIcon, title: 'PPPoE', text: 'Your provider gave you a username and password.', from: Building2Icon, fromLabel: 'Provider' },
 		{ id: 'static', icon: MapPinIcon, title: 'Cable, fixed address', text: 'Your provider gave you an address, gateway and DNS.', from: Building2Icon, fromLabel: 'Provider' },
 		{ id: 'wifi', icon: WifiIcon, title: 'Another router over Wi-Fi', text: 'Join a nearby network as the internet source, with no cable.', from: RouterIcon, fromLabel: 'Other router' }
@@ -61,6 +67,8 @@
 		]
 	};
 
+	const brd = poll('Board', board, 3600000);
+	let check = $state(0);
 	let step = $state(0);
 	let method = $state<Method | ''>('');
 	let inUse = $state<Method | ''>('');
@@ -176,23 +184,38 @@
 					: (current?.title ?? '')
 	);
 	const wifiChanged = $derived(!skipWifi && aps.some((a) => a.v.ssid !== wssid.trim() || a.v.key !== wkey));
+	const shownStep = $derived(Math.min(step, 3));
 	const err = (key: string) => (error?.key === key ? error.message : undefined);
 </script>
 
-{#snippet path(m: (typeof methods)[number], active: boolean)}
-	<!-- The card text says the same thing; this is decoration. -->
-	<div aria-hidden="true" class="flex items-center gap-1 text-muted-foreground {active ? 'text-primary' : ''}">
-		<m.from class="size-4 shrink-0" />
-		{@render link(m.id === 'wifi', active)}
-		<RouterIcon class="size-4 shrink-0" />
-		{@render link(true, active)}
-		<MonitorSmartphoneIcon class="size-4 shrink-0" />
+{#snippet node(Icon: typeof RouterIcon, label: string, you: boolean)}
+	<div class="flex w-16 shrink-0 flex-col items-center gap-1.5">
+		<span
+			class="flex size-9 items-center justify-center rounded-xl border transition-colors
+				{you ? 'border-primary bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}"
+		>
+			<Icon class="size-4" />
+		</span>
+		<span class="text-[10px] leading-none whitespace-nowrap {you ? 'font-medium text-foreground' : 'text-muted-foreground'}">{label}</span>
 	</div>
 {/snippet}
 {#snippet link(air: boolean, active: boolean)}
-	<svg aria-hidden="true" viewBox="0 0 40 8" class="h-2 w-8 sm:w-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-		<path d="M2 4h36" class:air class:flow={active} stroke-dasharray={air ? '2 5' : undefined} opacity={air || active ? 1 : 0.6} />
-	</svg>
+	<div class="relative mt-[17px] h-2 min-w-5 flex-1 {active ? 'text-primary' : 'text-muted-foreground/60'}" aria-hidden="true">
+		{#if air}<WifiIcon class="absolute -top-3.5 left-1/2 size-3 -translate-x-1/2" />{/if}
+		<svg aria-hidden="true" viewBox="0 0 40 8" preserveAspectRatio="none" class="size-full" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+			<path d="M1 4h38" vector-effect="non-scaling-stroke" class:air class:flow={active} stroke-dasharray={air ? '3 5' : undefined} />
+		</svg>
+	</div>
+{/snippet}
+{#snippet path(m: (typeof methods)[number], active: boolean)}
+	<!-- The card text says the same thing; this is decoration. -->
+	<div aria-hidden="true" class="flex w-full items-start">
+		{@render node(m.from, m.fromLabel, false)}
+		{@render link(m.id === 'wifi', active)}
+		{@render node(RouterIcon, 'This router', true)}
+		{@render link(true, active)}
+		{@render node(MonitorSmartphoneIcon, 'Devices', false)}
+	</div>
 {/snippet}
 {#snippet secret(id: string, label: string, get: () => string, put: (x: string) => void, hint = '', auto = 'new-password')}
 	<Field.Field data-invalid={err(id) ? true : undefined}>
@@ -217,38 +240,57 @@
 	</Field.Field>
 {/snippet}
 
-<div class="grid max-w-2xl gap-4">
-	<ol class="flex items-center gap-2 text-sm" aria-label="Setup steps">
-		{#each steps.slice(0, 4) as s, i (s.title)}
-			{@const done = i < step}
-			<li class="flex items-center gap-2" aria-current={i === step ? 'step' : undefined}>
-				{#if i}<span class="h-px w-4 bg-border sm:w-6" aria-hidden="true"></span>{/if}
-				<span
-					class="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors
-						{done ? 'border-primary bg-primary text-primary-foreground' : i === step ? 'border-primary text-primary' : 'text-muted-foreground'}"
-				>
-					{#if done}<CheckIcon class="size-3.5" /><span class="sr-only">Done:</span>{:else}{i + 1}{/if}
-				</span>
-				<span class="{i === step ? 'font-medium' : 'sr-only text-muted-foreground sm:not-sr-only'}">{s.title}</span>
-			</li>
-		{/each}
-	</ol>
+<div class="mx-auto grid w-full max-w-3xl gap-6">
+	<nav aria-label="Setup steps">
+		<div class="grid gap-2 sm:hidden">
+			<p class="text-sm"><span class="text-muted-foreground">Step {shownStep + 1} of 4 ·</span> <b>{steps[shownStep]?.title}</b></p>
+			<Progress value={((shownStep + 1) / 4) * 100} aria-label="Setup progress" />
+		</div>
+		<ol class="hidden items-center gap-3 text-sm sm:flex">
+			{#each steps.slice(0, 4) as s, i (s.title)}
+				{@const done = i < step}
+				{@const back = done && step < 4}
+				<li class="flex items-center gap-3" aria-current={i === step ? 'step' : undefined}>
+					{#if i}<span class="h-px w-6 bg-border lg:w-10" aria-hidden="true"></span>{/if}
+					<svelte:element
+						this={back ? 'button' : 'div'}
+						{...back ? { type: 'button', onclick: () => go(i) } : {}}
+						class="flex items-center gap-2 rounded-full {back ? 'cursor-pointer hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none' : ''}"
+					>
+						<span
+							class="flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors
+								{done ? 'border-primary bg-primary text-primary-foreground' : i === step ? 'border-primary text-primary' : 'text-muted-foreground'}"
+						>
+							{#if done}<CheckIcon class="size-3.5" /><span class="sr-only">Done:</span>{:else}{i + 1}{/if}
+						</span>
+						<span class={i === step ? 'font-medium' : 'text-muted-foreground'}>{s.title}</span>
+					</svelte:element>
+				</li>
+			{/each}
+		</ol>
+	</nav>
 
 	<form onsubmit={submit} oninput={() => (error = null)} novalidate>
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>
-					<h2 bind:this={heading} tabindex="-1" class="flex items-center gap-2 outline-none">
+					<h2 bind:this={heading} tabindex="-1" class="flex items-center gap-2 text-lg outline-none">
 						{#if step === 1 && current}<current.icon class="size-5 text-primary" />{/if}
 						{step === 1 ? (current?.title ?? '') : step === 4 && !changes.configs.length ? 'All done' : steps[step]?.title}
 					</h2>
 				</Card.Title>
-				{#if steps[step]?.text}<Card.Description>{steps[step]?.text}</Card.Description>{/if}
+				{#if step === 0}
+					<Card.Description>How does {brd.data ? `your ${brd.data.model}` : 'this router'} reach the internet?</Card.Description>
+				{:else if steps[step]?.text}
+					<Card.Description>{steps[step]?.text}</Card.Description>
+				{/if}
 			</Card.Header>
 			<Card.Content>
 				{#if step === 0}
 					{#await loading}
-						<p class="text-sm text-muted-foreground">Reading the current setup…</p>
+						<div class="grid gap-3 sm:grid-cols-2" role="status" aria-label="Reading the current setup">
+							{#each [0, 1, 2, 3] as i (i)}<Skeleton class="h-44 rounded-2xl" />{/each}
+						</div>
 					{:then}
 						<RadioGroup.Root
 							value={method}
@@ -259,16 +301,21 @@
 							id="method"
 						>
 							{#each methods as m (m.id)}
-								<Field.Label for="m-{m.id}" class="transition-colors has-data-checked:border-primary">
+								{@const on = method === m.id}
+								<Field.Label for="m-{m.id}" class="transition-all has-data-checked:border-primary has-data-checked:ring-1 has-data-checked:ring-primary">
 									<Field.Field orientation="horizontal" class="h-full items-start">
-										<Field.Content class="gap-2">
-											<Field.Title class="w-full">
-												<m.icon class="size-4 {method === m.id ? 'text-primary' : 'text-muted-foreground'}" />
-												{m.title}
+										<Field.Content class="h-full gap-3">
+											<div class="flex items-center gap-3">
+												<span
+													class="flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors {on ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}"
+												>
+													<m.icon class="size-4" />
+												</span>
+												<Field.Title>{m.title}</Field.Title>
 												{#if inUse === m.id}<Badge variant="secondary" class="ml-auto">In use</Badge>{/if}
-											</Field.Title>
+											</div>
 											<Field.Description>{m.text}</Field.Description>
-											{@render path(m, method === m.id)}
+											<div class="mt-auto pt-1">{@render path(m, on)}</div>
 										</Field.Content>
 										<RadioGroup.Item value={m.id} id="m-{m.id}" aria-label={m.title} />
 									</Field.Field>
@@ -276,6 +323,13 @@
 							{/each}
 						</RadioGroup.Root>
 						{#if err('method')}<p role="alert" class="mt-3 text-sm text-destructive">{err('method')}</p>{/if}
+						<Alert.Root class="mt-4">
+							<InfoIcon />
+							<Alert.Title>Not sure which to pick?</Alert.Title>
+							<Alert.Description>
+								If your provider gave you a username and password, choose PPPoE. If you plug in a modem and it just works, choose Cable, automatic.
+							</Alert.Description>
+						</Alert.Root>
 					{/await}
 				{:else if step === 1}
 					<Field.Group>
@@ -379,6 +433,22 @@
 						<Alert.Title>Nothing is waiting to be applied</Alert.Title>
 						<Alert.Description>The staged setup was applied or discarded.</Alert.Description>
 					</Alert.Root>
+					{#key check}
+						{#await uplink()}
+							<Alert.Root class="mt-3"><Spinner /><Alert.Title>Checking the internet connection</Alert.Title></Alert.Root>
+						{:then u}
+							<Alert.Root class="mt-3">
+								{#if u}<CircleCheckIcon />{:else}<TriangleAlertIcon />{/if}
+								<Alert.Title>{u ? 'Internet reachable' : 'No internet yet'}</Alert.Title>
+								<Alert.Description>
+									{u ? `Connected through ${u.name}${u['ipv4-address']?.[0] ? ` (${u['ipv4-address'][0].address})` : ''}.` : 'Give it about 30 seconds after applying, then check again.'}
+								</Alert.Description>
+							</Alert.Root>
+						{:catch}
+							<Alert.Root class="mt-3"><TriangleAlertIcon /><Alert.Title>The router is not answering yet</Alert.Title></Alert.Root>
+						{/await}
+					{/key}
+					<Button variant="outline" size="sm" class="mt-3" onclick={() => check++}>Check again</Button>
 				{/if}
 			</Card.Content>
 			{#if step < 4 || !changes.configs.length}
