@@ -24,7 +24,12 @@
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-			<AlertDialog.Action onclick={onconfirm}>{action}</AlertDialog.Action>
+			<AlertDialog.Action
+				onclick={() => {
+					open = false; // passing onclick replaces the primitive's own close, so close explicitly
+					return onconfirm();
+				}}>{action}</AlertDialog.Action
+			>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
