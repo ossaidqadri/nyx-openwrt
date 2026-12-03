@@ -6,6 +6,7 @@
 	import KvCard from '$lib/components/kv-card.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { dnsmasqOption } from '$lib/labels';
+	import { netName } from '$lib/names.svelte';
 	import { dhcpConfig } from '$lib/network';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
@@ -130,10 +131,11 @@
 	<DataTable
 		rows={d.data?.pools.map((p) => ({
 			...p,
+			label: netName(p.name),
 			ignore: p.ignore ? 'DHCP off' : 'DHCP on',
 		}))}
 		columns={[
-			{ key: 'name', label: 'Network', class: 'font-medium' },
+			{ key: 'label', label: 'Network', class: 'font-medium' },
 			{ key: 'ignore', label: 'State' },
 			{ key: 'start', label: 'Starting host number' },
 			{ key: 'limit', label: 'Addresses' },

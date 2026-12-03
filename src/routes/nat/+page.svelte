@@ -4,6 +4,7 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { netName } from '$lib/names.svelte';
 	import { firewall, type NatRule } from '$lib/network';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
@@ -40,7 +41,7 @@
 	];
 	const fields = $derived(
 		base.map((f) =>
-			f.key === 'src' ? { ...f, options: (fw.data?.zones ?? []).map((z) => ({ value: z.name, label: z.name })) } : f
+			f.key === 'src' ? { ...f, options: (fw.data?.zones ?? []).map((z) => ({ value: z.name, label: netName(z.name) })) } : f
 		)
 	);
 
@@ -115,6 +116,7 @@
 					<Button variant="ghost" size="sm" onclick={() => del.ask(row.id)}>Delete</Button>
 				</span>
 			{:else if key === 'target'}{row.target === 'SNAT' ? `Fixed address ${row.snatIp}` : row.target === 'MASQUERADE' ? 'Outgoing interface address' : row.target === 'ACCEPT' ? 'Unchanged' : row.target}
+			{:else if key === 'src'}{netName(String(row.src))}
 			{:else}{row[key as keyof typeof row] || (key === 'srcIp' || key === 'destIp' ? 'Any' : '')}{/if}
 		{/snippet}
 	</DataTable>

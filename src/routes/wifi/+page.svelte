@@ -10,8 +10,10 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { securityLabel, securityOptions } from '$lib/labels';
+	import { names, netName } from '$lib/names.svelte';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
+	import { tag } from '$lib/raw.svelte';
 	import { stage } from '$lib/stage';
 	import type { AirNet } from '$lib/status';
 	import { list as asList, isOn, uci } from '$lib/uci';
@@ -171,12 +173,21 @@
 		{ key: 'ssid', label: 'Network name (SSID)' },
 		{ key: 'encryption', label: 'Security', type: 'select', options: securityOptions },
 		{ key: 'key', label: 'Password', type: 'password', hint: 'At least 8 characters. Ignored for open networks.' },
-		{ key: 'network', label: 'Attach to network', hint: 'Access points: usually lan. Ignored when connecting to another Wi-Fi; an uplink interface is created for you' },
+		{
+			key: 'network',
+			label: 'Attach to network',
+			type: 'select',
+			options: Object.keys(names.net)
+				.filter((n) => n !== 'loopback')
+				.map((n) => ({ value: n, label: netName(n) })),
+			hint: 'Normally Home network. Ignored when connecting to another Wi-Fi; an uplink is created for you'
+		},
 		{ key: 'enabled', label: 'Enabled', type: 'switch' }
 	]);
+	const radioLabel = (band: string) => (band === '5g' ? '5 GHz radio' : band === '2g' ? '2.4 GHz radio' : band === '6g' ? '6 GHz radio' : 'Radio');
 	async function openAdd(preset: Record<string, string | boolean> = {}) {
 		const all = await uci('wireless');
-		devices = all.filter((s) => s.type === 'wifi-device').map((s) => ({ value: s.name, label: `${s.name} (${s.v.band ?? s.v.hwmode ?? 'radio'})` }));
+		devices = all.filter((s) => s.type === 'wifi-device').map((s) => ({ value: s.name, label: tag(radioLabel(String(s.v.band ?? s.v.hwmode ?? '')), s.name) }));
 		addInitial = {
 			device: devices[0]?.value ?? '',
 			mode: 'ap',

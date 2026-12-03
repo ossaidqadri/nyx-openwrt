@@ -35,7 +35,7 @@
 		{ key: 'dest_ip', label: 'Internal IPv4 address' },
 		{ key: 'dest_port', label: 'Internal port' }
 	];
-	const zoneOptions = $derived((fw.data?.zones ?? []).map((z) => ({ value: z.name, label: z.name })));
+	const zoneOptions = $derived((fw.data?.zones ?? []).map((z) => ({ value: z.name, label: netName(z.name) })));
 	const fields = $derived(
 		baseFields.map((f) => (f.key === 'src' || f.key === 'dest' ? { ...f, options: zoneOptions } : f))
 	);
@@ -65,7 +65,7 @@
 		const s = all.find((x) => x.name === z.id);
 		zoneId = z.id;
 		zoneName = z.name;
-		netOptions = net.filter((n) => n.type === 'interface' && n.name !== 'loopback').map((n) => ({ value: n.name, label: n.name }));
+		netOptions = net.filter((n) => n.type === 'interface' && n.name !== 'loopback').map((n) => ({ value: n.name, label: netName(n.name) }));
 		zoneInitial = {
 			input: String(s?.v.input ?? 'REJECT'),
 			output: String(s?.v.output ?? 'ACCEPT'),
@@ -208,7 +208,12 @@
 		key === 'src' || key === 'dest'
 			? v === '*'
 				? 'Any zone'
-				: v || (key === 'src' || ('src' in row && row.src) ? 'Router itself' : 'Anywhere') : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : key === 'networks' ? v.split(/\s+/).filter(Boolean).map(netName).join(', ') : v;
+				: v
+					? netName(v)
+					: key === 'src' || ('src' in row && row.src)
+						? 'Router itself'
+						: 'Anywhere'
+			: ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : key === 'networks' ? v.split(/\s+/).filter(Boolean).map(netName).join(', ') : v;
 </script>
 
 <div class="grid gap-6">
@@ -221,9 +226,9 @@
 			)}
 	/>
 	<DataTable
-		rows={fw.data?.zones.map((z) => ({ ...z, masq: z.masq ? 'yes' : '' }))}
+		rows={fw.data?.zones.map((z) => ({ ...z, label: netName(z.name), masq: z.masq ? 'yes' : '' }))}
 		columns={[
-			{ key: 'name', label: 'Zone', class: 'font-medium' },
+			{ key: 'label', label: 'Zone', class: 'font-medium' },
 			{ key: 'networks', label: 'Networks' },
 			{ key: 'input', label: 'Traffic to the router' },
 			{ key: 'output', label: 'Traffic from the router' },
@@ -239,7 +244,7 @@
 		{/snippet}
 	</DataTable>
 	<DataTable
-		rows={fw.data?.forwardings}
+		rows={fw.data?.forwardings.map((f) => ({ ...f, src: netName(f.src), dest: netName(f.dest) }))}
 		empty="No forwardings."
 		columns={[
 			{ key: 'src', label: 'Traffic from zone' },
@@ -290,6 +295,7 @@
 						<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
 						<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Delete</Button>
 					</span>
+				{:else if key === 'src'}{netName(String(row.src))}
 				{:else}{row[key as keyof typeof row]}{/if}
 			{/snippet}
 		</DataTable>

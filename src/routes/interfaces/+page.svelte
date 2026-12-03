@@ -65,7 +65,7 @@
 						key: 'zone',
 						label: 'Firewall zone',
 						type: 'select',
-						options: [{ value: '', label: 'None' }, ...(fw.data?.zones ?? []).map((z) => ({ value: z.name, label: z.name }))]
+						options: [{ value: '', label: 'None' }, ...(fw.data?.zones ?? []).map((z) => ({ value: z.name, label: netName(z.name) }))]
 					}
 				]
 	);
