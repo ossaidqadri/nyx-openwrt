@@ -33,7 +33,7 @@
 						<Table.Cell>{d.ip}</Table.Cell>
 						<Table.Cell class="font-mono text-xs">{d.mac}</Table.Cell>
 						<Table.Cell>
-							<Badge variant={d.band ? 'secondary' : 'outline'}>{d.band ?? 'Wired'}</Badge>
+							<Badge variant={d.band ? 'secondary' : 'outline'}>{d.band ?? 'Not on Wi-Fi'}</Badge>
 						</Table.Cell>
 						<Table.Cell class="text-right">{d.signal ?? ''}</Table.Cell>
 						<Table.Cell class="text-right">{d.rx ? `${mbit(d.rx)} / ${mbit(d.tx)}` : ''}</Table.Cell>
