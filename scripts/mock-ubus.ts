@@ -329,7 +329,10 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 			}
 		]
 	}),
-	'network.device.status': () => ({ carrier: true, statistics: { rx_bytes: 123456789, tx_bytes: 23456789 } }),
+	'network.device.status': () => ({
+		carrier: true,
+		statistics: { rx_bytes: 123456789, tx_bytes: 23456789 }
+	}),
 	'luci-rpc.getDHCPLeases': () => ({
 		dhcp_leases: [
 			['printer', '00:11:22:33:44:55', '192.168.1.50'],
