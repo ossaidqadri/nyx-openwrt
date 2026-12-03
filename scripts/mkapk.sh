@@ -20,7 +20,7 @@ mk() { # name root description depends
 		--info "description:$3" --info "url:https://github.com/ossaidqadri/nyx-openwrt" \
 		${4:+--info "depends:$4"} --files "$tmp/$2" \
 		--script "post-install:$tmp/reload.sh" --script "post-deinstall:$tmp/reload.sh" \
-		--output "$out/$1-$v.apk"
+		--output "$out/$1-$v-r1.apk"
 }
-mk nyx nyx "Nyx, a modern admin UI for OpenWrt (read-only)" "luci-base rpcd-mod-rpcsys rpcd-mod-iwinfo rpcd-mod-file"
+mk nyx nyx "Nyx, a modern admin UI for OpenWrt" "luci-base rpcd-mod-rpcsys rpcd-mod-iwinfo rpcd-mod-file"
 mk nyx-write write "Nyx write access: uci edits, service control, reboot" "nyx"

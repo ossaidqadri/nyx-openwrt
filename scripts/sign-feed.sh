@@ -1,0 +1,11 @@
+#!/bin/sh
+# Signs the packages in <dir> and builds a signed index (packages.adb) next to them. Needs apk-tools v3.
+# Usage: scripts/sign-feed.sh <dir> <private-key> <public-key>   (run inside Alpine edge, see release.yml)
+set -eu
+dir=$1 key=$2 pub=$3
+keys=$(mktemp -d)
+cp "$pub" "$keys/nyx.pub"
+apk adbsign --sign-key "$key" "$dir"/*.apk
+apk mkndx --sign-key "$key" --description "Nyx" -o "$dir/packages.adb" "$dir"/*.apk
+apk --keys-dir "$keys" verify "$dir"/*.apk
+cp "$pub" "$dir/nyx.rsa.pub"

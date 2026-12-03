@@ -63,7 +63,15 @@ Then open `https://<router>/nyx/`. The scripts use SSH and `scp -O` (Dropbear ha
 
 ### As an apk
 
-Each tagged release attaches `nyx-<version>.apk` (UI and read-only ACL) and `nyx-write-<version>.apk` (the write ACL, optional). Copy them to the router and run `apk add --allow-untrusted nyx-*.apk`; `apk del nyx-write nyx` removes them. They are unsigned. Built by `scripts/mkapk.sh` in the release workflow; first verified by hand on an ath79 router with OpenWrt 25.12.
+Each tagged release is signed and published as an apk feed. Add the key and the repository once, then install and upgrade like any other package:
+
+```sh
+wget -O /etc/apk/keys/nyx.rsa.pub https://ossaidqadri.github.io/nyx-openwrt/nyx.rsa.pub
+echo https://ossaidqadri.github.io/nyx-openwrt/packages.adb >> /etc/apk/repositories.d/customfeeds.list
+apk update && apk add nyx          # nyx-write is the optional write ACL
+```
+
+`apk upgrade` picks up new releases; `apk del nyx-write nyx` removes it. The release page also attaches the signed `.apk` files. Built by `scripts/mkapk.sh` and `scripts/sign-feed.sh` in the release workflow.
 
 ### As a buildroot package
 
