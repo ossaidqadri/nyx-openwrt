@@ -213,7 +213,7 @@
 					: key === 'src' || ('src' in row && row.src)
 						? 'Router itself'
 						: 'Anywhere'
-			: ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : key === 'networks' ? v.split(/\s+/).filter(Boolean).map(netName).join(', ') : v;
+			: ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : key === 'networks' ? v.split(/[\s,]+/).filter(Boolean).map(netName).join(', ') : v;
 </script>
 
 <div class="grid gap-6">
