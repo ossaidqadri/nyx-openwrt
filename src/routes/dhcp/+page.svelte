@@ -62,6 +62,37 @@
 			if (servers.length) await setOptions('dhcp', dnsId, { server: servers });
 			else await deleteOption('dhcp', dnsId, 'server').catch(() => {});
 		});
+	const poolFields: FormField[] = [
+		{ key: 'start', label: 'Starting host number', hint: 'First address handed out, counted from the network address (100 on 192.168.1.0 is 192.168.1.100)' },
+		{ key: 'limit', label: 'Number of addresses' },
+		{ key: 'leasetime', label: 'Lease time', hint: 'For example 12h, 7d' },
+		{ key: 'ignore', label: 'Turn DHCP off on this network', type: 'switch' }
+	];
+	let poolOpen = $state(false);
+	let poolId = $state('');
+	let poolInitial = $state<Record<string, string | boolean>>({});
+	const openPool = (name: string) => {
+		const p = d.data?.pools.find((x) => x.name === name);
+		if (!p) return;
+		poolId = name;
+		poolInitial = { start: p.start, limit: p.limit, leasetime: p.leasetime, ignore: p.ignore };
+		poolOpen = true;
+	};
+	async function savePool(v: Record<string, string | boolean>) {
+		const bad = ['start', 'limit'].some((k) => !/^\d{1,5}$/.test(String(v[k]).trim()) && String(v[k]).trim() !== '');
+		if (bad || !/^(\d+[smhdw]?|infinite)?$/.test(String(v.leasetime).trim())) {
+			toast.error('Check the numbers and lease time');
+			throw new Error('invalid');
+		}
+		await stage(async () => {
+			await setOptions('dhcp', poolId, { ignore: v.ignore ? '1' : '0' });
+			for (const k of ['start', 'limit', 'leasetime'] as const) {
+				const val = String(v[k]).trim();
+				if (val) await setOptions('dhcp', poolId, { [k]: val });
+				else await deleteOption('dhcp', poolId, k).catch(() => {});
+			}
+		});
+	}
 	let open = $state(false);
 	let editId = $state<string | null>(null);
 	let initial = $state<Record<string, string | boolean>>({});
@@ -106,9 +137,16 @@
 			{ key: 'ignore', label: 'State' },
 			{ key: 'start', label: 'Starting host number' },
 			{ key: 'limit', label: 'Addresses' },
-			{ key: 'leasetime', label: 'Lease time' }
+			{ key: 'leasetime', label: 'Lease time' },
+			{ key: 'edit', label: '' }
 		]}
-	/>
+	>
+		{#snippet cell(row, key)}
+			{#if key === 'edit'}
+				<Button variant="ghost" size="sm" onclick={() => openPool(row.name)}>Edit</Button>
+			{:else}{row[key as keyof typeof row]}{/if}
+		{/snippet}
+	</DataTable>
 	<div class="grid gap-2">
 		<div class="flex justify-end"><Button size="sm" onclick={() => openForm()}>Add static lease</Button></div>
 		<DataTable
@@ -143,6 +181,7 @@
 	</div>
 </div>
 
+<FormDialog bind:open={poolOpen} title={`DHCP on ${poolId}`} fields={poolFields} initial={poolInitial} onsave={savePool} />
 <FormDialog bind:open title={editId ? 'Edit static lease' : 'Add static lease'} {fields} {initial} onsave={save} />
 <Confirm
 	bind:open={del.open}
