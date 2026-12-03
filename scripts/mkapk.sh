@@ -1,5 +1,5 @@
 #!/bin/sh
-# Packs build/ and router/*.json into nyx and nyx-write .apk files. Needs apk-tools v3 (Alpine edge:
+# Packs build/ and router/*.json into nyx-ui and nyx-ui-write .apk files (not `nyx`: OpenWrt's official repo has an unrelated nyx). Needs apk-tools v3 (Alpine edge:
 # `apk add apk-tools`), run by release.yml in a container. Usage: scripts/mkapk.sh <version> <outdir>
 set -eu
 cd "$(dirname "$0")/.."
@@ -22,5 +22,5 @@ mk() { # name root description depends
 		--script "post-install:$tmp/reload.sh" --script "post-deinstall:$tmp/reload.sh" \
 		--output "$out/$1-$v-r1.apk"
 }
-mk nyx nyx "Nyx, a modern admin UI for OpenWrt" "luci-base rpcd-mod-rpcsys rpcd-mod-iwinfo rpcd-mod-file"
-mk nyx-write write "Nyx write access: uci edits, service control, reboot" "nyx"
+mk nyx-ui nyx "Nyx, a modern admin UI for OpenWrt" "luci-base rpcd-mod-rpcsys rpcd-mod-iwinfo rpcd-mod-file"
+mk nyx-ui-write write "Nyx write access: uci edits, service control, reboot" "nyx-ui"

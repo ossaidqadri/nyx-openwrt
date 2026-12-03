@@ -68,10 +68,10 @@ Each tagged release is signed and published as an apk feed. Add the key and the 
 ```sh
 wget -O /etc/apk/keys/nyx.rsa.pub https://ossaidqadri.github.io/nyx-openwrt/nyx.rsa.pub
 echo https://ossaidqadri.github.io/nyx-openwrt/packages.adb >> /etc/apk/repositories.d/customfeeds.list
-apk update && apk add nyx          # nyx-write is the optional write ACL
+apk update && apk add nyx-ui          # nyx-ui-write is the optional write ACL
 ```
 
-`apk upgrade` picks up new releases; `apk del nyx-write nyx` removes it. The release page also attaches the signed `.apk` files. Built by `scripts/mkapk.sh` and `scripts/sign-feed.sh` in the release workflow.
+`apk upgrade` picks up new releases; `apk del nyx-ui-write nyx-ui` removes it. The package is `nyx-ui` because OpenWrt's own repo has an unrelated `nyx`; if you installed 0.2.x as `nyx`, run `apk del nyx-write nyx` first. The release page also attaches the signed `.apk` files. Built by `scripts/mkapk.sh` and `scripts/sign-feed.sh` in the release workflow.
 
 ### As a buildroot package
 
