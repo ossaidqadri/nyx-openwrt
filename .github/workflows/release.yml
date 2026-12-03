@@ -34,4 +34,6 @@ jobs:
           cp -r build router LICENSE "nyx-$v/"
           tar czf "nyx-$v.tar.gz" "nyx-$v"
           echo "sha256 \`$(sha256sum "nyx-$v.tar.gz" | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
-          gh release create "$GITHUB_REF_NAME" "nyx-$v.tar.gz" --generate-notes
+          docker run --rm -v "$PWD:/w" -w /w alpine:edge sh -c \
+            "apk add --no-cache apk-tools >/dev/null && sh scripts/mkapk.sh $v apk"
+          gh release create "$GITHUB_REF_NAME" "nyx-$v.tar.gz" apk/*.apk --generate-notes
