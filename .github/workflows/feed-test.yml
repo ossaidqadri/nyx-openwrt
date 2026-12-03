@@ -1,0 +1,26 @@
+name: Feed test
+# Manual: exercises scripts/mkapk.sh and scripts/sign-feed.sh with a throwaway key, no release.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p build && echo ok > build/index.html
+      - run: |
+          openssl genrsa -out signing.key 4096 2>/dev/null
+          openssl rsa -in signing.key -pubout -out test.pub 2>/dev/null
+          docker run --rm -v "$PWD:/w" -w /w alpine:edge sh -ex -c '
+            apk add --no-cache apk-tools >/dev/null
+            apk --version
+            sh scripts/mkapk.sh 0.0.1 apk
+            mkdir keys && cp test.pub keys/nyx.pub
+            apk adbsign --sign-key signing.key apk/*.apk
+            apk adbdump apk/nyx-0.0.1-r1.apk | head -30
+            apk --keys-dir keys verify apk/*.apk || true
+            apk --keys-dir /w/keys verify apk/*.apk || true
+            apk --allow-untrusted mkndx -o apk/packages.adb apk/*.apk
+            apk adbdump apk/packages.adb | head -20'
