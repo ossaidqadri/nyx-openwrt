@@ -9,6 +9,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import WifiTuning from '$lib/components/wifi-tuning.svelte';
 	import { securityLabel, securityOptions } from '$lib/labels';
 	import { names, netName } from '$lib/names.svelte';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
@@ -275,6 +276,8 @@
 		{/each}
 	{/if}
 </div>
+
+<WifiTuning />
 
 <FormDialog bind:open title={`Edit ${editing?.ssid ?? ''}`} {fields} {initial} onsave={saveWifi} />
 <FormDialog bind:open={radioOpen} title="Radio settings" fields={radioFields} initial={radioInitial} onsave={saveRadio} />

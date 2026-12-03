@@ -1,5 +1,8 @@
+import { wireless } from './api';
 import { type ScanEncryption, scanSecurity } from './scan-security';
 import { call } from './ubus.svelte';
+import { list, uci } from './uci';
+import type { RadioFacts } from './wifi-tune';
 
 type Rt<T> = { result: T[] };
 
@@ -132,4 +135,46 @@ export async function scan(device: string): Promise<AirNet[]> {
 			};
 		})
 		.sort((a, b) => b.signal - a.signal);
+}
+
+type Info = { frequency?: number; htmodes?: string[] };
+/** Per-radio limits and load from the router. Each iwinfo call may be denied or fail, and then that fact is just missing. */
+export async function radioFacts(): Promise<RadioFacts[]> {
+	const [cfg, live] = await Promise.all([uci('wireless'), wireless()]);
+	const ifname = new Map(live.map((i) => [i.section, i.ifname]));
+	return Promise.all(
+		cfg
+			.filter((s) => s.type === 'wifi-device')
+			.map(async (d) => {
+				const ifs = cfg.filter(
+					(s) =>
+						s.type === 'wifi-iface' && list(s.v.device).includes(d.name) && s.v.disabled !== '1'
+				);
+				const device = ifs.map((s) => ifname.get(s.name)).find(Boolean);
+				const ask = <T>(method: string) =>
+					device ? call<T>('iwinfo', method, { device }).catch(() => undefined) : undefined;
+				const [info, power, survey] = await Promise.all([
+					ask<Info>('info'),
+					ask<{ results: { dbm: number }[] }>('txpowerlist'),
+					ask<{ results: { mhz: number; active_time: number; busy_time: number }[] }>('survey')
+				]);
+				const cur = survey?.results.find((r) => r.mhz === info?.frequency);
+				const f = info?.frequency ?? 0;
+				return {
+					section: d.name,
+					band:
+						(d.v.band as RadioFacts['band']) ||
+						(f >= 5925 ? '6g' : f >= 5000 ? '5g' : f ? '2g' : ''),
+					cfg: {
+						htmode: d.v.htmode as string | undefined,
+						txpower: d.v.txpower as string | undefined,
+						cell_density: d.v.cell_density as string | undefined
+					},
+					uplink: ifs.some((s) => s.v.mode === 'sta'),
+					htmodes: info?.htmodes ?? [],
+					maxPower: power?.results.at(-1)?.dbm,
+					busy: cur?.active_time ? cur.busy_time / cur.active_time : undefined
+				};
+			})
+	);
 }

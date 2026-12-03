@@ -32,7 +32,7 @@ let live = seed({
 		]
 	],
 	wireless: [
-		['radio0', 'wifi-device', { type: 'mac80211', channel: '36', band: '5g' }],
+		['radio0', 'wifi-device', { type: 'mac80211', channel: '36', band: '5g', htmode: 'VHT80' }],
 		['radio1', 'wifi-device', { type: 'mac80211', channel: '6', band: '2g' }],
 		[
 			'wifinet0',
@@ -270,6 +270,19 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 							: { ssid: s.ssid, channel: 36, frequency: 5180 }
 				}))
 		}
+	}),
+	'iwinfo.info': ({ device }) =>
+		String(device).startsWith('phy1')
+			? { frequency: 2437, htmodes: ['HT20', 'HT40'] }
+			: { frequency: 5180, htmodes: ['HT20', 'HT40', 'VHT20', 'VHT40', 'VHT80'] },
+	'iwinfo.txpowerlist': ({ device }) => ({
+		results: [{ dbm: String(device).startsWith('phy1') ? 24 : 23, mw: 200, active: true }]
+	}),
+	'iwinfo.survey': () => ({
+		results: [
+			{ mhz: 2437, active_time: 1000, busy_time: 150 },
+			{ mhz: 5180, active_time: 1000, busy_time: 10 }
+		]
 	}),
 	'iwinfo.assoclist': ({ device }) => ({
 		results:

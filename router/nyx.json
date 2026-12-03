@@ -8,7 +8,7 @@
 				"rc": ["list"],
 				"log": ["read"],
 				"rpc-sys": ["packagelist"],
-				"iwinfo": ["assoclist", "scan"],
+				"iwinfo": ["assoclist", "scan", "info", "txpowerlist", "survey"],
 				"luci": ["getRealtimeStats", "getProcessList", "getConntrackList", "getMountPoints"],
 				"luci-rpc": ["getDHCPLeases", "getHostHints", "getWirelessDevices"],
 				"luci.https-dns-proxy": ["getInitStatus"],
