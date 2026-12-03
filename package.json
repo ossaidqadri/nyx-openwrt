@@ -1,6 +1,6 @@
 {
 	"name": "nyx-openwrt",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "A modern read-only admin UI for OpenWrt: SvelteKit + shadcn-svelte, served as static files from the router.",
 	"license": "MIT",
 	"keywords": [
