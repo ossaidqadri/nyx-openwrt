@@ -39,7 +39,7 @@
 	rows={list.data?.map((s) => ({
 		order: s.start ?? '',
 		name: s.name,
-		state: s.running === null ? 'No background process' : s.running ? 'Running' : 'Stopped',
+		state: s.running === null ? 'Not tracked' : s.running ? 'Running' : 'Stopped',
 		boot: s.enabled ? 'Enabled' : 'Disabled',
 		actions: actions(s)
 	}))}
@@ -53,7 +53,7 @@
 >
 	{#snippet cell(row, key)}
 		{#if key === 'state'}
-			<Badge variant={row.state === 'Running' ? 'default' : row.state === 'No background process' ? 'outline' : 'destructive'}>{row.state}</Badge>
+			<Badge variant={row.state === 'Running' ? 'default' : row.state === 'Not tracked' ? 'outline' : 'destructive'}>{row.state}</Badge>
 		{:else if key === 'actions'}
 			<span class="flex gap-1">
 				{#each row.actions as a (a)}

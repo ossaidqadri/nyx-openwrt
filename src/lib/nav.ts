@@ -1,5 +1,6 @@
 import ActivityIcon from '@lucide/svelte/icons/activity';
 import ArchiveIcon from '@lucide/svelte/icons/archive';
+import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
 import BlocksIcon from '@lucide/svelte/icons/blocks';
 import CableIcon from '@lucide/svelte/icons/cable';
 import ChartLineIcon from '@lucide/svelte/icons/chart-line';
@@ -36,8 +37,7 @@ export const nav = [
 			{ href: '/log', label: 'System log', icon: ScrollTextIcon },
 			{ href: '/kernel', label: 'Kernel log', icon: TerminalIcon },
 			{ href: '/channels', label: 'Channel analysis', icon: RadioIcon },
-			{ href: '/routing', label: 'Routing', icon: RouteIcon },
-			{ href: '/firewall', label: 'Firewall', icon: ShieldIcon }
+			{ href: '/routing', label: 'Routing', icon: RouteIcon }
 		]
 	},
 	{
@@ -47,7 +47,8 @@ export const nav = [
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon },
 			{ href: '/devices', label: 'Devices', icon: UsersIcon },
 			{ href: '/dhcp', label: 'DHCP and DNS', icon: BlocksIcon },
-			{ href: '/nat', label: 'NAT rules', icon: ShieldIcon },
+			{ href: '/firewall', label: 'Firewall', icon: ShieldIcon },
+			{ href: '/nat', label: 'NAT rules', icon: ArrowLeftRightIcon },
 			{ href: '/ipsets', label: 'IP sets', icon: ListIcon },
 			{ href: '/diagnostics', label: 'Diagnostics', icon: StethoscopeIcon }
 		]

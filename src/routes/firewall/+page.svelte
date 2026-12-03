@@ -117,7 +117,7 @@
 			f.key === 'src'
 				? { ...f, options: [{ value: '', label: 'Router itself (traffic it sends)' }, { value: '*', label: 'Any zone' }, ...zoneOptions] }
 				: f.key === 'dest'
-					? { ...f, options: [{ value: '', label: 'Router itself (traffic it receives)' }, { value: '*', label: 'Any zone' }, ...zoneOptions] }
+					? { ...f, options: [{ value: '', label: 'Router itself, or anywhere if From is the router' }, { value: '*', label: 'Any zone' }, ...zoneOptions] }
 					: f
 		)
 	);
@@ -202,8 +202,11 @@
 		if (id) await stage(() => deleteSection('firewall', id)).catch(() => {});
 	}
 	/** Display only: the raw row values feed the edit dialogs. */
-	const shown = (key: string, v: string) =>
-		key === 'src' || key === 'dest' ? (v === '*' ? 'Any zone' : v || 'Router itself') : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : v;
+	const shown = (key: string, v: string, row: object) =>
+		key === 'src' || key === 'dest'
+			? v === '*'
+				? 'Any zone'
+				: v || (key === 'src' || ('src' in row && row.src) ? 'Router itself' : 'Anywhere') : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : v;
 </script>
 
 <div class="grid gap-6">
@@ -230,7 +233,7 @@
 		{#snippet cell(row, key)}
 			{#if key === 'id'}
 				<Button variant="ghost" size="sm" onclick={() => editZone(row)}>Edit</Button>
-			{:else}{shown(key, String(row[key as keyof typeof row]))}{/if}
+			{:else}{shown(key, String(row[key as keyof typeof row]), row)}{/if}
 		{/snippet}
 	</DataTable>
 	<DataTable
@@ -262,7 +265,7 @@
 					<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
 					<Button variant="ghost" size="sm" onclick={() => askRuleDelete(row.id)}>Delete</Button>
 				</span>
-			{:else}{shown(key, String(row[key as keyof typeof row]))}{/if}
+			{:else}{shown(key, String(row[key as keyof typeof row]), row)}{/if}
 		{/snippet}
 	</DataTable>
 	<div class="grid gap-2">

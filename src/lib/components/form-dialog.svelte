@@ -14,6 +14,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import * as NativeSelect from '$lib/components/ui/native-select';
 	import { Switch } from '$lib/components/ui/switch';
 	import { Textarea } from '$lib/components/ui/textarea';
@@ -43,6 +44,9 @@
 		else set.delete(o);
 		v[k] = [...set].join(' ');
 	};
+	/** A stored value the list does not offer (for example `tcp udp`) stays selectable instead of being silently replaced. */
+	const withCurrent = (options: { value: string; label: string }[] = [], cur: unknown) =>
+		typeof cur === 'string' && cur && !options.some((o) => o.value === cur) ? [...options, { value: cur, label: cur }] : options;
 	let busy = $state(false);
 	async function save() {
 		busy = true;
@@ -68,19 +72,18 @@
 					{:else if f.type === 'multi'}
 						<div class="grid gap-2">
 							{#each f.options ?? [] as o (o.value)}
-								<!-- biome-ignore lint/a11y/noLabelWithoutControl: the Checkbox component renders the input -->
-								<label class="flex items-center gap-2 text-sm">
+								<Label class="gap-2 font-normal">
 									<Checkbox
 										checked={tokens(f.key).includes(o.value)}
 										onCheckedChange={(c) => flip(f.key, o.value, c === true)}
 									/>
 									{o.label}
-								</label>
+								</Label>
 							{/each}
 						</div>
 					{:else if f.type === 'select'}
 						<NativeSelect.Root id={f.key} bind:value={v[f.key] as string}>
-							{#each f.options ?? [] as o (o.value)}
+							{#each withCurrent(f.options, v[f.key]) as o (o.value)}
 								<NativeSelect.Option value={o.value}>{o.label}</NativeSelect.Option>
 							{/each}
 						</NativeSelect.Root>

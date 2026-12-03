@@ -107,7 +107,7 @@
 		columns={[
 			{ key: 'name', label: 'Network', class: 'font-medium' },
 			{ key: 'ignore', label: 'State' },
-			{ key: 'start', label: 'First address (offset from network)' },
+			{ key: 'start', label: 'Starting host number' },
 			{ key: 'limit', label: 'Addresses' },
 			{ key: 'leasetime', label: 'Lease time' }
 		]}

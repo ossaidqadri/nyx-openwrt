@@ -32,7 +32,8 @@
 			type: 'select',
 			options: [
 				{ value: 'MASQUERADE', label: "The outgoing interface's address (masquerade)" },
-				{ value: 'SNAT', label: 'A fixed address (SNAT)' }
+				{ value: 'SNAT', label: 'A fixed address (SNAT)' },
+				{ value: 'ACCEPT', label: 'Leave the address alone (no rewrite)' }
 			]
 		},
 		{ key: 'snat_ip', label: 'Fixed address', hint: 'Needed for SNAT only' }
@@ -118,7 +119,7 @@
 					<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
 					<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Delete</Button>
 				</span>
-			{:else if key === 'target'}{row.target === 'SNAT' ? `Fixed address ${row.snatIp}` : 'Outgoing interface address'}
+			{:else if key === 'target'}{row.target === 'SNAT' ? `Fixed address ${row.snatIp}` : row.target === 'MASQUERADE' ? 'Outgoing interface address' : row.target === 'ACCEPT' ? 'Unchanged' : row.target}
 			{:else}{row[key as keyof typeof row] || (key === 'srcIp' || key === 'destIp' ? 'Any' : '')}{/if}
 		{/snippet}
 	</DataTable>

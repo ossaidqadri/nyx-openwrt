@@ -9,13 +9,7 @@
 				"log": ["read"],
 				"rpc-sys": ["packagelist"],
 				"iwinfo": ["assoclist", "scan"],
-				"luci": [
-					"getRealtimeStats",
-					"getProcessList",
-					"getConntrackList",
-					"getVersion",
-					"getMountPoints"
-				],
+				"luci": ["getRealtimeStats", "getProcessList", "getConntrackList", "getMountPoints"],
 				"luci-rpc": ["getDHCPLeases", "getHostHints", "getWirelessDevices"],
 				"luci.https-dns-proxy": ["getInitStatus"],
 				"network.device": ["status"],
@@ -41,8 +35,7 @@
 				"/usr/sbin/nlbw -c json -g mac,ip": ["exec"],
 				"/bin/dmesg -r": ["exec"],
 				"/etc/apk/keys": ["list"]
-			},
-			"cgi-io": ["backup"]
+			}
 		}
 	}
 }

@@ -1,3 +1,5 @@
+import { tag } from './raw.svelte';
+
 /** Plain-language names for raw router values. One copy, shared by the forms and the read-only views. */
 
 export const security: Record<string, string> = {
@@ -9,7 +11,7 @@ export const security: Record<string, string> = {
 	owe: 'Open (encrypted)',
 	none: 'None (open)'
 };
-export const securityLabel = (e: string) => security[e] ?? e;
+export const securityLabel = (e: string) => tag(security[e] ?? e, e);
 /** The choices the Wi-Fi form offers, in display order. */
 export const securityOptions = ['sae-mixed', 'sae', 'psk2', 'none'].map((value) => ({
 	value,
@@ -24,23 +26,23 @@ export const protocol: Record<string, string> = {
 	none: 'Unmanaged',
 	wireguard: 'WireGuard'
 };
-export const protocolLabel = (p: string) => protocol[p] ?? p;
+export const protocolLabel = (p: string) => tag(protocol[p] ?? p, p);
 
 export const policy: Record<string, string> = {
 	ACCEPT: 'Allow',
 	REJECT: 'Reject',
 	DROP: 'Drop silently'
 };
-export const policyLabel = (p: string) => policy[p] ?? p;
+export const policyLabel = (p: string) => tag(policy[p] ?? p, p);
 
 const yes = (v: string) => (v === '1' || v === 'on' || v === 'true' ? 'on' : 'off');
 
-/** Firewall defaults, as a labelled row each. Unknown keys fall back to their raw name. */
+/** Firewall defaults, as a labelled row each. Keys not listed here are not shown. */
 export const firewallDefault: Record<string, [string, (v: string) => string]> = {
 	input: ['Incoming traffic', policyLabel],
 	output: ['Outgoing traffic', policyLabel],
 	forward: ['Forwarded traffic', policyLabel],
-	syn_flood: ['SYN flood protection', yes],
+	synflood_protect: ['SYN flood protection', yes],
 	drop_invalid: ['Drop invalid packets', yes],
 	flow_offloading: ['Software flow offloading', yes],
 	flow_offloading_hw: ['Hardware flow offloading', yes]
@@ -68,10 +70,11 @@ export const mountPurpose: Record<string, string> = {
 
 /** LED trigger names as a plain description. The raw trigger stays editable in the form. */
 export function ledTrigger(trigger: string, dev: string, mode: string) {
+	const t = (s: string) => tag(s, trigger);
 	const what = mode ? ` (${mode.split(/\s+/).join(', ')})` : '';
-	if (trigger === 'netdev') return `Network interface ${dev || '?'}${what}`;
-	if (trigger.startsWith('switch')) return `Network port activity${what}`;
-	if (trigger === 'default-on') return 'Always on';
-	if (trigger === 'none') return 'Off';
+	if (trigger === 'netdev') return t(`Network interface ${dev || '?'}${what}`);
+	if (trigger.startsWith('switch')) return t(`Network port${what}`);
+	if (trigger === 'default-on') return t('Always on');
+	if (trigger === 'none') return t('Off');
 	return trigger;
 }

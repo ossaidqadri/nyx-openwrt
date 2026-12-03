@@ -10,10 +10,13 @@
 	import PendingChanges from '$lib/components/pending-changes.svelte';
 	import SidebarBrand from '$lib/components/sidebar-brand.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { Label } from '$lib/components/ui/label';
 	import { Separator } from '$lib/components/ui/separator';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import { Toaster } from '$lib/components/ui/sonner';
+	import { Switch } from '$lib/components/ui/switch';
 	import { nav, titles } from '$lib/nav';
+	import { raw, setRaw } from '$lib/raw.svelte';
 	import { auth, logout } from '$lib/ubus.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -51,6 +54,10 @@
 			{/each}
 		</Sidebar.Content>
 		<Sidebar.Footer>
+			<div class="flex items-center justify-between gap-2 px-2 text-sm">
+				<Label for="raw-values">Show raw values</Label>
+				<Switch id="raw-values" checked={raw.on} onCheckedChange={setRaw} />
+			</div>
 			<Sidebar.Menu>
 				<Sidebar.MenuItem>
 					<Sidebar.MenuButton>

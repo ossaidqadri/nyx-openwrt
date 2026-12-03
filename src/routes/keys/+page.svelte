@@ -24,6 +24,10 @@
 			toast.error('Check the file name and that the key is a public key');
 			throw new Error('invalid');
 		}
+		if (keys.data?.some((x) => x.name === name)) {
+			toast.error('A key with that file name already exists');
+			throw new Error('invalid');
+		}
 		try {
 			await addRepoKey(name, String(v.key));
 			toast.success('Key added');
@@ -76,7 +80,7 @@
 <Confirm
 	bind:open={delOpen}
 	title={`Remove ${del ?? 'this key'}?`}
-	description="Packages signed only by this key can no longer be installed or updated."
+	description="Takes effect immediately, not staged. Packages signed only by this key can no longer be installed or updated."
 	action="Remove"
 	onconfirm={remove}
 />

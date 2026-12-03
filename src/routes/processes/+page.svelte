@@ -2,15 +2,16 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import { Input } from '$lib/components/ui/input';
 	import { poll } from '$lib/poll.svelte';
+	import { tag } from '$lib/raw.svelte';
 	import { processes } from '$lib/status';
 
 	const list = poll('Processes', processes, 5000);
 	let q = $state('');
-	const states: Record<string, string> = { R: 'Running', S: 'Sleeping', D: 'Waiting for disk', I: 'Idle', Z: 'Zombie', T: 'Stopped' };
+	const states: Record<string, string> = { R: 'Running', S: 'Sleeping', D: 'Waiting on I/O', I: 'Idle', Z: 'Zombie', T: 'Stopped' };
 	const rows = $derived(
 		list.data
 			?.filter((p) => p.cmd.toLowerCase().includes(q.toLowerCase()))
-			.map((p) => ({ ...p, stat: states[p.stat.charAt(0)] ?? p.stat }))
+			.map((p) => ({ ...p, stat: tag(states[p.stat.charAt(0)] ?? p.stat, p.stat) }))
 	);
 </script>
 

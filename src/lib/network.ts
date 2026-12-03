@@ -176,7 +176,7 @@ export async function natRules(): Promise<NatRule[]> {
 		srcIp: str(r.v.src_ip),
 		destIp: str(r.v.dest_ip),
 		destPort: str(r.v.dest_port),
-		target: str(r.v.target) || 'SNAT',
+		target: str(r.v.target).toUpperCase() || 'MASQUERADE',
 		snatIp: str(r.v.snat_ip)
 	}));
 }

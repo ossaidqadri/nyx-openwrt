@@ -26,5 +26,5 @@
 	]}
 />
 <p class="mt-4 max-w-xl text-sm text-muted-foreground">
-	Read-only. Adding or changing mount points needs the block-mount package, which is not installed.
+	Read-only. Changing mount points needs the block-mount package.
 </p>
