@@ -276,3 +276,14 @@ export async function doh(): Promise<Doh> {
 }
 
 export type { Section };
+
+/** Whether a cable is plugged into the WAN port (null when it cannot be told). Read only; no probing. */
+export async function wanCarrier(): Promise<boolean | null> {
+	const wan = (await dump()).find((i) => i.interface === 'wan');
+	const dev = wan?.l3_device ?? wan?.device;
+	if (!dev) return null;
+	const st = await call<{ carrier?: boolean }>('network.device', 'status', { name: dev }).catch(
+		() => null
+	);
+	return st?.carrier ?? null;
+}

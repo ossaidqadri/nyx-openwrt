@@ -17,8 +17,9 @@
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import WifiIcon from '@lucide/svelte/icons/wifi';
 	import { tick } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { board, uplink } from '$lib/api';
-	import { changes } from '$lib/changes.svelte';
+	import { applyPending, changes, refreshChanges } from '$lib/changes.svelte';
 	import ScanJoin from '$lib/components/scan-join.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
@@ -32,12 +33,12 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { useWifiUplink, useWired, type WiredProto, wiredProblem } from '$lib/internet';
-	import { interfaces } from '$lib/network';
+	import { interfaces, wanCarrier } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import type { AirNet } from '$lib/status';
 	import { list, ofType, type Section, uci } from '$lib/uci';
-	import { setOptions } from '$lib/uci-write';
+	import { discard, setOptions } from '$lib/uci-write';
 	import { radioForBand, setUplinkNetwork } from '$lib/wifi-write';
 
 	type Method = WiredProto | 'wifi';
@@ -51,7 +52,7 @@
 		{ title: 'Connection', text: 'How does this router reach the internet?' },
 		{ title: 'Details', text: '' },
 		{ title: 'Your Wi-Fi', text: 'The name and password your phones and laptops use, on every band.' },
-		{ title: 'Review', text: 'Nothing changes until you apply it.' },
+		{ title: 'Review', text: 'Check it over, then apply.' },
 		{ title: 'Ready to apply', text: '' }
 	];
 	const wiredFields: Record<WiredProto, { key: string; label: string; type?: string; hint?: string; auto?: string }[]> = {
@@ -69,6 +70,9 @@
 
 	const brd = poll('Board', board, 3600000);
 	let check = $state(0);
+	let cable = $state<boolean | null>(null);
+	let applying = $state(false);
+	let applied = $state(false);
 	let step = $state(0);
 	let method = $state<Method | ''>('');
 	let inUse = $state<Method | ''>('');
@@ -90,6 +94,8 @@
 	// Start from what the router runs now, so the fields hold real values instead of blanks.
 	async function load() {
 		skipWifi = false;
+		applied = false;
+		wanCarrier().then((c) => (cable = c), () => (cable = null));
 		const [n, w, ifs] = await Promise.all([uci('network'), uci('wireless'), interfaces()]).catch(
 			() => [[], [], []] as [Section[], Section[], Awaited<ReturnType<typeof interfaces>>]
 		); // unreadable: the cards still show, just without prefill
@@ -105,6 +111,26 @@
 	}
 	let loading = $state(load());
 	const apNames = $derived([...new Set(aps.map((a) => String(a.v.ssid ?? '')))]);
+
+	async function applyNow() {
+		applying = true;
+		try {
+			await applyPending();
+			applied = true;
+			toast.success('Applied and confirmed');
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Apply failed');
+		} finally {
+			applying = false;
+			await refreshChanges();
+		}
+	}
+	async function discardAll() {
+		await discard(changes.configs).catch(() => {});
+		await refreshChanges();
+		loading = load();
+		go(0);
+	}
 
 	function choose(m: Method) {
 		method = m;
@@ -165,6 +191,8 @@
 						if (Object.keys(diff).length) await setOptions('wireless', ap.name, diff);
 					}
 			});
+			await refreshChanges();
+			await applyNow();
 			await go(4);
 		} catch {
 			// stage() already toasted
@@ -292,6 +320,12 @@
 							{#each [0, 1, 2, 3] as i (i)}<Skeleton class="h-44 rounded-2xl" />{/each}
 						</div>
 					{:then}
+						{#if cable !== null}
+							<p class="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+								{#if cable}<CircleCheckIcon class="size-4 text-primary" />A cable is plugged into the WAN port. Unless your provider gave you a username, pick Cable, automatic.
+								{:else}<InfoIcon class="size-4" />No cable detected in the WAN port. For a wireless connection, pick Wi-Fi from another router.{/if}
+							</p>
+						{/if}
 						<RadioGroup.Root
 							value={method}
 							onValueChange={(m) => m !== method && choose(m as Method)}
@@ -422,16 +456,16 @@
 				{:else if changes.configs.length}
 					<Alert.Root>
 						<CircleCheckIcon />
-						<Alert.Title>Staged, not live yet</Alert.Title>
+						<Alert.Title>Saved, not live yet</Alert.Title>
 						<Alert.Description>
-							Press Apply in the bar at the top of the page.{wifiChanged ? ' Then reconnect your devices to the new Wi-Fi name.' : ''}
+							Apply it now, or later from the bar at the top. If this page cannot reach the router afterwards, it undoes everything by itself.{wifiChanged ? ' Then reconnect your devices to the new Wi-Fi name.' : ''}
 						</Alert.Description>
 					</Alert.Root>
 				{:else}
 					<Alert.Root>
 						<InfoIcon />
-						<Alert.Title>Nothing is waiting to be applied</Alert.Title>
-						<Alert.Description>The staged setup was applied or discarded.</Alert.Description>
+						<Alert.Title>{applied ? 'Your setup is live' : 'Nothing is waiting to be applied'}</Alert.Title>
+						<Alert.Description>{applied ? 'The changes are applied and confirmed.' : 'The staged setup was applied or discarded.'}</Alert.Description>
 					</Alert.Root>
 					{#key check}
 						{#await uplink()}
@@ -451,23 +485,24 @@
 					<Button variant="outline" size="sm" class="mt-3" onclick={() => check++}>Check again</Button>
 				{/if}
 			</Card.Content>
-			{#if step < 4 || !changes.configs.length}
-				<Card.Footer class="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+			<Card.Footer class="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
 				{#if step < 4}
-					<Button variant="outline" class="w-full sm:w-auto {step ? '' : 'invisible max-sm:hidden'}" disabled={!step || busy} onclick={() => go(step - 1)}>
+					<Button variant="outline" class="w-full sm:w-auto {step ? '' : 'invisible max-sm:hidden'}" disabled={!step || busy || applying} onclick={() => go(step - 1)}>
 						<ArrowLeftIcon />Back
 					</Button>
-					<Button type="submit" class="w-full sm:w-auto" disabled={busy}>
-						{#if step < 3}Continue<ArrowRightIcon />{:else}{busy ? 'Staging…' : 'Stage setup'}{/if}
+					<Button type="submit" class="w-full sm:w-auto" disabled={busy || applying}>
+						{#if step < 3}Continue<ArrowRightIcon />{:else}{busy || applying ? 'Applying…' : 'Apply setup'}{/if}
 					</Button>
-				{:else if !changes.configs.length}
+				{:else if changes.configs.length}
+					<Button variant="outline" class="w-full sm:w-auto" disabled={applying} onclick={discardAll}>Discard</Button>
+					<Button class="w-full sm:w-auto" disabled={applying} onclick={applyNow}>{applying ? 'Applying…' : 'Apply now'}</Button>
+				{:else}
 					<Button variant="outline" class="w-full sm:w-auto" onclick={() => {
 							loading = load();
 							go(0);
 						}}>Start over</Button>
 				{/if}
 			</Card.Footer>
-			{/if}
 		</Card.Root>
 	</form>
 </div>

@@ -1,4 +1,5 @@
-import { pendingConfigs } from './uci-write';
+import { toast } from 'svelte-sonner';
+import { apply, dnsWorks, pendingConfigs, rollbackSeconds } from './uci-write';
 
 /** Shared list of configs with staged changes; the layout banner reads it. */
 /** `gen` bumps whenever staged or applied config may have changed, so polling pages re-read it at once. */
@@ -12,3 +13,18 @@ export const refreshChanges = async () => {
 		changes.configs = [];
 	}
 };
+
+/** The one apply path: the top bar and the Quick setup wizard both call this, so rollback and the DNS check always run. */
+export async function applyPending() {
+	const configs = [...changes.configs];
+	await apply(rollbackSeconds(configs));
+	if (
+		configs.some((c) => ['dhcp', 'https-dns-proxy', 'network'].includes(c)) &&
+		!(await dnsWorks())
+	) {
+		toast.error(
+			'Applied, but DNS lookups on the router now fail. Check HTTPS DNS proxy and DHCP and DNS.',
+			{ duration: 15000 }
+		);
+	}
+}
