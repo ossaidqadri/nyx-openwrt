@@ -247,7 +247,8 @@ export type Doh = {
 	running: boolean | null;
 	version?: string;
 	forceDns: boolean;
-	instances: { resolver: string; port: string; bootstrap: string }[];
+	mainId: string;
+	instances: { id: string; resolver: string; port: string; bootstrap: string }[];
 };
 export async function doh(): Promise<Doh> {
 	const [s, st] = await Promise.all([
@@ -258,12 +259,15 @@ export async function doh(): Promise<Doh> {
 			{ name: 'https-dns-proxy' }
 		).catch(() => null)
 	]);
-	const main = ofType(s, 'main')[0]?.v ?? {};
+	const mainSection = ofType(s, 'main')[0];
+	const main = mainSection?.v ?? {};
 	return {
 		running: st?.['https-dns-proxy']?.running ?? null,
 		version: st?.['https-dns-proxy']?.version,
 		forceDns: isOn(main.force_dns),
+		mainId: mainSection?.name ?? '',
 		instances: ofType(s, 'https-dns-proxy').map((i) => ({
+			id: i.name,
 			resolver: str(i.v.resolver_url),
 			port: str(i.v.listen_port),
 			bootstrap: str(i.v.bootstrap_dns)

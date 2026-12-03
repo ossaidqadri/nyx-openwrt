@@ -23,6 +23,23 @@ export const discard = (configs: string[]) =>
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Network, Wi-Fi and DNS applies can drop the connection for a while (radio restart, tunnel rejoin), so give them LuCI's longer window. */
+export const rollbackSeconds = (configs: string[]) =>
+	configs.some((c) => ['network', 'wireless', 'firewall', 'https-dns-proxy'].includes(c)) ? 90 : 20;
+
+/** The router can answer ubus while DNS is dead, which a rollback never notices. Returns false when a lookup fails. */
+export async function dnsWorks(): Promise<boolean> {
+	try {
+		const r = await call<{ code?: number; stdout?: string }>('file', 'exec', {
+			command: '/usr/bin/nslookup',
+			params: ['openwrt.org', '127.0.0.1']
+		});
+		return (r.code ?? 1) === 0 && /Address/.test(r.stdout ?? '');
+	} catch {
+		return true; // exec not granted: nothing to check, do not cry wolf
+	}
+}
+
 /**
  * Applies staged changes with rollback, the way LuCI does: if we can still reach the router
  * and confirm within `timeout` seconds the change stays; if the change cut us off (a radio
