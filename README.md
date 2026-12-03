@@ -2,7 +2,7 @@
 <p align="center">A fast, plain-language admin UI for <a href="https://openwrt.org">OpenWrt</a>.<br>Static files, no extra daemon, runs alongside LuCI.</p>
 
 <p align="center">
-  <img src="docs/screenshots/realtime-graphs.png" alt="Nyx realtime graphs, dark theme" width="900">
+  <img src="docs/screenshots/quick-setup.png" alt="Nyx Quick setup wizard, dark theme" width="900">
 </p>
 
 - **Plain labels, raw values on demand.** "Drop silently" instead of `DROP`; flip **Show raw values** in the sidebar and the router's own names appear next to them.
@@ -10,13 +10,20 @@
 - **Light on the router.** About 1.5 MB on flash, no backend of its own: it talks to the built-in `/ubus` JSON-RPC API.
 - **Built from standard parts.** SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svelte](https://shadcn-svelte.com).
 
-<p align="center">
-  <img src="docs/screenshots/firewall-light.png" alt="Nyx firewall page, light theme" width="900">
-</p>
+<table>
+  <tr>
+    <td><img src="docs/screenshots/login.png" alt="Nyx sign-in page showing the router model" width="440"></td>
+    <td><img src="docs/screenshots/overview.png" alt="Nyx overview with the detected router" width="440"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/realtime-graphs.png" alt="Nyx realtime graphs, dark theme" width="440"></td>
+    <td><img src="docs/screenshots/firewall-light.png" alt="Nyx firewall page, light theme" width="440"></td>
+  </tr>
+</table>
 
 Screenshots come from the mock backend (`bun run dev:mock`), not a real network.
 
-**Status:** view-only until you install `nyx-ui-write`, the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device; nothing is hardcoded to a board, but other targets are untested. Issues and reports welcome.
+**Status:** reads out of the box; editing, service control, reboot and restore need `nyx-ui-write`, the opt-in write ACL (see Permissions). Developed against OpenWrt 25.12 on an ath79 device; nothing is hardcoded to a board, but other targets are untested. Issues and reports welcome.
 
 ## How this came about
 
@@ -26,10 +33,11 @@ Doing that meant living in LuCI: checking radios, clients, logs and services eve
 
 ## What it shows
 
-- **Status:** overview, realtime graphs (traffic, load, connections), connections, processes, system log, kernel log, Wi-Fi channel analysis, routing.
+- **Setup:** a Quick setup wizard that starts from the router's current settings and applies in one click with automatic rollback.
+- **Status:** overview (with the detected router model), realtime graphs (traffic, load, connections), connections, processes, system log, kernel log, Wi-Fi channel analysis, routing.
 - **Network:** internet connection (PPPoE, cable DHCP, fixed address, or join another router over Wi-Fi), interfaces (add, delete, switch protocol), Wi-Fi (add or remove networks, scan and join), connected devices, DHCP and DNS (pools, static leases), static routes, firewall, NAT rules, IP sets, diagnostics.
 - **Services:** init scripts and their state, HTTPS DNS proxy, per-device bandwidth (needs nlbwmon).
-- **System:** board info, administration, installed packages, scheduled tasks, mount points, package repository keys, configuration backup (download only), LEDs.
+- **System:** board info, administration, installed packages, scheduled tasks, mount points, package repository keys, configuration backup and restore, LEDs.
 
 Optional cards appear only when the router has the matching software (for example ZeroTier).
 
