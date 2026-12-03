@@ -1,0 +1,33 @@
+#!/bin/sh
+# Safe editor for Nyx's custom nftables rules. The new text is staged in /tmp/nyx-fw.new by the UI.
+#   check          test the rules with `fw4 check`, change nothing permanently
+#   apply [secs]   install, reload the firewall, undo by itself after secs (10-300, default 60) unless confirmed
+#   confirm        keep the applied rules
+#   revert         put the previous rules back now
+# `fw4 check` only reads /etc/nftables.d, so the candidate sits there for the length of the check.
+F=/etc/nftables.d/30-nyx-custom.nft
+NEW=/tmp/nyx-fw.new BAK=/tmp/nyx-fw.bak OK=/tmp/nyx-fw.ok
+
+restore() { if [ -f "$BAK" ]; then cp "$BAK" "$F"; else rm -f "$F"; fi; }
+try() {
+	[ -f "$NEW" ] || { echo "nothing staged" >&2; return 1; }
+	if [ -f "$F" ]; then cp "$F" "$BAK"; else rm -f "$BAK"; fi
+	cp "$NEW" "$F"
+	fw4 check 2>&1 || { restore; return 1; }
+}
+
+case "$1" in
+check) try; r=$?; [ $r -eq 0 ] && restore; exit $r ;;
+apply)
+	t=${2:-60}
+	case "$t" in '' | *[!0-9]*) echo "bad timeout" >&2; exit 2 ;; esac
+	[ "$t" -ge 10 ] && [ "$t" -le 300 ] || { echo "timeout must be 10-300" >&2; exit 2; }
+	try || exit 1
+	rm -f "$OK"
+	fw4 reload || { restore; fw4 reload; exit 1; }
+	(sleep "$t"; [ -e "$OK" ] || { restore; fw4 reload; }) >/dev/null 2>&1 &
+	;;
+confirm) touch "$OK" ;;
+revert) touch "$OK"; restore; fw4 reload ;;
+*) echo "usage: $0 check|apply [secs]|confirm|revert" >&2; exit 2 ;;
+esac

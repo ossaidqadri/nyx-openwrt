@@ -89,7 +89,7 @@ No router needed to try it: `bun run dev:mock` starts a fake ubus with made-up d
 
 ## Not included (yet)
 
-Backup restore and firmware flashing stay out on purpose: a bad one bricks the router. Custom firewall rules (`/etc/firewall.user`) are left out too: the file is written without a syntax check and the apply rollback does not cover it. Mount points are read-only because editing them needs `block-mount`.
+Firmware flashing stays out on purpose: a bad image bricks the router. Backup restore is there but locked until you download the current settings, and only accepts a plain config archive (files under `/etc`). Custom firewall rules are nftables in `/etc/nftables.d/30-nyx-custom.nft`: the router tests them with `fw4 check` and a helper (`/usr/libexec/nyx-fw-apply`) undoes an unconfirmed apply by itself. The Switch page edits swconfig VLANs (staged, with the usual apply rollback). Mount points are read-only because editing them needs `block-mount`.
 
 ## License
 

@@ -136,6 +136,9 @@ let live = seed({
 		]
 	],
 	network: [
+		['sw0', 'switch', { name: 'switch0', reset: '1', enable_vlan: '1' }],
+		['sv1', 'switch_vlan', { device: 'switch0', vlan: '1', ports: '2 3 4 5 0t' }],
+		['sv2', 'switch_vlan', { device: 'switch0', vlan: '2', ports: '1 0t' }],
 		[
 			'lan',
 			'interface',
@@ -367,21 +370,28 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'log.read': () => ({ log: [] }),
 	'rpc-sys.packagelist': () => ({ packages: { luci: '1', 'nyx-mock': '0' } }),
 	'file.exec': ({ command, params }) => ({
-		code: 0,
+		code:
+			command === '/usr/libexec/nyx-fw-apply' && /BAD/.test(files['/tmp/nyx-fw.new'] ?? '') ? 1 : 0,
+		stderr:
+			command === '/usr/libexec/nyx-fw-apply' && /BAD/.test(files['/tmp/nyx-fw.new'] ?? '')
+				? 'Error: syntax error, unexpected BAD'
+				: '',
 		stdout:
-			command === '/usr/sbin/nlbw'
-				? JSON.stringify({
-						columns: ['mac', 'ip', 'rx_bytes', 'tx_bytes'],
-						data: [
-							['AA:BB:CC:00:00:11', '192.168.1.101', 8.4e9, 2.1e8],
-							['AA:BB:CC:00:00:13', '192.168.1.103', 3.2e9, 9.5e8],
-							['AA:BB:CC:00:00:12', '192.168.1.102', 1.1e9, 6.3e8],
-							['00:11:22:33:44:55', '192.168.1.50', 2.4e7, 1.2e7]
-						]
-					})
-				: command === '/bin/dmesg'
-					? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
-					: `mock ${command} ${params.join(' ')}\n`
+			command === '/bin/tar'
+				? 'etc/config/network\netc/config/wireless\n'
+				: command === '/usr/sbin/nlbw'
+					? JSON.stringify({
+							columns: ['mac', 'ip', 'rx_bytes', 'tx_bytes'],
+							data: [
+								['AA:BB:CC:00:00:11', '192.168.1.101', 8.4e9, 2.1e8],
+								['AA:BB:CC:00:00:13', '192.168.1.103', 3.2e9, 9.5e8],
+								['AA:BB:CC:00:00:12', '192.168.1.102', 1.1e9, 6.3e8],
+								['00:11:22:33:44:55', '192.168.1.50', 2.4e7, 1.2e7]
+							]
+						})
+					: command === '/bin/dmesg'
+						? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
+						: `mock ${command} ${params.join(' ')}\n`
 	}),
 	'luci.getMountPoints': () => ({
 		result: [

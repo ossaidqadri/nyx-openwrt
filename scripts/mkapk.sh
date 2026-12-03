@@ -5,22 +5,25 @@ set -eu
 cd "$(dirname "$0")/.."
 v=$1 out=$2
 tmp=$(mktemp -d)
-mkdir -p "$out" "$tmp/nyx/www" "$tmp/nyx/usr/share/rpcd/acl.d" "$tmp/write/usr/share/rpcd/acl.d"
+mkdir -p "$out" "$tmp/nyx/www" "$tmp/nyx/usr/share/rpcd/acl.d" "$tmp/write/usr/share/rpcd/acl.d" "$tmp/write/usr/libexec"
 cp -r build "$tmp/nyx/www/nyx"
 cp router/nyx.json "$tmp/nyx/usr/share/rpcd/acl.d/"
 cp router/nyx-write.json "$tmp/write/usr/share/rpcd/acl.d/"
+install -m 755 router/nyx-fw-apply "$tmp/write/usr/libexec/nyx-fw-apply"
 # apk takes file owners from <root>/etc/passwd; map whoever runs this to root so installs own files as root.
 mkdir -p "$tmp/fakeroot/etc"
 echo "root:x:$(id -u):$(id -g):::" > "$tmp/fakeroot/etc/passwd"
 echo "root:x:$(id -g):" > "$tmp/fakeroot/etc/group"
 printf '#!/bin/sh\n/etc/init.d/rpcd reload\nexit 0\n' > "$tmp/reload.sh"
-chmod +x "$tmp/reload.sh"
+# the custom firewall file must survive sysupgrade
+printf '#!/bin/sh\n/etc/init.d/rpcd reload\ngrep -qx /etc/nftables.d/30-nyx-custom.nft /etc/sysupgrade.conf || echo /etc/nftables.d/30-nyx-custom.nft >> /etc/sysupgrade.conf\nexit 0\n' > "$tmp/write-install.sh"
+chmod +x "$tmp/reload.sh" "$tmp/write-install.sh"
 mk() { # name root description depends
 	apk --root "$tmp/fakeroot" mkpkg --info "name:$1" --info "version:$v-r1" --info "arch:noarch" --info "license:MIT" \
 		--info "description:$3" --info "url:https://github.com/ossaidqadri/nyx-openwrt" \
 		${4:+--info "depends:$4"} --files "$tmp/$2" \
-		--script "post-install:$tmp/reload.sh" --script "post-deinstall:$tmp/reload.sh" \
+		--script "post-install:$tmp/${5:-reload.sh}" --script "post-deinstall:$tmp/reload.sh" \
 		--output "$out/$1-$v-r1.apk"
 }
 mk nyx-ui nyx "Nyx, a modern admin UI for OpenWrt" "luci-base rpcd-mod-rpcsys rpcd-mod-iwinfo rpcd-mod-file"
-mk nyx-ui-write write "Nyx write access: uci edits, service control, reboot" "nyx-ui"
+mk nyx-ui-write write "Nyx write access: uci edits, service control, reboot, custom firewall rules, restore" "nyx-ui" write-install.sh

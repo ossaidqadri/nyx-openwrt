@@ -1,6 +1,6 @@
 {
 	"nyx-write": {
-		"description": "Nyx: change settings, control services, reboot, manage packages and keys, download backups (opt-in)",
+		"description": "Nyx: change settings, control services, reboot, manage packages and keys, edit custom firewall rules, restore and download backups (opt-in)",
 		"write": {
 			"ubus": {
 				"rc": ["init"],
@@ -16,8 +16,17 @@
 				"/usr/libexec/package-manager-call install *": ["exec"],
 				"/usr/libexec/package-manager-call remove *": ["exec"],
 				"/usr/libexec/package-manager-call update": ["exec"],
-				"/etc/apk/keys/*": ["write"]
-			}
+				"/etc/apk/keys/*": ["write"],
+				"/tmp/nyx-fw.new": ["write"],
+				"/usr/libexec/nyx-fw-apply check": ["exec"],
+				"/usr/libexec/nyx-fw-apply apply *": ["exec"],
+				"/usr/libexec/nyx-fw-apply confirm": ["exec"],
+				"/usr/libexec/nyx-fw-apply revert": ["exec"],
+				"/tmp/backup.tar.gz": ["write"],
+				"/bin/tar -tzf /tmp/backup.tar.gz": ["exec"],
+				"/sbin/sysupgrade --restore-backup /tmp/backup.tar.gz": ["exec"]
+			},
+			"cgi-io": ["upload"]
 		},
 		"read": {
 			"cgi-io": ["backup"],

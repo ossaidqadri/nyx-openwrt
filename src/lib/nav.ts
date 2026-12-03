@@ -52,6 +52,8 @@ export const nav = [
 			{ href: '/firewall', label: 'Firewall', icon: ShieldIcon },
 			{ href: '/nat', label: 'NAT rules', icon: ArrowLeftRightIcon },
 			{ href: '/ipsets', label: 'IP sets', icon: ListIcon },
+			{ href: '/custom-rules', label: 'Custom rules', icon: ShieldIcon },
+			{ href: '/switch', label: 'Switch', icon: NetworkIcon },
 			{ href: '/diagnostics', label: 'Diagnostics', icon: StethoscopeIcon }
 		]
 	},
