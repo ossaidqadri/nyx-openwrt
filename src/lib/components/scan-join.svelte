@@ -71,6 +71,8 @@
 						<Button
 							size="sm"
 							variant="outline"
+							disabled={!row.security}
+							title={row.security ? undefined : 'WEP and enterprise (802.1X) networks cannot be joined here'}
 							onclick={() => {
 								onpick(row, dev);
 								open = false;

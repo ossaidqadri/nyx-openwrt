@@ -73,7 +73,7 @@
 		const s = (k: string) => String(v[k] ?? '').trim();
 		const problem = wiredProblem(proto, Object.fromEntries(Object.keys(v).map((k) => [k, s(k)])));
 		if (problem) {
-			toast.error(problem);
+			toast.error(problem.message);
 			throw new Error('invalid');
 		}
 		await stage(() =>
@@ -91,11 +91,10 @@
 		{ key: 'key', label: 'Password', type: 'password', hint: 'Ignored for open networks' }
 	];
 	function pick(n: AirNet) {
-		const enc = n.encryption.toLowerCase();
 		band = n.band;
 		wifiInitial = {
 			ssid: n.ssid,
-			encryption: enc.includes('none') || enc.includes('open') ? 'none' : enc.includes('wpa3') && !enc.includes('wpa2') ? 'sae' : 'psk2',
+			encryption: n.security,
 			key: ''
 		};
 		wifiOpen = true;

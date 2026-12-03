@@ -209,11 +209,10 @@
 	}
 	let scanOpen = $state(false);
 	const joinFrom = (n: AirNet) => {
-		const enc = n.encryption.toLowerCase();
 		openAdd({
 			mode: 'sta',
 			ssid: n.ssid,
-			encryption: enc.includes('none') || enc.includes('open') ? 'none' : enc.includes('wpa3') && !enc.includes('wpa2') ? 'sae' : 'psk2',
+			encryption: n.security,
 			network: 'wwan',
 			enabled: true
 		});

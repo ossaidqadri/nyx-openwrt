@@ -351,7 +351,7 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				band: 2,
 				channel: 6,
 				signal: -52,
-				encryption: { description: 'WPA2 PSK (CCMP)' }
+				encryption: { enabled: true, wpa: [1, 2], authentication: ['psk'] }
 			},
 			{
 				ssid: 'CoffeeShop',
@@ -359,7 +359,7 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				band: 5,
 				channel: 36,
 				signal: -67,
-				encryption: { description: 'none' }
+				encryption: { enabled: false }
 			}
 		]
 	}),

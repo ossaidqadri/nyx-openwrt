@@ -1,3 +1,4 @@
+import { type ScanEncryption, scanSecurity } from './scan-security';
 import { call } from './ubus.svelte';
 
 type Rt<T> = { result: T[] };
@@ -101,7 +102,10 @@ export type AirNet = {
 	band: number;
 	channel: number;
 	signal: number;
+	/** Display text. */
 	encryption: string;
+	/** uci value to join it with; '' when it can't be joined from here. */
+	security: string;
 };
 type Scan = {
 	ssid?: string;
@@ -109,19 +113,23 @@ type Scan = {
 	band: number;
 	channel: number;
 	signal: number;
-	encryption?: { description?: string };
+	encryption?: ScanEncryption;
 };
 /** Active scan: the radio briefly leaves its channel, so run it on request only. */
 export async function scan(device: string): Promise<AirNet[]> {
 	const { results } = await call<{ results: Scan[] }>('iwinfo', 'scan', { device });
 	return results
-		.map((r) => ({
-			ssid: r.ssid ?? '',
-			bssid: r.bssid,
-			band: r.band,
-			channel: r.channel,
-			signal: r.signal,
-			encryption: r.encryption?.description ?? 'none'
-		}))
+		.map((r) => {
+			const { uci, text } = scanSecurity(r.encryption);
+			return {
+				ssid: r.ssid ?? '',
+				bssid: r.bssid,
+				band: r.band,
+				channel: r.channel,
+				signal: r.signal,
+				encryption: text,
+				security: uci
+			};
+		})
 		.sort((a, b) => b.signal - a.signal);
 }

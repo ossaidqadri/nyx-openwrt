@@ -9,18 +9,36 @@ const keys: Record<WiredProto, string[]> = {
 	pppoe: ['username', 'password'],
 	static: ['ipaddr', 'netmask', 'gateway', 'dns']
 };
-/** Returns what is wrong with the entered wired settings, or null. */
-export function wiredProblem(proto: WiredProto, v: Record<string, string>): string | null {
+/** Returns the first field that is wrong with the entered wired settings, or null. */
+export function wiredProblem(
+	proto: WiredProto,
+	v: Record<string, string>
+): { key: string; message: string } | null {
 	const s = (k: string) => (v[k] ?? '').trim();
-	if (proto === 'pppoe' && (!s('username') || !s('password')))
-		return 'Enter the username and password from your provider';
-	if (
-		proto === 'static' &&
-		(!ipv4Cidr.test(s('ipaddr')) || (s('gateway') && !ipv4.test(s('gateway'))))
-	)
-		return 'Check the address and gateway';
+	const bad = (key: string, message: string) => ({ key, message });
+	if (proto === 'pppoe') {
+		if (!s('username')) return bad('username', 'Enter the username from your provider');
+		if (!s('password')) return bad('password', 'Enter the password from your provider');
+	}
+	if (proto === 'static') {
+		if (!ipv4Cidr.test(s('ipaddr'))) return bad('ipaddr', 'Enter an address like 203.0.113.9/24');
+		// Without a prefix or netmask netifd uses /32 and the gateway is unreachable.
+		if (!s('ipaddr').includes('/') && !ipv4.test(s('netmask')))
+			return bad(
+				v.netmask === undefined ? 'ipaddr' : 'netmask',
+				'Add the prefix (like /24) or a netmask'
+			);
+		if (!ipv4.test(s('gateway')))
+			return bad('gateway', 'Enter the gateway address from your provider');
+		if (
+			s('dns')
+				.split(/\s+/)
+				.some((d) => d && !ipv4.test(d))
+		)
+			return bad('dns', 'DNS servers are addresses like 1.1.1.1, separated by spaces');
+	}
 	if (s('macaddr') && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(s('macaddr')))
-		return 'MAC address looks like aa:bb:cc:dd:ee:ff';
+		return bad('macaddr', 'MAC address looks like aa:bb:cc:dd:ee:ff');
 	return null;
 }
 

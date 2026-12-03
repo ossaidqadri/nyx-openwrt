@@ -46,13 +46,7 @@
 	};
 
 	function pick(n: AirNet) {
-		const enc = n.encryption.toLowerCase();
-		joined = {
-			ssid: n.ssid,
-			band: n.band,
-			key: '',
-			encryption: enc.includes('none') || enc.includes('open') ? 'none' : enc.includes('wpa3') && !enc.includes('wpa2') ? 'sae' : 'psk2'
-		};
+		joined = { ssid: n.ssid, band: n.band, key: '', encryption: n.security };
 	}
 	const choose = (m: Method) => {
 		method = m;
@@ -67,7 +61,7 @@
 				if (joined.encryption !== 'none' && joined.key.length < 8) return toast.error('The Wi-Fi password is at least 8 characters');
 			} else {
 				const problem = wiredProblem(method as WiredProto, v);
-				if (problem) return toast.error(problem);
+				if (problem) return toast.error(problem.message);
 			}
 		}
 		if (step === 2 && !skipWifi && (!wssid.trim() || wkey.length < 8))
