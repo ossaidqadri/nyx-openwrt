@@ -49,7 +49,11 @@ Then open `https://<router>/nyx/`. The scripts use SSH and `scp -O` (Dropbear ha
 
 `router/nyx.json` is an rpcd ACL file that grants the read-only calls Nyx needs beyond LuCI's own (mainly `file exec` for the ZeroTier and bandwidth cards). It never grants a write. Without it those cards show "n/a" or stay hidden; everything else works.
 
-### As an OpenWrt package
+### As an apk
+
+Each tagged release attaches `nyx-<version>.apk` (UI and read-only ACL) and `nyx-write-<version>.apk` (the write ACL, optional). Copy them to the router and run `apk add --allow-untrusted nyx-*.apk`; `apk del nyx-write nyx` removes them. They are unsigned. Built by `scripts/mkapk.sh` in the release workflow; first verified by hand on an ath79 router with OpenWrt 25.12.
+
+### As a buildroot package
 
 `openwrt/nyx/` is a package Makefile that installs the prebuilt UI and the ACL file, then reloads rpcd. Copy it into a feed or `package/` of a buildroot or SDK and build with `make package/nyx/compile`. It downloads the tarball a tagged release publishes (`.github/workflows/release.yml`), so set `PKG_HASH` to the sha256 shown in that release's job summary. _The package definition has not been built yet; treat it as a starting point and send fixes._
 
