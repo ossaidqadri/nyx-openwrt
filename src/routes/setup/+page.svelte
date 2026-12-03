@@ -1,28 +1,69 @@
 <script lang="ts">
-	import { toast } from 'svelte-sonner';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import Building2Icon from '@lucide/svelte/icons/building-2';
+	import CableIcon from '@lucide/svelte/icons/cable';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import EyeIcon from '@lucide/svelte/icons/eye';
+	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
+	import InfoIcon from '@lucide/svelte/icons/info';
+	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+	import MapPinIcon from '@lucide/svelte/icons/map-pin';
+	import MonitorSmartphoneIcon from '@lucide/svelte/icons/monitor-smartphone';
+	import RouterIcon from '@lucide/svelte/icons/router';
+	import ServerIcon from '@lucide/svelte/icons/server';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import WifiIcon from '@lucide/svelte/icons/wifi';
+	import { tick } from 'svelte';
+	import { changes } from '$lib/changes.svelte';
 	import ScanJoin from '$lib/components/scan-join.svelte';
+	import * as Alert from '$lib/components/ui/alert';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
-	import { Input } from '$lib/components/ui/input';
-	import { Label } from '$lib/components/ui/label';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import * as Field from '$lib/components/ui/field';
+	import * as InputGroup from '$lib/components/ui/input-group';
+	import * as RadioGroup from '$lib/components/ui/radio-group';
 	import { useWifiUplink, useWired, type WiredProto, wiredProblem } from '$lib/internet';
+	import { interfaces } from '$lib/network';
 	import { stage } from '$lib/stage';
 	import type { AirNet } from '$lib/status';
-	import { list, ofType, uci } from '$lib/uci';
+	import { list, ofType, type Section, uci } from '$lib/uci';
 	import { setOptions } from '$lib/uci-write';
 	import { radioForBand, setUplinkNetwork } from '$lib/wifi-write';
 
 	type Method = WiredProto | 'wifi';
-	const methods: { id: Method; title: string; text: string }[] = [
-		{ id: 'dhcp', title: 'Cable, automatic', text: 'Modem or ISP cable into the WAN port; the address arrives by itself. The usual choice.' },
-		{ id: 'pppoe', title: 'PPPoE', text: 'Your provider gave you a username and password.' },
-		{ id: 'static', title: 'Cable, fixed address', text: 'Your provider gave you an address, gateway and DNS.' },
-		{ id: 'wifi', title: 'Another router over Wi-Fi', text: 'Join a nearby network as the internet source, with no cable.' }
+	const methods = [
+		{ id: 'dhcp', icon: CableIcon, title: 'Cable, automatic', text: 'Modem or ISP cable in the WAN port; the address arrives by itself. The usual choice.', from: ServerIcon, fromLabel: 'Modem' },
+		{ id: 'pppoe', icon: KeyRoundIcon, title: 'PPPoE', text: 'Your provider gave you a username and password.', from: Building2Icon, fromLabel: 'Provider' },
+		{ id: 'static', icon: MapPinIcon, title: 'Cable, fixed address', text: 'Your provider gave you an address, gateway and DNS.', from: Building2Icon, fromLabel: 'Provider' },
+		{ id: 'wifi', icon: WifiIcon, title: 'Another router over Wi-Fi', text: 'Join a nearby network as the internet source, with no cable.', from: RouterIcon, fromLabel: 'Other router' }
+	] as const;
+	const steps = [
+		{ title: 'Connection', text: 'How does this router reach the internet?' },
+		{ title: 'Details', text: '' },
+		{ title: 'Your Wi-Fi', text: 'The name and password your phones and laptops use, on every band.' },
+		{ title: 'Review', text: 'Nothing changes until you apply it.' },
+		{ title: 'Ready to apply', text: '' }
 	];
-	const steps = ['Connection', 'Details', 'Your Wi-Fi', 'Review'];
+	const wiredFields: Record<WiredProto, { key: string; label: string; type?: string; hint?: string; auto?: string }[]> = {
+		dhcp: [{ key: 'hostname', label: 'Hostname to send', hint: 'Optional. Some providers ask for it.' }],
+		pppoe: [
+			{ key: 'username', label: 'Username', auto: 'username' },
+			{ key: 'password', label: 'Password', type: 'password', auto: 'current-password' }
+		],
+		static: [
+			{ key: 'ipaddr', label: 'IPv4 address', hint: 'With the prefix, for example 203.0.113.9/24' },
+			{ key: 'gateway', label: 'Gateway' },
+			{ key: 'dns', label: 'DNS servers', hint: 'Optional, separated by spaces' }
+		]
+	};
 
 	let step = $state(0);
-	let method = $state<Method | null>(null);
+	let method = $state<Method | ''>('');
+	let inUse = $state<Method | ''>('');
 	let v = $state<Record<string, string>>({});
 	let joined = $state<{ ssid: string; encryption: string; key: string; band: number } | null>(null);
 	let scanOpen = $state(false);
@@ -30,46 +71,77 @@
 	let wkey = $state('');
 	let skipWifi = $state(false);
 	let busy = $state(false);
+	let error = $state<{ key: string; message: string } | null>(null);
+	let shown = $state<Record<string, boolean>>({});
+	let heading = $state<HTMLElement | null>(null);
+	let net: Section[] = [];
+	let aps = $state<Section[]>([]);
+	let sta: Section | undefined;
+	let staBand = 2;
 
-	const set = (k: string) => (e: Event) => (v[k] = (e.currentTarget as HTMLInputElement).value);
-	const wiredFields: Record<WiredProto, { key: string; label: string; type?: string; hint?: string }[]> = {
-		dhcp: [{ key: 'hostname', label: 'Hostname to send (optional)' }],
-		pppoe: [
-			{ key: 'username', label: 'Username' },
-			{ key: 'password', label: 'Password', type: 'password' }
-		],
-		static: [
-			{ key: 'ipaddr', label: 'IPv4 address', hint: 'For example 203.0.113.9/24' },
-			{ key: 'gateway', label: 'Gateway' },
-			{ key: 'dns', label: 'DNS servers', hint: 'Separated by spaces' }
-		]
-	};
+	// Start from what the router runs now, so the fields hold real values instead of blanks.
+	async function load() {
+		skipWifi = false;
+		const [n, w, ifs] = await Promise.all([uci('network'), uci('wireless'), interfaces()]).catch(
+			() => [[], [], []] as [Section[], Section[], Awaited<ReturnType<typeof interfaces>>]
+		); // unreadable: the cards still show, just without prefill
+		net = n;
+		aps = ofType(w, 'wifi-iface').filter((s) => s.v.mode === 'ap' && list(s.v.network).includes('lan') && s.v.multi_ap !== '1');
+		sta = ofType(w, 'wifi-iface').find((s) => s.v.mode === 'sta' && s.v.disabled !== '1');
+		staBand = w.find((s) => s.name === sta?.v.device)?.v.band === '5g' ? 5 : 2;
+		const active = ifs.find((i) => i.gateway);
+		inUse = !active ? '' : active.name === 'wwan' ? 'wifi' : (['dhcp', 'pppoe', 'static'].find((p) => p === active.proto) as Method) ?? '';
+		wssid = String(aps[0]?.v.ssid ?? '');
+		wkey = String(aps[0]?.v.key ?? '');
+		if (inUse) choose(inUse);
+	}
+	let loading = $state(load());
+	const apNames = $derived([...new Set(aps.map((a) => String(a.v.ssid ?? '')))]);
 
+	function choose(m: Method) {
+		method = m;
+		error = null;
+		const wan = net.find((s) => s.name === 'wan');
+		v = m !== 'wifi' && wan?.v.proto === m ? Object.fromEntries(wiredFields[m].map((f) => [f.key, list(wan.v[f.key]).join(' ')])) : {};
+		joined =
+			m === 'wifi' && sta
+				? { ssid: String(sta.v.ssid ?? ''), encryption: String(sta.v.encryption ?? 'none'), key: String(sta.v.key ?? ''), band: staBand }
+				: null;
+	}
 	function pick(n: AirNet) {
 		joined = { ssid: n.ssid, band: n.band, key: '', encryption: n.security };
-	}
-	const choose = (m: Method) => {
-		method = m;
-		v = {};
-		joined = null;
-	};
-	function next() {
-		if (step === 0 && !method) return toast.error('Choose how you connect to the internet');
-		if (step === 1) {
-			if (method === 'wifi') {
-				if (!joined) return toast.error('Pick a network to join');
-				if (joined.encryption !== 'none' && joined.key.length < 8) return toast.error('The Wi-Fi password is at least 8 characters');
-			} else {
-				const problem = wiredProblem(method as WiredProto, v);
-				if (problem) return toast.error(problem.message);
-			}
-		}
-		if (step === 2 && !skipWifi && (!wssid.trim() || wkey.length < 8))
-			return toast.error('Enter a name and a password of at least 8 characters, or skip this step');
-		step += 1;
+		error = null;
 	}
 
-	async function finish() {
+	function problem(): { key: string; message: string } | null {
+		if (step === 0 && !method) return { key: 'method', message: 'Choose how you connect to the internet' };
+		if (step === 1 && method === 'wifi') {
+			if (!joined) return { key: 'scan', message: 'Scan and pick the network to join' };
+			if (joined.encryption !== 'none' && joined.key.length < 8)
+				return { key: 'wk', message: 'The Wi-Fi password is at least 8 characters' };
+		}
+		if (step === 1 && method && method !== 'wifi') return wiredProblem(method, v);
+		if (step === 2 && !skipWifi) {
+			if (!wssid.trim()) return { key: 'ws', message: 'Give your Wi-Fi a name' };
+			if (wkey.length < 8) return { key: 'wp', message: 'The password needs at least 8 characters' };
+		}
+		return null;
+	}
+	async function go(to: number) {
+		step = to;
+		error = null;
+		await tick();
+		heading?.focus();
+	}
+	async function submit(e: SubmitEvent) {
+		e.preventDefault();
+		error = problem();
+		if (error) {
+			await tick();
+			document.getElementById(error.key)?.focus();
+			return;
+		}
+		if (step < 3) return go(step + 1);
 		busy = true;
 		try {
 			await stage(async () => {
@@ -77,117 +149,276 @@
 					await setUplinkNetwork({ device: await radioForBand(joined.band), ssid: joined.ssid, encryption: joined.encryption, key: joined.key });
 					await useWifiUplink();
 				} else if (method && method !== 'wifi') await useWired(method, v, '');
-				if (!skipWifi) {
-					const aps = ofType(await uci('wireless'), 'wifi-iface').filter(
-						(s) => s.v.mode === 'ap' && list(s.v.network).includes('lan') && s.v.multi_ap !== '1'
-					);
-					for (const ap of aps)
-						await setOptions('wireless', ap.name, { ssid: wssid.trim(), key: wkey, encryption: 'sae-mixed' });
-				}
+				if (!skipWifi)
+					for (const ap of aps) {
+						// Only what differs, so an unchanged name or password stages nothing.
+						const want = { ssid: wssid.trim(), key: wkey, encryption: 'sae-mixed' };
+						const diff = Object.fromEntries(Object.entries(want).filter(([k, x]) => ap.v[k] !== x));
+						if (Object.keys(diff).length) await setOptions('wireless', ap.name, diff);
+					}
 			});
-			step = 4;
+			await go(4);
 		} catch {
 			// stage() already toasted
 		} finally {
 			busy = false;
 		}
 	}
+
+	const current = $derived(methods.find((m) => m.id === method));
 	const describe = $derived(
-		method === 'wifi' ? `Wi-Fi: join "${joined?.ssid}"` : (methods.find((m) => m.id === method)?.title ?? '')
+		method === 'wifi'
+			? `Join "${joined?.ssid}"`
+			: method === 'pppoe'
+				? `PPPoE as ${v.username ?? ''}`
+				: method === 'static'
+					? `Fixed address ${v.ipaddr ?? ''} via ${v.gateway ?? ''}`
+					: (current?.title ?? '')
 	);
+	const wifiChanged = $derived(!skipWifi && aps.some((a) => a.v.ssid !== wssid.trim() || a.v.key !== wkey));
+	const err = (key: string) => (error?.key === key ? error.message : undefined);
 </script>
 
+{#snippet path(m: (typeof methods)[number], active: boolean)}
+	<!-- The card text says the same thing; this is decoration. -->
+	<div aria-hidden="true" class="flex items-center gap-1 text-muted-foreground {active ? 'text-primary' : ''}">
+		<m.from class="size-4 shrink-0" />
+		{@render link(m.id === 'wifi', active)}
+		<RouterIcon class="size-4 shrink-0" />
+		{@render link(true, active)}
+		<MonitorSmartphoneIcon class="size-4 shrink-0" />
+	</div>
+{/snippet}
+{#snippet link(air: boolean, active: boolean)}
+	<svg aria-hidden="true" viewBox="0 0 40 8" class="h-2 w-8 sm:w-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+		<path d="M2 4h36" class:air class:flow={active} stroke-dasharray={air ? '2 5' : undefined} opacity={air || active ? 1 : 0.6} />
+	</svg>
+{/snippet}
+{#snippet secret(id: string, label: string, get: () => string, put: (x: string) => void, hint = '', auto = 'new-password')}
+	<Field.Field data-invalid={err(id) ? true : undefined}>
+		<Field.Label for={id}>{label}</Field.Label>
+		<InputGroup.Root>
+			<InputGroup.Input
+				{id}
+				type={shown[id] ? 'text' : 'password'}
+				autocomplete={auto as never}
+				aria-invalid={err(id) ? true : undefined}
+				bind:value={get, put}
+				disabled={id === 'wp' && skipWifi}
+			/>
+			<InputGroup.Addon align="inline-end">
+				<InputGroup.Button size="icon-xs" aria-label={shown[id] ? 'Hide password' : 'Show password'} onclick={() => (shown[id] = !shown[id])}>
+					{#if shown[id]}<EyeOffIcon />{:else}<EyeIcon />{/if}
+				</InputGroup.Button>
+			</InputGroup.Addon>
+		</InputGroup.Root>
+		{#if hint}<Field.Description>{hint}</Field.Description>{/if}
+		<Field.Error>{err(id)}</Field.Error>
+	</Field.Field>
+{/snippet}
+
 <div class="grid max-w-2xl gap-4">
-	<ol class="flex flex-wrap gap-2 text-sm">
-		{#each steps as s, i (s)}
-			<li class="rounded-full border px-3 py-1 {i === Math.min(step, 3) ? 'bg-primary text-primary-foreground' : i < step ? 'text-foreground' : 'text-muted-foreground'}">
-				{i + 1}. {s}
+	<ol class="flex items-center gap-2 text-sm" aria-label="Setup steps">
+		{#each steps.slice(0, 4) as s, i (s.title)}
+			{@const done = i < step}
+			<li class="flex items-center gap-2" aria-current={i === step ? 'step' : undefined}>
+				{#if i}<span class="h-px w-4 bg-border sm:w-6" aria-hidden="true"></span>{/if}
+				<span
+					class="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors
+						{done ? 'border-primary bg-primary text-primary-foreground' : i === step ? 'border-primary text-primary' : 'text-muted-foreground'}"
+				>
+					{#if done}<CheckIcon class="size-3.5" /><span class="sr-only">Done:</span>{:else}{i + 1}{/if}
+				</span>
+				<span class="{i === step ? 'font-medium' : 'sr-only text-muted-foreground sm:not-sr-only'}">{s.title}</span>
 			</li>
 		{/each}
 	</ol>
 
-	{#if step === 0}
-		<div class="grid gap-3 sm:grid-cols-2">
-			{#each methods as m (m.id)}
-				<button type="button" class="text-left" onclick={() => choose(m.id)}>
-					<Card.Root class={method === m.id ? 'border-primary ring-2 ring-primary' : ''}>
-						<Card.Header>
-							<Card.Title>{m.title}</Card.Title>
-							<Card.Description>{m.text}</Card.Description>
-						</Card.Header>
-					</Card.Root>
-				</button>
-			{/each}
-		</div>
-	{:else if step === 1}
+	<form onsubmit={submit} oninput={() => (error = null)} novalidate>
 		<Card.Root>
-			<Card.Header><Card.Title>{methods.find((m) => m.id === method)?.title}</Card.Title></Card.Header>
-			<Card.Content class="grid gap-3">
-				{#if method === 'wifi'}
-					<div class="flex items-center gap-3">
-						<Button variant="outline" onclick={() => (scanOpen = true)}>{joined ? 'Pick another network' : 'Scan for networks'}</Button>
-						{#if joined}<span class="text-sm">Selected: <b>{joined.ssid}</b></span>{/if}
+			<Card.Header>
+				<Card.Title>
+					<h2 bind:this={heading} tabindex="-1" class="flex items-center gap-2 outline-none">
+						{#if step === 1 && current}<current.icon class="size-5 text-primary" />{/if}
+						{step === 1 ? (current?.title ?? '') : step === 4 && !changes.configs.length ? 'All done' : steps[step]?.title}
+					</h2>
+				</Card.Title>
+				{#if steps[step]?.text}<Card.Description>{steps[step]?.text}</Card.Description>{/if}
+			</Card.Header>
+			<Card.Content>
+				{#if step === 0}
+					{#await loading}
+						<p class="text-sm text-muted-foreground">Reading the current setup…</p>
+					{:then}
+						<RadioGroup.Root
+							value={method}
+							onValueChange={(m) => m !== method && choose(m as Method)}
+							class="grid gap-3 sm:grid-cols-2"
+							aria-label="Internet connection"
+							aria-invalid={err('method') ? true : undefined}
+							id="method"
+						>
+							{#each methods as m (m.id)}
+								<Field.Label for="m-{m.id}" class="transition-colors has-data-checked:border-primary">
+									<Field.Field orientation="horizontal" class="h-full items-start">
+										<Field.Content class="gap-2">
+											<Field.Title class="w-full">
+												<m.icon class="size-4 {method === m.id ? 'text-primary' : 'text-muted-foreground'}" />
+												{m.title}
+												{#if inUse === m.id}<Badge variant="secondary" class="ml-auto">In use</Badge>{/if}
+											</Field.Title>
+											<Field.Description>{m.text}</Field.Description>
+											{@render path(m, method === m.id)}
+										</Field.Content>
+										<RadioGroup.Item value={m.id} id="m-{m.id}" aria-label={m.title} />
+									</Field.Field>
+								</Field.Label>
+							{/each}
+						</RadioGroup.Root>
+						{#if err('method')}<p role="alert" class="mt-3 text-sm text-destructive">{err('method')}</p>{/if}
+					{/await}
+				{:else if step === 1}
+					<Field.Group>
+						{#if method === 'wifi'}
+							<Field.Field data-invalid={err('scan') ? true : undefined}>
+								<div class="flex flex-wrap items-center gap-3">
+									<Button id="scan" variant="outline" onclick={() => (scanOpen = true)}>
+										<WifiIcon />{joined ? 'Pick another network' : 'Scan for networks'}
+									</Button>
+									{#if joined}<span class="text-sm">Joining <b>{joined.ssid}</b></span>{/if}
+								</div>
+								<Field.Error>{err('scan')}</Field.Error>
+							</Field.Field>
+							{#if joined && joined.encryption !== 'none'}
+								{@render secret('wk', `Password of ${joined.ssid}`, () => joined?.key ?? '', (x) => {
+									if (joined) joined.key = x;
+								}, '', 'current-password')}
+							{/if}
+						{:else if method}
+							{#each wiredFields[method] as f (f.key)}
+								{#if f.type === 'password'}
+									{@render secret(f.key, f.label, () => v[f.key] ?? '', (x) => (v[f.key] = x), f.hint, f.auto)}
+								{:else}
+									<Field.Field data-invalid={err(f.key) ? true : undefined}>
+										<Field.Label for={f.key}>{f.label}</Field.Label>
+										<InputGroup.Root>
+											<InputGroup.Input
+												id={f.key}
+												autocomplete={(f.auto ?? 'off') as never}
+												aria-invalid={err(f.key) ? true : undefined}
+												bind:value={() => v[f.key] ?? '', (x) => (v[f.key] = x)}
+											/>
+										</InputGroup.Root>
+										{#if f.hint}<Field.Description>{f.hint}</Field.Description>{/if}
+										<Field.Error>{err(f.key)}</Field.Error>
+									</Field.Field>
+								{/if}
+							{/each}
+						{/if}
+					</Field.Group>
+				{:else if step === 2}
+					<Field.Group>
+						<Field.Field data-invalid={err('ws') ? true : undefined} data-disabled={skipWifi || undefined}>
+							<Field.Label for="ws">Network name</Field.Label>
+							<InputGroup.Root>
+								<InputGroup.Input id="ws" autocomplete="off" aria-invalid={err('ws') ? true : undefined} bind:value={wssid} disabled={skipWifi} />
+							</InputGroup.Root>
+							{#if apNames.length > 1}
+								<Field.Description>Now {apNames.map((n) => `"${n}"`).join(' and ')}. Both bands will use this one name.</Field.Description>
+							{/if}
+							<Field.Error>{err('ws')}</Field.Error>
+						</Field.Field>
+						{@render secret('wp', 'Password', () => wkey, (x) => (wkey = x), 'At least 8 characters. WPA2 and WPA3 devices can both join.')}
+						<Field.Field orientation="horizontal">
+							<Checkbox id="skip" bind:checked={skipWifi} />
+							<Field.Label for="skip" class="font-normal">Keep my current Wi-Fi settings</Field.Label>
+						</Field.Field>
+					</Field.Group>
+				{:else if step === 3}
+					<div class="grid gap-4">
+						<dl class="grid gap-3 text-sm">
+							<div class="flex items-start gap-3">
+								{#if current}<current.icon class="mt-0.5 size-4 text-primary" />{/if}
+								<div><dt class="text-muted-foreground">Internet</dt><dd class="font-medium break-all">{describe}</dd></div>
+							</div>
+							<div class="flex items-start gap-3">
+								<WifiIcon class="mt-0.5 size-4 text-primary" />
+								<div>
+									<dt class="text-muted-foreground">Your Wi-Fi</dt>
+									<dd class="font-medium break-all">{wifiChanged
+											? `"${wssid.trim()}" on every band${aps.some((a) => a.v.key !== wkey) ? ', new password' : ''}`
+											: 'Unchanged'}</dd>
+								</div>
+							</div>
+						</dl>
+						<Alert.Root>
+							<TriangleAlertIcon />
+							<Alert.Title>What happens when you apply</Alert.Title>
+							<Alert.Description>
+								<p>
+									The internet connection restarts{wifiChanged ? ' and the Wi-Fi comes back with the new name' : ''}, so expect a
+									drop of about 30 seconds.{inUse && (inUse === 'wifi') !== (method === 'wifi')
+										? ` The ${inUse === 'wifi' ? 'Wi-Fi link to the other router' : 'cable connection'} you use now is switched off.`
+										: ''}
+								</p>
+								<p>If this page cannot reach the router afterwards, it undoes everything by itself within 90 seconds.</p>
+							</Alert.Description>
+						</Alert.Root>
 					</div>
-					{#if joined && joined.encryption !== 'none'}
-						<div class="grid gap-1.5">
-							<Label for="wk">Password of {joined.ssid}</Label>
-							<Input id="wk" type="password" bind:value={joined.key} />
-						</div>
-					{/if}
-				{:else if method === 'dhcp' || method === 'pppoe' || method === 'static'}
-					{#each wiredFields[method] as f (f.key)}
-						<div class="grid gap-1.5">
-							<Label for={f.key}>{f.label}</Label>
-							<Input id={f.key} type={f.type ?? 'text'} value={v[f.key] ?? ''} oninput={set(f.key)} />
-							{#if f.hint}<p class="text-xs text-muted-foreground">{f.hint}</p>{/if}
-						</div>
-					{/each}
+				{:else if changes.configs.length}
+					<Alert.Root>
+						<CircleCheckIcon />
+						<Alert.Title>Staged, not live yet</Alert.Title>
+						<Alert.Description>
+							Press Apply in the bar at the top of the page.{wifiChanged ? ' Then reconnect your devices to the new Wi-Fi name.' : ''}
+						</Alert.Description>
+					</Alert.Root>
+				{:else}
+					<Alert.Root>
+						<InfoIcon />
+						<Alert.Title>Nothing is waiting to be applied</Alert.Title>
+						<Alert.Description>The staged setup was applied or discarded.</Alert.Description>
+					</Alert.Root>
 				{/if}
 			</Card.Content>
-		</Card.Root>
-	{:else if step === 2}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>Your Wi-Fi</Card.Title>
-				<Card.Description>The name and password your phones and laptops use. Applies to every band.</Card.Description>
-			</Card.Header>
-			<Card.Content class="grid gap-3">
-				<div class="grid gap-1.5"><Label for="ws">Network name</Label><Input id="ws" bind:value={wssid} disabled={skipWifi} /></div>
-				<div class="grid gap-1.5"><Label for="wp">Password</Label><Input id="wp" type="password" bind:value={wkey} disabled={skipWifi} /></div>
-				<label class="flex items-center gap-2 text-sm">
-					<input type="checkbox" bind:checked={skipWifi} /> Keep my current Wi-Fi settings
-				</label>
-			</Card.Content>
-		</Card.Root>
-	{:else if step === 3}
-		<Card.Root>
-			<Card.Header><Card.Title>Review</Card.Title></Card.Header>
-			<Card.Content class="grid gap-1 text-sm">
-				<div>Internet: <b>{describe}</b></div>
-				<div>Wi-Fi: <b>{skipWifi ? 'unchanged' : `"${wssid}" with the new password`}</b></div>
-				<p class="pt-2 text-muted-foreground">
-					Finishing stages these changes. Then press Apply in the banner; if the router stops answering afterwards, it rolls back by itself.
-				</p>
-			</Card.Content>
-		</Card.Root>
-	{:else}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>Staged</Card.Title>
-				<Card.Description>Press Apply in the banner above to make the setup live. Reconnect your devices if you changed the Wi-Fi name or password.</Card.Description>
-			</Card.Header>
-		</Card.Root>
-	{/if}
-
-	{#if step < 4}
-		<div class="flex justify-between">
-			<Button variant="outline" disabled={step === 0 || busy} onclick={() => (step -= 1)}>Back</Button>
-			{#if step < 3}
-				<Button onclick={next}>Next</Button>
-			{:else}
-				<Button disabled={busy} onclick={finish}>Stage setup</Button>
+			{#if step < 4 || !changes.configs.length}
+				<Card.Footer class="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+				{#if step < 4}
+					<Button variant="outline" class="w-full sm:w-auto {step ? '' : 'invisible max-sm:hidden'}" disabled={!step || busy} onclick={() => go(step - 1)}>
+						<ArrowLeftIcon />Back
+					</Button>
+					<Button type="submit" class="w-full sm:w-auto" disabled={busy}>
+						{#if step < 3}Continue<ArrowRightIcon />{:else}{busy ? 'Staging…' : 'Stage setup'}{/if}
+					</Button>
+				{:else if !changes.configs.length}
+					<Button variant="outline" class="w-full sm:w-auto" onclick={() => {
+							loading = load();
+							go(0);
+						}}>Start over</Button>
+				{/if}
+			</Card.Footer>
 			{/if}
-		</div>
-	{/if}
+		</Card.Root>
+	</form>
 </div>
 <ScanJoin bind:open={scanOpen} onpick={pick} />
+
+<style>
+	path {
+		transition: opacity 150ms;
+	}
+	:global([data-slot='field-label']:hover) path {
+		opacity: 1;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.flow.air,
+		:global([data-slot='field-label']:hover) .air {
+			animation: flow 0.9s linear infinite;
+		}
+	}
+	@keyframes flow {
+		to {
+			stroke-dashoffset: -7;
+		}
+	}
+</style>

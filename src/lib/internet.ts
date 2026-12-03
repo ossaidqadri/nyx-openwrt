@@ -24,10 +24,9 @@ export function wiredProblem(
 		if (!ipv4Cidr.test(s('ipaddr'))) return bad('ipaddr', 'Enter an address like 203.0.113.9/24');
 		// Without a prefix or netmask netifd uses /32 and the gateway is unreachable.
 		if (!s('ipaddr').includes('/') && !ipv4.test(s('netmask')))
-			return bad(
-				v.netmask === undefined ? 'ipaddr' : 'netmask',
-				'Add the prefix (like /24) or a netmask'
-			);
+			return v.netmask === undefined
+				? bad('ipaddr', 'Add the prefix, for example /24')
+				: bad('netmask', 'Add the prefix (like /24) or a netmask');
 		if (!ipv4.test(s('gateway')))
 			return bad('gateway', 'Enter the gateway address from your provider');
 		if (

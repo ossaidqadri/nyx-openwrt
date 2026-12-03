@@ -25,6 +25,7 @@ import StethoscopeIcon from '@lucide/svelte/icons/stethoscope';
 import TerminalIcon from '@lucide/svelte/icons/terminal';
 import UserCogIcon from '@lucide/svelte/icons/user-cog';
 import UsersIcon from '@lucide/svelte/icons/users';
+import WandSparklesIcon from '@lucide/svelte/icons/wand-sparkles';
 import WifiIcon from '@lucide/svelte/icons/wifi';
 
 export const nav = [
@@ -44,7 +45,7 @@ export const nav = [
 	{
 		group: 'Network',
 		items: [
-			{ href: '/setup', label: 'Quick setup', icon: GlobeIcon },
+			{ href: '/setup', label: 'Quick setup', icon: WandSparklesIcon },
 			{ href: '/internet', label: 'Internet connection', icon: GlobeIcon },
 			{ href: '/interfaces', label: 'Interfaces', icon: NetworkIcon },
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon },
