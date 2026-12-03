@@ -342,8 +342,22 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	}),
 	'iwinfo.scan': () => ({
 		results: [
-			{ ssid: 'Neighbour-Router', bssid: 'AA:11:22:33:44:01', band: 2, channel: 6, signal: -52, encryption: { description: 'WPA2 PSK (CCMP)' } },
-			{ ssid: 'CoffeeShop', bssid: 'AA:11:22:33:44:02', band: 5, channel: 36, signal: -67, encryption: { description: 'none' } }
+			{
+				ssid: 'Neighbour-Router',
+				bssid: 'AA:11:22:33:44:01',
+				band: 2,
+				channel: 6,
+				signal: -52,
+				encryption: { description: 'WPA2 PSK (CCMP)' }
+			},
+			{
+				ssid: 'CoffeeShop',
+				bssid: 'AA:11:22:33:44:02',
+				band: 5,
+				channel: 36,
+				signal: -67,
+				encryption: { description: 'none' }
+			}
 		]
 	}),
 	'luci.getProcessList': () => ({ result: [] }),
