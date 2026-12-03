@@ -18,7 +18,7 @@ jobs:
             apk --version
             sh scripts/mkapk.sh 0.0.1 apk
             mkdir keys && cp test.pub keys/nyx.pub
-            apk adbsign --allow-untrusted --sign-key signing.key apk/*.apk
+            for f in apk/*.apk; do apk adbsign --allow-untrusted --sign-key signing.key $f; done
             apk adbdump apk/nyx-0.0.1-r1.apk | head -30
             apk --keys-dir /w/keys verify apk/*.apk
             apk --keys-dir /w/keys mkndx --sign-key signing.key -o apk/packages.adb apk/*.apk
