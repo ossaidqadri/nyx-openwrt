@@ -9,10 +9,14 @@ mkdir -p "$out" "$tmp/nyx/www" "$tmp/nyx/usr/share/rpcd/acl.d" "$tmp/write/usr/s
 cp -r build "$tmp/nyx/www/nyx"
 cp router/nyx.json "$tmp/nyx/usr/share/rpcd/acl.d/"
 cp router/nyx-write.json "$tmp/write/usr/share/rpcd/acl.d/"
+# apk takes file owners from <root>/etc/passwd; map whoever runs this to root so installs own files as root.
+mkdir -p "$tmp/fakeroot/etc"
+echo "root:x:$(id -u):$(id -g):::" > "$tmp/fakeroot/etc/passwd"
+echo "root:x:$(id -g):" > "$tmp/fakeroot/etc/group"
 printf '#!/bin/sh\n/etc/init.d/rpcd reload\nexit 0\n' > "$tmp/reload.sh"
 chmod +x "$tmp/reload.sh"
 mk() { # name root description depends
-	apk mkpkg --info "name:$1" --info "version:$v-r1" --info "arch:noarch" --info "license:MIT" \
+	apk --root "$tmp/fakeroot" mkpkg --info "name:$1" --info "version:$v-r1" --info "arch:noarch" --info "license:MIT" \
 		--info "description:$3" --info "url:https://github.com/ossaidqadri/nyx-openwrt" \
 		${4:+--info "depends:$4"} --files "$tmp/$2" \
 		--script "post-install:$tmp/reload.sh" --script "post-deinstall:$tmp/reload.sh" \
