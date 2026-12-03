@@ -31,15 +31,15 @@
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>Internet</Card.Title>
-			<Card.Description>Current uplink</Card.Description>
+			<Card.Description>Connection to the internet</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			{#if up.data && !up.data.v}
 				<Badge variant="destructive">Down</Badge>
 			{:else}
 				{@render row('Status', up.data ? 'Up' : undefined)}
-				{@render row('Interface', up.data?.v ? `${up.data.v.name} (${up.data.v.l3_device})` : undefined)}
-				{@render row('Address', up.data?.v?.['ipv4-address']?.[0]?.address)}
+				{@render row('Connected through', up.data?.v ? `${up.data.v.name} (${up.data.v.l3_device})` : undefined)}
+				{@render row('Address on that connection', up.data?.v?.['ipv4-address']?.[0]?.address)}
 				{@render row('Connected for', up.data?.v?.uptime !== undefined ? duration(up.data.v.uptime) : undefined)}
 			{/if}
 		</Card.Content>
@@ -53,26 +53,26 @@
 		<Card.Content>
 			{@render row('Firmware', brd.data?.release.description)}
 			{@render row('Uptime', info.data ? duration(info.data.uptime) : undefined)}
-			{@render row('Load', info.data ? info.data.load.map((l) => (l / 65536).toFixed(2)).join('  ') : undefined)}
+			{@render row('CPU load (1, 5, 15 min)', info.data ? info.data.load.map((l) => (l / 65536).toFixed(2)).join('  ') : undefined)}
 		</Card.Content>
 	</Card.Root>
 
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>Memory and storage</Card.Title>
-			<Card.Description>RAM, flash overlay, /tmp</Card.Description>
+			<Card.Description>Memory, flash storage and temporary files</Card.Description>
 		</Card.Header>
 		<Card.Content>
-			{@render row('RAM used', info.data ? `${memPct}% (${mb(info.data.memory.available)} free)` : undefined)}
-			{@render row('Flash used', info.data ? `${flashPct}% (${kb(info.data.root.free)} free)` : undefined)}
-			{@render row('/tmp free', info.data ? kb(info.data.tmp.free) : undefined)}
+			{@render row('Memory used', info.data ? `${memPct}% (${mb(info.data.memory.available)} free)` : undefined)}
+			{@render row('Flash storage used', info.data ? `${flashPct}% (${kb(info.data.root.free)} free)` : undefined)}
+			{@render row('Temporary storage free', info.data ? kb(info.data.tmp.free) : undefined)}
 		</Card.Content>
 	</Card.Root>
 
 	{#if zt.data?.v}
 		<KvCard
 			title="ZeroTier"
-			description="Remote access"
+			description="Remote access over the ZeroTier network"
 			rows={[
 				['Status', zt.data.v[0]?.status],
 				['Address', zt.data.v[0]?.assignedAddresses?.[0]?.split('/')[0]]

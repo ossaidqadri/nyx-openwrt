@@ -2,6 +2,7 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { ledTrigger } from '$lib/labels';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { leds } from '$lib/system';
@@ -35,12 +36,11 @@
 </script>
 
 <DataTable
-	rows={l.data}
+	rows={l.data?.map((x) => ({ ...x, what: ledTrigger(x.trigger, x.dev, x.mode) }))}
 	columns={[
 		{ key: 'name', label: 'Name', class: 'font-medium' },
 		{ key: 'sysfs', label: 'LED', class: 'font-mono text-xs' },
-		{ key: 'trigger', label: 'Trigger' },
-		{ key: 'detail', label: 'Options' },
+		{ key: 'what', label: 'Lights when' },
 		{ key: 'id', label: '' }
 	]}
 >

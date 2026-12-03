@@ -5,6 +5,7 @@
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { firewallDefault, policyLabel } from '$lib/labels';
 	import { firewall } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
@@ -192,37 +193,44 @@
 		const id = del;
 		if (id) await stage(() => deleteSection('firewall', id)).catch(() => {});
 	}
+	/** Display only: the raw row values feed the edit dialogs. */
+	const shown = (key: string, v: string) =>
+		key === 'src' ? v || 'Any' : key === 'dest' ? v || 'Router itself' : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : v;
 </script>
 
 <div class="grid gap-6">
 	<KvCard
-		title="Defaults"
-		rows={fw.data && Object.entries(fw.data.defaults).map(([k, v]): [string, string] => [k, v])}
+		title="Firewall defaults"
+		description="What happens to traffic no zone or rule mentions"
+		rows={fw.data &&
+			Object.entries(fw.data.defaults).flatMap(([k, v]): [string, string][] =>
+				firewallDefault[k] ? [[firewallDefault[k][0], firewallDefault[k][1](v)]] : []
+			)}
 	/>
 	<DataTable
 		rows={fw.data?.zones.map((z) => ({ ...z, masq: z.masq ? 'yes' : '' }))}
 		columns={[
 			{ key: 'name', label: 'Zone', class: 'font-medium' },
 			{ key: 'networks', label: 'Networks' },
-			{ key: 'input', label: 'Input' },
-			{ key: 'output', label: 'Output' },
-			{ key: 'forward', label: 'Forward' },
-			{ key: 'masq', label: 'NAT' },
+			{ key: 'input', label: 'Traffic to the router' },
+			{ key: 'output', label: 'Traffic from the router' },
+			{ key: 'forward', label: 'Traffic through the router' },
+			{ key: 'masq', label: 'Masquerading (NAT)' },
 			{ key: 'id', label: '' }
 		]}
 	>
 		{#snippet cell(row, key)}
 			{#if key === 'id'}
 				<Button variant="ghost" size="sm" onclick={() => editZone(row)}>Edit</Button>
-			{:else}{row[key as keyof typeof row]}{/if}
+			{:else}{shown(key, String(row[key as keyof typeof row]))}{/if}
 		{/snippet}
 	</DataTable>
 	<DataTable
 		rows={fw.data?.forwardings}
 		empty="No forwardings."
 		columns={[
-			{ key: 'src', label: 'Forward from' },
-			{ key: 'dest', label: 'to' }
+			{ key: 'src', label: 'Traffic from zone' },
+			{ key: 'dest', label: 'may go to zone' }
 		]}
 	/>
 	<div class="flex justify-end"><Button size="sm" onclick={() => openRule()}>Add rule</Button></div>
@@ -246,7 +254,7 @@
 					<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
 					<Button variant="ghost" size="sm" onclick={() => ((ruleDel = row.id), (ruleDelOpen = true))}>Delete</Button>
 				</span>
-			{:else}{row[key as keyof typeof row]}{/if}
+			{:else}{shown(key, String(row[key as keyof typeof row]))}{/if}
 		{/snippet}
 	</DataTable>
 	<div class="grid gap-2">

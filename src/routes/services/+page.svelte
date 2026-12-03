@@ -39,21 +39,21 @@
 	rows={list.data?.map((s) => ({
 		order: s.start ?? '',
 		name: s.name,
-		state: s.running === null ? 'n/a' : s.running ? 'Running' : 'Stopped',
+		state: s.running === null ? 'No background process' : s.running ? 'Running' : 'Stopped',
 		boot: s.enabled ? 'Enabled' : 'Disabled',
 		actions: actions(s)
 	}))}
 	columns={[
-		{ key: 'order', label: 'Start order' },
 		{ key: 'name', label: 'Service', class: 'font-medium' },
-		{ key: 'boot', label: 'At boot' },
+		{ key: 'boot', label: 'Starts at boot' },
 		{ key: 'state', label: 'State' },
+		{ key: 'order', label: 'Boot order' },
 		{ key: 'actions', label: '' }
 	]}
 >
 	{#snippet cell(row, key)}
 		{#if key === 'state'}
-			<Badge variant={row.state === 'Running' ? 'default' : row.state === 'n/a' ? 'outline' : 'destructive'}>{row.state}</Badge>
+			<Badge variant={row.state === 'Running' ? 'default' : row.state === 'No background process' ? 'outline' : 'destructive'}>{row.state}</Badge>
 		{:else if key === 'actions'}
 			<span class="flex gap-1">
 				{#each row.actions as a (a)}

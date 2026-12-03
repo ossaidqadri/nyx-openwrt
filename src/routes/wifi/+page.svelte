@@ -7,6 +7,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { securityLabel, securityOptions } from '$lib/labels';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { list as asList, isOn, uci } from '$lib/uci';
@@ -21,12 +22,7 @@
 			key: 'encryption',
 			label: 'Security',
 			type: 'select',
-			options: [
-				{ value: 'sae-mixed', label: 'WPA2/WPA3' },
-				{ value: 'sae', label: 'WPA3' },
-				{ value: 'psk2', label: 'WPA2' },
-				{ value: 'none', label: 'None (open)' }
-			]
+			options: securityOptions
 		},
 		{ key: 'key', label: 'Password', type: 'password', hint: 'At least 8 characters. Ignored for open networks.' },
 		{
@@ -151,17 +147,17 @@
 					<Card.Title>{r.ssid || r.dev}</Card.Title>
 					<Card.Description class="flex gap-2">
 						<Badge variant="secondary">{r.band}</Badge>
-						<Badge variant="outline">{r.mode}</Badge>
+						<Badge variant="outline">{r.mode === 'AP' ? 'Access point' : 'Connects to another Wi-Fi'}</Badge>
 					</Card.Description>
 				</Card.Header>
 				<Card.Content class="grid gap-1 text-sm">
 					<div class="flex justify-between"><span class="text-muted-foreground">Channel</span>{r.channel ?? ''}</div>
-					<div class="flex justify-between"><span class="text-muted-foreground">Encryption</span>{r.encryption}</div>
+					<div class="flex justify-between"><span class="text-muted-foreground">Security</span>{securityLabel(r.encryption)}</div>
 					{#if r.clients !== undefined}
 						<div class="flex justify-between"><span class="text-muted-foreground">Clients</span>{r.clients}</div>
 					{/if}
 					{#if r.signal}
-						<div class="flex justify-between"><span class="text-muted-foreground">Link signal</span>{r.signal} dBm</div>
+						<div class="flex justify-between"><span class="text-muted-foreground">Signal to the uplink</span>{r.signal} dBm</div>
 					{/if}
 					{#if r.key}
 						<div class="flex items-center justify-between">

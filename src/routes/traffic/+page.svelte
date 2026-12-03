@@ -78,7 +78,7 @@
 <div class="grid gap-4">
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>Traffic (Mbit/s)</Card.Title>
+			<Card.Title>Network traffic (Mbit/s)</Card.Title>
 			<Card.Description class="flex flex-wrap gap-2 pt-1">
 				{#each devices as d (d.dev)}
 					<Button size="sm" variant={dev === d.dev ? 'default' : 'outline'} onclick={() => (pick = d.dev)}>
@@ -99,7 +99,7 @@
 	</Card.Root>
 	<div class="grid gap-4 md:grid-cols-2">
 		<Card.Root>
-			<Card.Header><Card.Title>Load average</Card.Title></Card.Header>
+			<Card.Header><Card.Title>CPU load (average over 1, 5 and 15 minutes)</Card.Title></Card.Header>
 			<Card.Content>
 				<TimeChart
 					data={load}
@@ -112,7 +112,7 @@
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
-			<Card.Header><Card.Title>Tracked connections</Card.Title></Card.Header>
+			<Card.Header><Card.Title>Active connections</Card.Title></Card.Header>
 			<Card.Content>
 				<TimeChart
 					data={conns}

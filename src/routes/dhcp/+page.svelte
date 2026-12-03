@@ -5,6 +5,7 @@
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { dnsmasqOption } from '$lib/labels';
 	import { dhcpConfig } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
@@ -95,12 +96,16 @@
 
 <div class="grid gap-6">
 	<DataTable
-		rows={d.data?.pools.map((p) => ({ ...p, ignore: p.ignore ? 'DHCP off' : 'DHCP on' }))}
+		rows={d.data?.pools.map((p) => ({
+			...p,
+			ignore: p.ignore ? 'DHCP off' : 'DHCP on',
+			start: p.start && `.${p.start}`
+		}))}
 		columns={[
-			{ key: 'name', label: 'Pool', class: 'font-medium' },
+			{ key: 'name', label: 'Network', class: 'font-medium' },
 			{ key: 'ignore', label: 'State' },
-			{ key: 'start', label: 'First address' },
-			{ key: 'limit', label: 'Size' },
+			{ key: 'start', label: 'Range starts at' },
+			{ key: 'limit', label: 'Addresses' },
 			{ key: 'leasetime', label: 'Lease time' }
 		]}
 	/>
@@ -127,7 +132,13 @@
 		</DataTable>
 	</div>
 	<div class="grid gap-2">
-		<KvCard title="dnsmasq" description="DNS and DHCP server options" rows={d.data?.dnsmasq} />
+		<KvCard
+			title="DNS and DHCP server"
+			description="dnsmasq"
+			rows={d.data?.dnsmasq.flatMap(([k, v]): [string, string][] =>
+				k === 'server' ? [['DNS forwardings', v]] : dnsmasqOption[k] ? [[dnsmasqOption[k][0], dnsmasqOption[k][1](v)]] : []
+			)}
+		/>
 		<div><Button variant="outline" size="sm" onclick={editDns}>Edit DNS settings</Button></div>
 	</div>
 </div>

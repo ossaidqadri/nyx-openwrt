@@ -74,8 +74,8 @@
 </script>
 
 <div class="grid gap-4 md:grid-cols-2">
-	<KvCard title="SSH access" description="Dropbear" rows={a.data?.ssh} />
-	<KvCard title="Web interface" description="uhttpd" rows={a.data?.web} />
+	<KvCard title="SSH access" description="Remote login (Dropbear)" rows={a.data?.ssh} />
+	<KvCard title="Web interface" description="This admin page (uhttpd)" rows={a.data?.web} />
 	<div class="md:col-span-2">
 		<TextEditor
 			title="SSH authorized keys"

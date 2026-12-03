@@ -13,15 +13,15 @@
 		rows={d.data && [
 			['Status', d.data.running === null ? 'n/a' : d.data.running ? 'Running' : 'Stopped'],
 			['Version', d.data.version],
-			['Redirect plain DNS to the proxy', d.data.forceDns ? 'yes' : 'no']
+			['Send all devices\' DNS through the router', d.data.forceDns ? 'yes' : 'no']
 		]}
 	/>
 	<DataTable
 		rows={d.data?.instances}
 		columns={[
 			{ key: 'resolver', label: 'Resolver', class: 'font-mono text-xs' },
-			{ key: 'port', label: 'Local port' },
-			{ key: 'bootstrap', label: 'Bootstrap DNS' }
+			{ key: 'port', label: 'Listens on port' },
+			{ key: 'bootstrap', label: 'Used to find the resolver' }
 		]}
 	/>
 </div>

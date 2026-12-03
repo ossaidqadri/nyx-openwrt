@@ -10,22 +10,17 @@ type Board = {
 };
 
 export async function systemInfo() {
-	const [b, sys, ver] = await Promise.all([
-		call<Board>('system', 'board'),
-		uci('system'),
-		call<{ branch: string; revision: string }>('luci', 'getVersion')
-	]);
+	const [b, sys] = await Promise.all([call<Board>('system', 'board'), uci('system')]);
 	const main = ofType(sys, 'system')[0]?.v ?? {};
 	return {
 		rows: [
 			['Hostname', b.hostname],
 			['Model', b.model],
-			['Board', b.board_name],
+			['Board ID', b.board_name],
 			['CPU', b.system],
 			['Kernel', b.kernel],
-			['LuCI', `${ver.branch} ${ver.revision}`],
 			['Timezone', `${list(main.zonename)[0] ?? ''} (${list(main.timezone)[0] ?? ''})`],
-			['Log buffer', `${list(main.log_size)[0] ?? 'default'} KB`],
+			['System log size', `${list(main.log_size)[0] ?? 'default'} KB`],
 			['NTP servers', list(ofType(sys, 'timeserver')[0]?.v.server).join(', ')]
 		] as [string, string][]
 	};
@@ -100,7 +95,7 @@ export async function admin() {
 			['Root password login', isOn(d.RootPasswordAuth, true) ? 'on' : 'off'],
 			['Listens on', list(d.Interface).join(', ') || 'all interfaces'],
 			[
-				'Authorized keys',
+				'Allowed SSH keys',
 				keys ? String(keys.data.split('\n').filter((l) => l.trim()).length) : 'n/a'
 			]
 		] as [string, string][],

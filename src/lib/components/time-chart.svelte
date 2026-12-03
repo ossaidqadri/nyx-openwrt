@@ -19,7 +19,7 @@
 		x="t"
 		xScale={scaleTime()}
 		series={series.map((s) => ({ key: s.key, label: s.label, color: s.color }))}
-		props={{ spline: { strokeWidth: 2 }, xAxis: { format: (d: Date) => d.toLocaleTimeString() } }}
+		props={{ spline: { strokeWidth: 2 }, xAxis: { format: (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) } }}
 	>
 		{#snippet tooltip()}
 			<Chart.Tooltip />

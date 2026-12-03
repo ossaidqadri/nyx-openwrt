@@ -5,13 +5,19 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { bytes, duration } from '$lib/format';
-	import { interfaces, type NetIface } from '$lib/network';
+	import { protocolLabel } from '$lib/labels';
+	import { firewall, interfaces, type NetIface } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { list, uci } from '$lib/uci';
 	import { deleteOption, setOptions } from '$lib/uci-write';
 
 	const ifs = poll('Interfaces', interfaces, 5000);
+	const fw = poll('Firewall zones', firewall, 60000);
+	/** Networks in a masquerading (NAT) zone face the internet; read from the firewall, never from names. */
+	const internetSide = $derived(
+		new Set(fw.data?.zones.filter((z) => z.masq).flatMap((z) => z.networks.split(', ')))
+	);
 
 	// Which uci options each protocol exposes. Switching protocol is left to LuCI: it is the
 	// edit most likely to cut the connection, and the fields differ per protocol.
@@ -69,15 +75,15 @@
 			<div class="grid gap-2">
 				<KvCard
 					title={i.name}
-					description={`${i.proto} on ${i.device ?? 'no device'}`}
+					description={`${internetSide.has(i.name) ? 'Internet side · ' : ''}${protocolLabel(i.proto)} on ${i.device ?? 'no device'}`}
 					rows={[
 						['Status', i.up ? `Up for ${duration(i.uptime ?? 0)}` : 'Down'],
 						['IPv4', i.ipv4.join(', ') || 'none'],
 						['IPv6', i.ipv6.join(', ') || 'none'],
-						['Gateway', i.gateway ?? ''],
-						['DNS', i.dns.join(', ')],
-						['Received', bytes(i.rx)],
-						['Sent', bytes(i.tx)]
+						['Gateway', i.gateway ?? 'none'],
+						['DNS servers', i.dns.join(', ') || 'none'],
+						['Received', bytes(i.rx) || 'none'],
+						['Sent', bytes(i.tx) || 'none']
 					]}
 				/>
 				<div><Button variant="outline" size="sm" onclick={() => edit(i)}>Edit</Button></div>

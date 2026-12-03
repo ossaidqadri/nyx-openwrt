@@ -17,8 +17,8 @@
 				<Table.Head>IP</Table.Head>
 				<Table.Head>MAC</Table.Head>
 				<Table.Head>Link</Table.Head>
-				<Table.Head class="text-right">Signal</Table.Head>
-				<Table.Head class="text-right">Rx / Tx Mbit/s</Table.Head>
+				<Table.Head class="text-right">Signal (dBm)</Table.Head>
+				<Table.Head class="text-right">Speed from / to device (Mbit/s)</Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
@@ -29,13 +29,13 @@
 			{:else}
 				{#each list.data as d (d.mac)}
 					<Table.Row>
-						<Table.Cell class="font-medium">{d.name || '(unknown)'}</Table.Cell>
+						<Table.Cell class="font-medium">{d.name || 'Unknown device'}</Table.Cell>
 						<Table.Cell>{d.ip}</Table.Cell>
 						<Table.Cell class="font-mono text-xs">{d.mac}</Table.Cell>
 						<Table.Cell>
 							<Badge variant={d.band ? 'secondary' : 'outline'}>{d.band ?? 'Wired'}</Badge>
 						</Table.Cell>
-						<Table.Cell class="text-right">{d.signal ? `${d.signal} dBm` : ''}</Table.Cell>
+						<Table.Cell class="text-right">{d.signal ?? ''}</Table.Cell>
 						<Table.Cell class="text-right">{d.rx ? `${mbit(d.rx)} / ${mbit(d.tx)}` : ''}</Table.Cell>
 					</Table.Row>
 				{/each}
