@@ -1,6 +1,6 @@
 #!/bin/sh
 # Signs the packages in <dir> and builds a signed index (packages.adb) next to them. Needs apk-tools v3.
-# Usage: scripts/sign-feed.sh <dir> <private-key> <public-key>   (run inside Alpine edge, see release.yml)
+# Usage: scripts/sign-feed.sh <dir> <private-key> <public-key>   (run inside Alpine edge, see scripts/publish.sh)
 set -eu
 dir=$1 key=$2 pub=$3
 keys=$(mktemp -d)

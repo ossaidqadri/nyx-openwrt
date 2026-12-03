@@ -1,6 +1,6 @@
 #!/bin/sh
 # Packs build/ and router/*.json into nyx-ui and nyx-ui-write .apk files (not `nyx`: OpenWrt's official repo has an unrelated nyx). Needs apk-tools v3 (Alpine edge:
-# `apk add apk-tools`), run by release.yml in a container. Usage: scripts/mkapk.sh <version> <outdir>
+# `apk add apk-tools`), run by scripts/publish.sh in a container. Usage: scripts/mkapk.sh <version> <outdir>
 set -eu
 cd "$(dirname "$0")/.."
 v=$1 out=$2

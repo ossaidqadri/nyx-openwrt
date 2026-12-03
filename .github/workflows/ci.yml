@@ -1,9 +1,10 @@
 name: CI
-# Manual only. Solo repo: run `bunx biome check . && bun run check` before pushing; the
-# tag workflow (release.yml) runs the same checks before it publishes. Add `push` or
-# `pull_request` here only when other people start contributing.
+# Releases are built and published locally (scripts/release.sh, scripts/publish.sh).
+# This is a monthly clean-lockfile check plus a manual run. Add `pull_request` only when others contribute.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 3 1 * *"
 
 concurrency:
   group: ci-${{ github.ref }}

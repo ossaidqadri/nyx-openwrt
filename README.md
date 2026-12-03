@@ -71,11 +71,11 @@ echo https://ossaidqadri.github.io/nyx-openwrt/packages.adb >> /etc/apk/reposito
 apk update && apk add nyx-ui          # nyx-ui-write is the optional write ACL
 ```
 
-`apk upgrade` picks up new releases; `apk del nyx-ui-write nyx-ui` removes it. The package is `nyx-ui` because OpenWrt's own repo has an unrelated `nyx`; if you installed 0.2.x as `nyx`, run `apk del nyx-write nyx` first. The release page also attaches the signed `.apk` files. Built by `scripts/mkapk.sh` and `scripts/sign-feed.sh` in the release workflow.
+`apk upgrade` picks up new releases; `apk del nyx-ui-write nyx-ui` removes it. The package is `nyx-ui` because OpenWrt's own repo has an unrelated `nyx`; if you installed 0.2.x as `nyx`, run `apk del nyx-write nyx` first. The release page also attaches the signed `.apk` files. Built by `scripts/mkapk.sh` and `scripts/sign-feed.sh` by `scripts/publish.sh` on the maintainer's machine.
 
 ### As a buildroot package
 
-`openwrt/nyx/` is a package Makefile that installs the prebuilt UI and the ACL file, then reloads rpcd. Copy it into a feed or `package/` of a buildroot or SDK and build with `make package/nyx/compile`. It downloads the tarball a tagged release publishes (`.github/workflows/release.yml`), so set `PKG_HASH` to the sha256 shown in that release's job summary. _The package definition has not been built yet; treat it as a starting point and send fixes._
+`openwrt/nyx/` is a package Makefile that installs the prebuilt UI and the ACL file, then reloads rpcd. Copy it into a feed or `package/` of a buildroot or SDK and build with `make package/nyx/compile`. It downloads the tarball a tagged release publishes , so set `PKG_HASH` to the sha256 `scripts/publish.sh` prints. _The package definition has not been built yet; treat it as a starting point and send fixes._
 
 ### Optional: editing
 

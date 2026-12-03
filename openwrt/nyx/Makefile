@@ -1,5 +1,5 @@
 # OpenWrt package for Nyx. Put this folder in a feed or in package/ of a buildroot or SDK.
-# It installs the prebuilt static UI published as a release tarball (see .github/workflows/release.yml),
+# It installs the prebuilt static UI published as a release tarball (see scripts/publish.sh),
 # so building the package needs no Node or Bun.
 include $(TOPDIR)/rules.mk
 
@@ -9,7 +9,7 @@ PKG_RELEASE:=1
 
 PKG_SOURCE:=nyx-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://github.com/ossaidqadri/nyx-openwrt/releases/download/v$(PKG_VERSION)
-# Replace with the sha256 printed by the release workflow.
+# Replace with the sha256 printed by scripts/publish.sh.
 PKG_HASH:=skip
 
 PKG_LICENSE:=MIT
