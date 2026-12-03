@@ -68,6 +68,7 @@
 					{:else if f.type === 'multi'}
 						<div class="grid gap-2">
 							{#each f.options ?? [] as o (o.value)}
+								<!-- biome-ignore lint/a11y/noLabelWithoutControl: the Checkbox component renders the input -->
 								<label class="flex items-center gap-2 text-sm">
 									<Checkbox
 										checked={tokens(f.key).includes(o.value)}

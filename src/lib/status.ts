@@ -29,8 +29,8 @@ export async function processes(): Promise<Proc[]> {
 			pid: Number(p.PID),
 			user: p.USER ?? '',
 			stat: (p.STAT ?? '').trim(),
-			mem: Number.parseInt(p['%MEM'] ?? '0'),
-			cpu: Number.parseInt(p['%CPU'] ?? '0'),
+			mem: Number.parseInt(p['%MEM'] ?? '0', 10),
+			cpu: Number.parseInt(p['%CPU'] ?? '0', 10),
 			cmd: p.COMMAND ?? ''
 		}))
 		.sort((a, b) => b.cpu - a.cpu || b.mem - a.mem);
@@ -79,12 +79,17 @@ export async function systemLog(lines = 300): Promise<LogLine[]> {
 export type KernelLine = { time: number; level: string; msg: string };
 /** dmesg -r prints `<priority>[seconds since boot] message`. Needs the dmesg exec grant in nyx.json. */
 export async function kernelLog(max = 500): Promise<KernelLine[]> {
-	const r = await call<{ stdout?: string }>('file', 'exec', { command: '/bin/dmesg', params: ['-r'] });
+	const r = await call<{ stdout?: string }>('file', 'exec', {
+		command: '/bin/dmesg',
+		params: ['-r']
+	});
 	return (r.stdout ?? '')
 		.split('\n')
 		.flatMap((line) => {
 			const m = /^<(\d+)>\[\s*([\d.]+)\] (.*)$/.exec(line);
-			return m ? [{ time: Number(m[2]), level: LEVELS[Number(m[1]) & 7] ?? 'info', msg: m[3] ?? '' }] : [];
+			return m
+				? [{ time: Number(m[2]), level: LEVELS[Number(m[1]) & 7] ?? 'info', msg: m[3] ?? '' }]
+				: [];
 		})
 		.reverse()
 		.slice(0, max);

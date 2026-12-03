@@ -115,9 +115,9 @@
 	const ruleFields = $derived(
 		baseRuleFields.map((f) =>
 			f.key === 'src'
-				? { ...f, options: [{ value: '', label: 'any' }, ...zoneOptions] }
+				? { ...f, options: [{ value: '', label: 'Router itself (traffic it sends)' }, { value: '*', label: 'Any zone' }, ...zoneOptions] }
 				: f.key === 'dest'
-					? { ...f, options: [{ value: '', label: 'device (input)' }, ...zoneOptions] }
+					? { ...f, options: [{ value: '', label: 'Router itself (traffic it receives)' }, { value: '*', label: 'Any zone' }, ...zoneOptions] }
 					: f
 		)
 	);
@@ -126,6 +126,10 @@
 	let ruleInitial = $state<Record<string, string | boolean>>({});
 	let ruleDel = $state<string | null>(null);
 	let ruleDelOpen = $state(false);
+	const askRuleDelete = (id: string) => {
+		ruleDel = id;
+		ruleDelOpen = true;
+	};
 	const openRule = (r?: { id: string; name: string; src: string; dest: string; proto: string; port: string; target: string }) => {
 		ruleId = r?.id ?? null;
 		ruleInitial = {
@@ -163,6 +167,10 @@
 	let initial = $state<Record<string, string | boolean>>({});
 	let del = $state<string | null>(null);
 	let delOpen = $state(false);
+	const askDelete = (id: string) => {
+		del = id;
+		delOpen = true;
+	};
 
 	const openForm = (r?: { id: string; name: string; src: string; dest: string; port: string; to: string }) => {
 		const [ip = '', p = ''] = r?.to.split(':') ?? [];
@@ -195,7 +203,7 @@
 	}
 	/** Display only: the raw row values feed the edit dialogs. */
 	const shown = (key: string, v: string) =>
-		key === 'src' ? v || 'Any' : key === 'dest' ? v || 'Router itself' : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : v;
+		key === 'src' || key === 'dest' ? (v === '*' ? 'Any zone' : v || 'Router itself') : ['input', 'output', 'forward', 'target'].includes(key) ? policyLabel(v) : v;
 </script>
 
 <div class="grid gap-6">
@@ -252,7 +260,7 @@
 				<span class="flex gap-1">
 					<Button variant="ghost" size="sm" onclick={() => openRule(row)}>Edit</Button>
 					<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
-					<Button variant="ghost" size="sm" onclick={() => ((ruleDel = row.id), (ruleDelOpen = true))}>Delete</Button>
+					<Button variant="ghost" size="sm" onclick={() => askRuleDelete(row.id)}>Delete</Button>
 				</span>
 			{:else}{shown(key, String(row[key as keyof typeof row]))}{/if}
 		{/snippet}
@@ -275,7 +283,7 @@
 					<span class="flex gap-1">
 						<Button variant="ghost" size="sm" onclick={() => openForm(row)}>Edit</Button>
 						<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
-						<Button variant="ghost" size="sm" onclick={() => ((del = row.id), (delOpen = true))}>Delete</Button>
+						<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Delete</Button>
 					</span>
 				{:else}{row[key as keyof typeof row]}{/if}
 			{/snippet}

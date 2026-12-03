@@ -65,6 +65,10 @@
 	let initial = $state<Record<string, string | boolean>>({});
 	let del = $state<string | null>(null);
 	let delOpen = $state(false);
+	const askDelete = (id: string) => {
+		del = id;
+		delOpen = true;
+	};
 
 	const openForm = (row?: { id: string; name: string; mac: string; ip: string; leasetime?: string }) => {
 		editId = row?.id ?? null;
@@ -99,12 +103,11 @@
 		rows={d.data?.pools.map((p) => ({
 			...p,
 			ignore: p.ignore ? 'DHCP off' : 'DHCP on',
-			start: p.start && `.${p.start}`
 		}))}
 		columns={[
 			{ key: 'name', label: 'Network', class: 'font-medium' },
 			{ key: 'ignore', label: 'State' },
-			{ key: 'start', label: 'Range starts at' },
+			{ key: 'start', label: 'First address (offset from network)' },
 			{ key: 'limit', label: 'Addresses' },
 			{ key: 'leasetime', label: 'Lease time' }
 		]}
@@ -125,7 +128,7 @@
 				{#if key === 'id'}
 					<span class="flex gap-1">
 						<Button variant="ghost" size="sm" onclick={() => openForm(row)}>Edit</Button>
-						<Button variant="ghost" size="sm" onclick={() => ((del = row.id), (delOpen = true))}>Delete</Button>
+						<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Delete</Button>
 					</span>
 				{:else}{row[key as keyof typeof row]}{/if}
 			{/snippet}

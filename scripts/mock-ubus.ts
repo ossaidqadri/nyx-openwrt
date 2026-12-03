@@ -95,8 +95,21 @@ let live = seed({
 			}
 		],
 		['t1', 'rule', { name: 'Allow-Ping', src: 'wan', proto: 'icmp', target: 'ACCEPT' }],
-		['n1', 'nat', { name: 'Masq-guest', src: 'wan', src_ip: '192.168.2.0/24', target: 'MASQUERADE' }],
-		['s1', 'ipset', { name: 'blocklist', family: 'ipv4', match: ['src_ip'], entry: ['203.0.113.7', '198.51.100.0/24'] }]
+		[
+			'n1',
+			'nat',
+			{ name: 'Masq-guest', src: 'wan', src_ip: '192.168.2.0/24', target: 'MASQUERADE' }
+		],
+		[
+			's1',
+			'ipset',
+			{
+				name: 'blocklist',
+				family: 'ipv4',
+				match: ['src_ip'],
+				entry: ['203.0.113.7', '198.51.100.0/24']
+			}
+		]
 	],
 	network: [
 		[
@@ -117,7 +130,9 @@ const files: Record<string, string> = {
 	'/etc/crontabs/root': '0 4 * * * /sbin/reboot\n',
 	'/etc/dropbear/authorized_keys': 'ssh-ed25519 AAAAmock demo@mock\n'
 };
-const keyFiles: Record<string, string> = { 'openwrt-25.12.pem': '-----BEGIN PUBLIC KEY-----\nmock\n-----END PUBLIC KEY-----\n' };
+const keyFiles: Record<string, string> = {
+	'openwrt-25.12.pem': '-----BEGIN PUBLIC KEY-----\nmock\n-----END PUBLIC KEY-----\n'
+};
 const staged: Record<string, Conf> = {}; // per config, one session is enough for a mock
 let backup: typeof live | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -125,6 +140,7 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const cfg = (n: string) => (staged[n] ??= clone(live[n] ?? {}));
 let n = 0;
 
+// biome-ignore lint/suspicious/noExplicitAny: mock handlers receive arbitrary JSON-RPC arguments
 const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'session.login': () => ({ ubus_rpc_session: 'a'.repeat(32) }),
 	'session.access': () => ({ access: true }),
@@ -199,7 +215,8 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'iwinfo.assoclist': () => ({ results: [] }),
 	'file.read': ({ path }) => ({ data: files[path] ?? '' }),
 	'file.write': ({ path, data }) => {
-		if (String(path).startsWith('/etc/apk/keys/')) keyFiles[String(path).split('/').pop() ?? ''] = data;
+		if (String(path).startsWith('/etc/apk/keys/'))
+			keyFiles[String(path).split('/').pop() ?? ''] = data;
 		else files[path] = data;
 		return {};
 	},
@@ -266,14 +283,29 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 			{ device: 'tmpfs', mount: '/tmp', size: 61800448, avail: 61124608, free: 61124608 }
 		]
 	}),
-	'file.list': () => ({ entries: Object.keys(keyFiles).map((name) => ({ name, type: 'file', size: keyFiles[name]?.length ?? 0 })) }),
-	'file.remove': ({ path }) => (delete keyFiles[String(path).split('/').pop() ?? ''], {}),
+	'file.list': () => ({
+		entries: Object.keys(keyFiles).map((name) => ({
+			name,
+			type: 'file',
+			size: keyFiles[name]?.length ?? 0
+		}))
+	}),
+	'file.remove': ({ path }) => {
+		delete keyFiles[String(path).split('/').pop() ?? ''];
+		return {};
+	},
 	'rc.list': () => ({
 		network: { start: 20, enabled: true, running: true },
 		dnsmasq: { start: 19, enabled: true, running: true }
 	}),
-	'rc.init': (a) => (console.log('mock rc init', a), {}),
-	'system.reboot': () => (console.log('mock reboot'), {})
+	'rc.init': (a) => {
+		console.log('mock rc init', a);
+		return {};
+	},
+	'system.reboot': () => {
+		console.log('mock reboot');
+		return {};
+	}
 };
 
 Bun.serve({
@@ -293,8 +325,11 @@ Bun.serve({
 						return { jsonrpc: '2.0', id, result: [4] };
 					}
 				})()
-			: (console.log(`mock: no handler for ${obj}.${method}`), { jsonrpc: '2.0', id, result: [4] });
+			: (() => {
+					console.log(`mock: no handler for ${obj}.${method}`);
+					return { jsonrpc: '2.0', id, result: [4] };
+				})();
 		return Response.json(body);
 	}
 });
-console.log('mock ubus on :' + (process.env.MOCK_PORT ?? 8099));
+console.log(`mock ubus on :${process.env.MOCK_PORT ?? 8099}`);

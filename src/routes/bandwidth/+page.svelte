@@ -1,6 +1,6 @@
 <script lang="ts">
-	import DataTable from '$lib/components/data-table.svelte';
 	import { devices } from '$lib/api';
+	import DataTable from '$lib/components/data-table.svelte';
 	import { bytes } from '$lib/format';
 	import { ownAddresses } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';

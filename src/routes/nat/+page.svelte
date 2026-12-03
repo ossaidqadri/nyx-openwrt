@@ -100,7 +100,7 @@
 	<div class="flex justify-end"><Button size="sm" onclick={() => openForm()}>Add NAT rule</Button></div>
 	<DataTable
 		rows={nat.data}
-		empty="No NAT rules. The wan zone's own masquerading is on the Firewall page."
+		empty="No NAT rules. Masquerading for a whole zone is set on the Firewall page."
 		columns={[
 			{ key: 'name', label: 'Rule', class: 'font-medium' },
 			{ key: 'src', label: 'Leaving through' },

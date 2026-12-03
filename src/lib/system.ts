@@ -34,9 +34,13 @@ export const mounts = async () =>
 
 export type RepoKey = { name: string; size: number };
 export async function repoKeys(): Promise<RepoKey[]> {
-	const { entries } = await call<{ entries: { name: string; type: string; size: number }[] }>('file', 'list', {
-		path: '/etc/apk/keys'
-	});
+	const { entries } = await call<{ entries: { name: string; type: string; size: number }[] }>(
+		'file',
+		'list',
+		{
+			path: '/etc/apk/keys'
+		}
+	);
 	return entries.filter((e) => e.type === 'file').map((e) => ({ name: e.name, size: e.size }));
 }
 

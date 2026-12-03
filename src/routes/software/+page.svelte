@@ -113,7 +113,7 @@
 	title={pending ? `${pending.op} ${pending.name}?` : ''}
 	description={pending?.op === 'install'
 		? `Flash free: ${free}. A package that does not fit leaves the router unable to save settings. Keep at least 1 MB free.`
-		: 'Removing a package other services depend on can break them. Flash free now: ' + free + '.'}
+		: `Removing a package other services depend on can break them. Flash free now: ${free}.`}
 	action={pending?.op === 'install' ? 'Install' : 'Remove'}
 	onconfirm={run}
 />
