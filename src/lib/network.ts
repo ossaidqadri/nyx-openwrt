@@ -61,6 +61,10 @@ export async function interfaces(): Promise<NetIface[]> {
 	);
 }
 
+/** Every IPv4 address the router itself holds, whatever the interfaces are called. */
+export const ownAddresses = async () =>
+	new Set((await dump()).flatMap((i) => (i['ipv4-address'] ?? []).map((a) => a.address)));
+
 export type RouteRow = { iface: string; target: string; via: string; source: string };
 export async function routes(): Promise<RouteRow[]> {
 	return (await dump()).flatMap((i) => [
