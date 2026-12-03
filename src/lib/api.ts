@@ -7,7 +7,14 @@ export type SysInfo = {
 	root: { total: number; used: number; free: number };
 	tmp: { total: number; used: number; free: number };
 };
-export type Board = { hostname: string; model: string; release: { description: string } };
+export type Board = {
+	hostname: string;
+	model: string;
+	board_name?: string;
+	system?: string;
+	kernel?: string;
+	release: { description: string; target?: string };
+};
 export type Iface = {
 	up: boolean;
 	uptime?: number;

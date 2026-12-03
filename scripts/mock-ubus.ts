@@ -185,7 +185,10 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'system.board': () => ({
 		hostname: live.system?.sys?.hostname ?? 'mock',
 		model: 'Demo Router AC1200',
-		release: { description: 'OpenWrt 25.12.6 r33311-981c978eff' }
+		board_name: 'demo,router-ac1200',
+		system: 'Demo SoC 775 MHz',
+		kernel: '6.12.0',
+		release: { description: 'OpenWrt 25.12.6 r33311-981c978eff', target: 'demo/generic' }
 	}),
 	'uci.get': ({ config }) => ({ values: staged[config] ?? live[config] ?? {} }),
 	'uci.set': ({ config, section, values }) => {

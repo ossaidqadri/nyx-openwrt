@@ -34,10 +34,23 @@
 	{/if}
 
 	<KvCard
+		title="Router"
+		description="Detected from the device itself"
+		rows={brd.data && ([
+			['Model', brd.data.model],
+			['Processor', brd.data.system],
+			['Board ID', brd.data.board_name],
+			['Hostname', brd.data.hostname],
+			['Platform', brd.data.release.target]
+		].filter((r) => r[1]) as [string, string][])}
+	/>
+
+	<KvCard
 		title="System"
-		description={brd.data?.model}
+		description="Firmware and load"
 		rows={info.data && brd.data && [
 			['Firmware', brd.data.release.description],
+			['Kernel', brd.data.kernel ?? 'n/a'],
 			['Uptime', duration(info.data.uptime)],
 			['CPU load (1, 5, 15 min)', info.data.load.map((l) => (l / 65536).toFixed(2)).join('  ')]
 		]}
