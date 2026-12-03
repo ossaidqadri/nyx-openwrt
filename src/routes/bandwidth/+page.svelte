@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { devices } from '$lib/api';
-	import DataTable from '$lib/components/data-table.svelte';
+		import DataTable from '$lib/components/data-table.svelte';
 	import { bytes } from '$lib/format';
 	import { ownAddresses } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { bandwidth } from '$lib/system';
+	import { call } from '$lib/ubus.svelte';
 
 	const b = poll(
 		'Bandwidth',
 		async () => {
-			const [v, names, own] = await Promise.all([bandwidth(), devices().catch(() => []), ownAddresses()]);
-			const byMac = new Map(names.map((d) => [d.mac, d.name]));
+			const [v, names, own] = await Promise.all([bandwidth(), call<Record<string, { name?: string }>>('luci-rpc', 'getHostHints').catch(() => ({})), ownAddresses()]);
+			const byMac = new Map(Object.entries(names).map(([mac, h]) => [mac.toLowerCase(), h.name]));
 			return {
 				v: v?.map((u) => ({
 					...u,

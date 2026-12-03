@@ -311,7 +311,11 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 		].map(([hostname, macaddr, ipaddr]) => ({ hostname, macaddr, ipaddr, expires: 3600 }))
 	}),
 	'luci-rpc.getHostHints': () => ({
-		'00:11:22:33:44:55': { name: 'printer', ipv4: '192.168.1.50' }
+		'00:11:22:33:44:55': { name: 'printer', ipv4: '192.168.1.50' },
+		'AA:BB:CC:00:00:11': { name: 'Living-room-TV', ipv4: '192.168.1.101' },
+		'AA:BB:CC:00:00:12': { name: 'Pixel-8', ipv4: '192.168.1.102' },
+		'AA:BB:CC:00:00:13': { name: 'MacBook-Air', ipv4: '192.168.1.103' },
+		'AA:BB:CC:00:00:14': { name: 'Smart-plug', ipv4: '192.168.1.120' }
 	}),
 	'iwinfo.scan': () => ({ results: [] }),
 	'luci.getProcessList': () => ({ result: [] }),

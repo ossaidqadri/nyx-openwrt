@@ -5,7 +5,7 @@
 	import { poll } from '$lib/poll.svelte';
 	import { kernelLog } from '$lib/status';
 
-	const log = poll('Kernel log', () => kernelLog(), 15000);
+	const log = poll('Kernel log', () => kernelLog(), 60000);
 	let q = $state('');
 	const rows = $derived(
 		log.data

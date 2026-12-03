@@ -5,6 +5,7 @@
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { type IpSet, ipsets } from '$lib/network';
+	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
@@ -25,14 +26,13 @@
 		{ key: 'match', label: 'Matches', hint: 'For example src_ip, dest_ip, dest_port, src_net' },
 		{ key: 'entry', label: 'Entries', type: 'textarea', hint: 'One per line or separated by spaces' }
 	];
-	const name = /^[A-Za-z][A-Za-z0-9_]*$/;
+	const name = /^[A-Za-z][A-Za-z0-9_-]*$/;
 	const match = /^(src|dest)_(ip|port|net|mac)(\s+(src|dest)_(ip|port|net|mac))*$/;
 
 	let open = $state(false);
 	let editId = $state<string | null>(null);
 	let initial = $state<Record<string, string | boolean>>({});
-	let del = $state<string | null>(null);
-	let delOpen = $state(false);
+	const del = pendingDelete();
 	const openForm = (r?: IpSet) => {
 		editId = r?.id ?? null;
 		initial = {
@@ -57,12 +57,8 @@
 			else if (editId) await deleteOption('firewall', id, 'entry').catch(() => {});
 		});
 	}
-	const askDelete = (id: string) => {
-		del = id;
-		delOpen = true;
-	};
 	async function remove() {
-		const id = del;
+		const id = del.id;
 		if (id) await stage(() => deleteSection('firewall', id)).catch(() => {});
 	}
 </script>
@@ -84,7 +80,7 @@
 			{#if key === 'id'}
 				<span class="flex gap-1">
 					<Button variant="ghost" size="sm" onclick={() => openForm(row)}>Edit</Button>
-					<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Delete</Button>
+					<Button variant="ghost" size="sm" onclick={() => del.ask(row.id)}>Delete</Button>
 				</span>
 			{:else}{row[key as keyof typeof row]}{/if}
 		{/snippet}
@@ -93,7 +89,7 @@
 
 <FormDialog bind:open title={editId ? 'Edit IP set' : 'Add IP set'} {fields} {initial} onsave={save} />
 <Confirm
-	bind:open={delOpen}
+	bind:open={del.open}
 	title="Delete this IP set?"
 	description="Rules that refer to it stop matching. The change is staged; nothing happens until you press Apply."
 	action="Delete"

@@ -6,18 +6,14 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { bytes, duration } from '$lib/format';
 	import { protocolLabel } from '$lib/labels';
-	import { firewall, interfaces, type NetIface } from '$lib/network';
+	import { interfaces, type NetIface } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { list, uci } from '$lib/uci';
 	import { deleteOption, setOptions } from '$lib/uci-write';
+	import { ipv4Cidr as ipv4 } from '$lib/validate';
 
 	const ifs = poll('Interfaces', interfaces, 5000);
-	const fw = poll('Firewall zones', firewall, 60000);
-	/** Networks in a masquerading (NAT) zone face the internet; read from the firewall, never from names. */
-	const internetSide = $derived(
-		new Set(fw.data?.zones.filter((z) => z.masq).flatMap((z) => z.networks.split(', ')))
-	);
 
 	// Which uci options each protocol exposes. Switching protocol is left to LuCI: it is the
 	// edit most likely to cut the connection, and the fields differ per protocol.
@@ -34,7 +30,6 @@
 			{ key: 'password', label: 'PAP/CHAP password', type: 'password' }
 		]
 	};
-	const ipv4 = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/;
 
 	let open = $state(false);
 	let target = $state<NetIface | null>(null);
@@ -75,7 +70,7 @@
 			<div class="grid gap-2">
 				<KvCard
 					title={i.name}
-					description={`${internetSide.has(i.name) ? 'Internet side · ' : ''}${protocolLabel(i.proto)} on ${i.device ?? 'no device'}`}
+					description={`${i.gateway ? 'Internet side · ' : ''}${protocolLabel(i.proto)} on ${i.device ?? 'no device'}`}
 					rows={[
 						['Status', i.up ? `Up for ${duration(i.uptime ?? 0)}` : 'Down'],
 						['IPv4', i.ipv4.join(', ') || 'none'],

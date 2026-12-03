@@ -5,6 +5,7 @@
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { bytes } from '$lib/format';
+	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
 	import { repoKeys } from '$lib/system';
 	import { addRepoKey, removeRepoKey, validKey, validKeyName } from '$lib/write';
@@ -15,8 +16,7 @@
 		{ key: 'key', label: 'Public key', type: 'textarea', hint: 'Paste the whole key, from BEGIN PUBLIC KEY to END PUBLIC KEY' }
 	];
 	let open = $state(false);
-	let del = $state<string | null>(null);
-	let delOpen = $state(false);
+	const del = pendingDelete();
 
 	async function add(v: Record<string, string | boolean>) {
 		const name = String(v.name).trim();
@@ -37,12 +37,8 @@
 			throw e;
 		}
 	}
-	const askDelete = (id: string) => {
-		del = id;
-		delOpen = true;
-	};
 	async function remove() {
-		const name = del;
+		const name = del.id;
 		if (!name) return;
 		try {
 			await removeRepoKey(name);
@@ -67,7 +63,7 @@
 	>
 		{#snippet cell(row, key)}
 			{#if key === 'id'}
-				<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Remove</Button>
+				<Button variant="ghost" size="sm" onclick={() => del.ask(row.id)}>Remove</Button>
 			{:else}{row[key as keyof typeof row]}{/if}
 		{/snippet}
 	</DataTable>
@@ -78,8 +74,8 @@
 
 <FormDialog bind:open title="Add repository key" {fields} initial={{ name: '', key: '' }} onsave={add} />
 <Confirm
-	bind:open={delOpen}
-	title={`Remove ${del ?? 'this key'}?`}
+	bind:open={del.open}
+	title={`Remove ${del.id ?? 'this key'}?`}
 	description="Takes effect immediately, not staged. Packages signed only by this key can no longer be installed or updated."
 	action="Remove"
 	onconfirm={remove}

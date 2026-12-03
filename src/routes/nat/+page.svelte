@@ -4,15 +4,15 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { firewall, type NatRule, natRules } from '$lib/network';
+	import { firewall, type NatRule } from '$lib/network';
+	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
+	import { ipv4Cidr as ipv4 } from '$lib/validate';
 
-	const nat = poll('NAT rules', natRules, 30000);
-	const fw = poll('Firewall zones', firewall, 60000);
+	const fw = poll('NAT rules', firewall, 30000);
 
-	const ipv4 = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/;
 	const port = /^\d{1,5}(-\d{1,5})?$/;
 	const base: FormField[] = [
 		{ key: 'name', label: 'Name' },
@@ -47,8 +47,7 @@
 	let open = $state(false);
 	let editId = $state<string | null>(null);
 	let initial = $state<Record<string, string | boolean>>({});
-	let del = $state<string | null>(null);
-	let delOpen = $state(false);
+	const del = pendingDelete();
 	const openForm = (r?: NatRule) => {
 		editId = r?.id ?? null;
 		initial = {
@@ -87,12 +86,8 @@
 	}
 	const toggle = (id: string, on: boolean) =>
 		stage(() => setOptions('firewall', id, { enabled: on ? '0' : '1' })).catch(() => {});
-	const askDelete = (id: string) => {
-		del = id;
-		delOpen = true;
-	};
 	async function remove() {
-		const id = del;
+		const id = del.id;
 		if (id) await stage(() => deleteSection('firewall', id)).catch(() => {});
 	}
 </script>
@@ -100,7 +95,7 @@
 <div class="grid gap-2">
 	<div class="flex justify-end"><Button size="sm" onclick={() => openForm()}>Add NAT rule</Button></div>
 	<DataTable
-		rows={nat.data}
+		rows={fw.data?.nat}
 		empty="No NAT rules. Masquerading for a whole zone is set on the Firewall page."
 		columns={[
 			{ key: 'name', label: 'Rule', class: 'font-medium' },
@@ -117,7 +112,7 @@
 				<span class="flex gap-1">
 					<Button variant="ghost" size="sm" onclick={() => openForm(row)}>Edit</Button>
 					<Button variant="ghost" size="sm" onclick={() => toggle(row.id, row.on)}>{row.on ? 'Disable' : 'Enable'}</Button>
-					<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Delete</Button>
+					<Button variant="ghost" size="sm" onclick={() => del.ask(row.id)}>Delete</Button>
 				</span>
 			{:else if key === 'target'}{row.target === 'SNAT' ? `Fixed address ${row.snatIp}` : row.target === 'MASQUERADE' ? 'Outgoing interface address' : row.target === 'ACCEPT' ? 'Unchanged' : row.target}
 			{:else}{row[key as keyof typeof row] || (key === 'srcIp' || key === 'destIp' ? 'Any' : '')}{/if}
@@ -127,7 +122,7 @@
 
 <FormDialog bind:open title={editId ? 'Edit NAT rule' : 'Add NAT rule'} {fields} {initial} onsave={save} />
 <Confirm
-	bind:open={delOpen}
+	bind:open={del.open}
 	title="Delete this NAT rule?"
 	description="The change is staged; nothing happens until you press Apply."
 	action="Delete"

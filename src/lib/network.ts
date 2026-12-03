@@ -84,6 +84,7 @@ export async function routes(): Promise<RouteRow[]> {
 }
 
 export type Firewall = {
+	nat: NatRule[];
 	defaults: Record<string, string>;
 	zones: {
 		id: string;
@@ -119,6 +120,7 @@ const str = (x: string | string[] | undefined) => list(x).join(', ');
 export async function firewall(): Promise<Firewall> {
 	const s = await uci('firewall');
 	return {
+		nat: natFrom(s),
 		defaults: Object.fromEntries(
 			Object.entries(ofType(s, 'defaults')[0]?.v ?? {}).map(([k, v]) => [k, str(v)])
 		),
@@ -166,8 +168,8 @@ export type NatRule = {
 	target: string;
 	snatIp: string;
 };
-export async function natRules(): Promise<NatRule[]> {
-	return ofType(await uci('firewall'), 'nat').map((r) => ({
+const natFrom = (s: Section[]): NatRule[] =>
+	ofType(s, 'nat').map((r) => ({
 		id: r.name,
 		on: isOn(r.v.enabled, true),
 		name: str(r.v.name),
@@ -179,7 +181,6 @@ export async function natRules(): Promise<NatRule[]> {
 		target: str(r.v.target).toUpperCase() || 'MASQUERADE',
 		snatIp: str(r.v.snat_ip)
 	}));
-}
 
 export type IpSet = { id: string; name: string; family: string; match: string; entries: string };
 export async function ipsets(): Promise<IpSet[]> {
@@ -199,6 +200,7 @@ export type DhcpCfg = {
 };
 export async function dhcpConfig(): Promise<DhcpCfg> {
 	const s = await uci('dhcp');
+	// Managed by https-dns-proxy; hidden even with raw values on.
 	const skip = new Set(['doh_backup_noresolv', 'doh_backup_server', 'doh_server']);
 	return {
 		pools: ofType(s, 'dhcp').map((p) => ({

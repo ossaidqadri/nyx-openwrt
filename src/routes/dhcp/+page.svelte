@@ -7,10 +7,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import { dnsmasqOption } from '$lib/labels';
 	import { dhcpConfig } from '$lib/network';
+	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
+	import { raw, tag } from '$lib/raw.svelte';
 	import { stage } from '$lib/stage';
 	import { isOn, list, uci } from '$lib/uci';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
+	import { ipv4 } from '$lib/validate';
 
 	const d = poll('DHCP', dhcpConfig, 30000);
 
@@ -21,7 +24,6 @@
 		{ key: 'leasetime', label: 'Lease time', hint: 'Optional, for example 12h, 3d or infinite' }
 	];
 	const mac = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
-	const ipv4 = /^(\d{1,3}\.){3}\d{1,3}$/;
 	const dnsFields: FormField[] = [
 		{ key: 'domain', label: 'Local domain' },
 		{ key: 'server', label: 'DNS forwardings', hint: 'Separated by spaces, for example 1.1.1.1 /example.lan/10.0.0.1' },
@@ -63,12 +65,7 @@
 	let open = $state(false);
 	let editId = $state<string | null>(null);
 	let initial = $state<Record<string, string | boolean>>({});
-	let del = $state<string | null>(null);
-	let delOpen = $state(false);
-	const askDelete = (id: string) => {
-		del = id;
-		delOpen = true;
-	};
+	const del = pendingDelete();
 
 	const openForm = (row?: { id: string; name: string; mac: string; ip: string; leasetime?: string }) => {
 		editId = row?.id ?? null;
@@ -93,7 +90,7 @@
 	}
 
 	async function removeLease() {
-		const id = del;
+		const id = del.id;
 		if (id) await stage(() => deleteSection('dhcp', id)).catch(() => {});
 	}
 </script>
@@ -128,7 +125,7 @@
 				{#if key === 'id'}
 					<span class="flex gap-1">
 						<Button variant="ghost" size="sm" onclick={() => openForm(row)}>Edit</Button>
-						<Button variant="ghost" size="sm" onclick={() => askDelete(row.id)}>Delete</Button>
+						<Button variant="ghost" size="sm" onclick={() => del.ask(row.id)}>Delete</Button>
 					</span>
 				{:else}{row[key as keyof typeof row]}{/if}
 			{/snippet}
@@ -139,7 +136,7 @@
 			title="DNS and DHCP server"
 			description="dnsmasq"
 			rows={d.data?.dnsmasq.flatMap(([k, v]): [string, string][] =>
-				k === 'server' ? [['DNS forwardings', v]] : dnsmasqOption[k] ? [[dnsmasqOption[k][0], dnsmasqOption[k][1](v)]] : []
+				k === 'server' ? [['DNS forwardings', v]] : dnsmasqOption[k] ? [[tag(dnsmasqOption[k][0], k), dnsmasqOption[k][1](v)]] : raw.on ? [[k, v]] : []
 			)}
 		/>
 		<div><Button variant="outline" size="sm" onclick={editDns}>Edit DNS settings</Button></div>
@@ -148,7 +145,7 @@
 
 <FormDialog bind:open title={editId ? 'Edit static lease' : 'Add static lease'} {fields} {initial} onsave={save} />
 <Confirm
-	bind:open={delOpen}
+	bind:open={del.open}
 	title="Delete this static lease?"
 	description="The change is staged; nothing happens until you press Apply."
 	action="Delete"

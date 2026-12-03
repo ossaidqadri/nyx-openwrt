@@ -58,7 +58,9 @@ export async function downloadBackup() {
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 	const a = document.createElement('a');
 	a.href = URL.createObjectURL(await res.blob());
-	a.download = `backup-${new Date().toISOString().slice(0, 10)}.tar.gz`;
+	a.download =
+		/filename="?([^";]+)/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+		`backup-${new Date().toISOString().slice(0, 10)}.tar.gz`;
 	a.click();
 	setTimeout(() => URL.revokeObjectURL(a.href), 60_000); // Safari and Firefox cancel the download if revoked at once
 }

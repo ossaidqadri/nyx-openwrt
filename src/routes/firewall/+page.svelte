@@ -8,9 +8,11 @@
 	import { firewallDefault, policyLabel } from '$lib/labels';
 	import { firewall } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
+	import { raw, tag } from '$lib/raw.svelte';
 	import { stage } from '$lib/stage';
 	import { isOn, list, uci } from '$lib/uci';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
+	import { ipv4 } from '$lib/validate';
 
 	const fw = poll('Firewall', firewall, 30000);
 
@@ -37,7 +39,6 @@
 		baseFields.map((f) => (f.key === 'src' || f.key === 'dest' ? { ...f, options: zoneOptions } : f))
 	);
 	const port = /^\d{1,5}(-\d{1,5})?$/;
-	const ipv4 = /^(\d{1,3}\.){3}\d{1,3}$/;
 	const policy = ['ACCEPT', 'REJECT', 'DROP'].map((v) => ({ value: v, label: v }));
 	const zoneFields: FormField[] = [
 		{ key: 'input', label: 'Input', type: 'select', options: policy },
@@ -215,7 +216,7 @@
 		description="What happens to traffic no zone or rule mentions"
 		rows={fw.data &&
 			Object.entries(fw.data.defaults).flatMap(([k, v]): [string, string][] =>
-				firewallDefault[k] ? [[firewallDefault[k][0], firewallDefault[k][1](v)]] : []
+				firewallDefault[k] ? [[tag(firewallDefault[k][0], k), firewallDefault[k][1](v)]] : raw.on ? [[k, v]] : []
 			)}
 	/>
 	<DataTable
