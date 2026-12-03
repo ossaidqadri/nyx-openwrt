@@ -3,6 +3,7 @@
 	import { bandOf, wireless } from '$lib/api';
 	import DataTable from '$lib/components/data-table.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { tag } from '$lib/raw.svelte';
 	import { type AirNet, scan } from '$lib/status';
 
 	let devices = $state<{ band: string; dev: string }[]>([]);
@@ -36,7 +37,7 @@
 	{#each devices as d (d.dev)}
 		<div>
 			<div class="mb-2 flex items-center gap-3">
-				<h2 class="font-medium">{d.band} ({d.dev})</h2>
+				<h2 class="font-medium">{tag(d.band, d.dev)}</h2>
 				<Button size="sm" disabled={busy !== ''} onclick={() => run(d.dev)}>
 					{busy === d.dev ? 'Scanning…' : 'Scan'}
 				</Button>
