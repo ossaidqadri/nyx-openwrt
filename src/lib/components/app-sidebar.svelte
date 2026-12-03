@@ -109,6 +109,7 @@
 				</Sidebar.MenuButton>
 			</Sidebar.MenuItem>
 		</Sidebar.Menu>
+		<p class="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">Nyx v{__NYX_VERSION__}</p>
 	</Sidebar.Footer>
 	<Sidebar.Rail />
 </Sidebar.Root>
