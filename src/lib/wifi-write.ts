@@ -48,8 +48,11 @@ export async function setUplinkNetwork(n: {
 	encryption: string;
 	key: string;
 }) {
-	const sta = (await uci('wireless')).find((s) => s.type === 'wifi-iface' && s.v.mode === 'sta');
+	const stas = (await uci('wireless')).filter((s) => s.type === 'wifi-iface' && s.v.mode === 'sta');
+	const sta = stas[0];
 	await ensureUplink('wwan');
+	// Only one upstream can be joined at a time: switching routers must not leave the old one competing for the radio.
+	for (const old of stas.slice(1)) await setOptions('wireless', old.name, { disabled: '1' });
 	if (!sta) return addNetwork({ ...n, mode: 'sta', network: 'wwan', enabled: true });
 	await setOptions('wireless', sta.name, {
 		device: n.device,

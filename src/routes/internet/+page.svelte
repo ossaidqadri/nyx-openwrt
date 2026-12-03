@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { radios } from '$lib/api';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import ScanJoin from '$lib/components/scan-join.svelte';
@@ -18,6 +19,8 @@
 	import { radioForBand, setUplinkNetwork } from '$lib/wifi-write';
 
 	const ifs = poll('Interfaces', interfaces, 5000);
+	const wifi = poll('Wi-Fi', radios, 15000);
+	const joined = $derived(wifi.data?.find((r) => r.mode === 'Uplink'));
 	/** The interface that currently holds the default route is the one the internet comes through. */
 	const active = $derived(ifs.data?.find((i) => i.gateway));
 	const activeMethod = $derived(
@@ -125,7 +128,7 @@
 		{ id: 'dhcp', title: 'Cable, automatic', text: 'Plug the modem or the ISP cable into the WAN port. The address arrives by itself.', go: () => openWired('dhcp') },
 		{ id: 'pppoe', title: 'PPPoE', text: 'Your provider gave you a username and password. Common with DSL and fibre.', go: () => openWired('pppoe') },
 		{ id: 'static', title: 'Cable, fixed address', text: 'Your provider gave you an address, gateway and DNS servers.', go: () => openWired('static') },
-		{ id: 'wifi', title: 'Another router over Wi-Fi', text: 'Pick a nearby network and join it as the internet source, with no cable.', go: () => (scanOpen = true) }
+		{ id: 'wifi', title: 'Another router over Wi-Fi', text: 'Pick a nearby network and join it as the internet source, with no cable. Joining a different router replaces the old one in one step.', go: () => (scanOpen = true) }
 	];
 </script>
 
@@ -137,6 +140,7 @@
 			['Connected through', active ? `${active.name} (${active.name === 'wwan' ? 'Wi-Fi' : protocolLabel(active.proto)})` : 'Nothing: no default route'],
 			['Address', active?.ipv4.join(', ') || 'none'],
 			['Gateway', active?.gateway ?? 'none'],
+			...(joined ? ([['Joined Wi-Fi network', `${joined.ssid || 'not connected'}${joined.signal ? ` (${joined.signal} dBm)` : ''}`]] as [string, string][]) : []),
 			['Up for', active?.uptime !== undefined ? duration(active.uptime) : 'n/a']
 		]}
 	/>
