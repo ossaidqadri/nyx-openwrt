@@ -3,9 +3,9 @@
 	import { type Radio, radios } from '$lib/api';
 	import { refreshChanges } from '$lib/changes.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
+	import KvCard from '$lib/components/kv-card.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { securityLabel, securityOptions } from '$lib/labels';
 	import { poll } from '$lib/poll.svelte';
@@ -142,25 +142,22 @@
 		<Skeleton class="h-40" />
 	{:else}
 		{#each list.data as r (r.dev)}
-			<Card.Root>
-				<Card.Header>
-					<Card.Title>{r.ssid || r.dev}</Card.Title>
-					<Card.Description class="flex gap-2">
-						<Badge variant="secondary">{r.band}</Badge>
-						<Badge variant="outline">{r.mode === 'AP' ? 'Access point' : 'Connects to another Wi-Fi'}</Badge>
-					</Card.Description>
-				</Card.Header>
-				<Card.Content class="grid gap-1 text-sm">
-					<div class="flex justify-between"><span class="text-muted-foreground">Channel</span>{r.channel ?? ''}</div>
-					<div class="flex justify-between"><span class="text-muted-foreground">Security</span>{securityLabel(r.encryption)}</div>
-					{#if r.clients !== undefined}
-						<div class="flex justify-between"><span class="text-muted-foreground">Clients</span>{r.clients}</div>
-					{/if}
-					{#if r.signal}
-						<div class="flex justify-between"><span class="text-muted-foreground">Signal to the uplink</span>{r.signal} dBm</div>
-					{/if}
+			<KvCard
+				title={r.ssid || r.dev}
+				rows={[
+					['Channel', r.channel ?? ''],
+					['Security', securityLabel(r.encryption)],
+					...(r.clients !== undefined ? [['Clients', r.clients] as [string, number]] : []),
+					...(r.signal ? [['Signal to the uplink', `${r.signal} dBm`] as [string, string]] : [])
+				]}
+			>
+				{#snippet badges()}
+					<Badge variant="secondary">{r.band}</Badge>
+					<Badge variant="outline">{r.mode === 'AP' ? 'Access point' : 'Connects to another Wi-Fi'}</Badge>
+				{/snippet}
+				{#snippet extra()}
 					{#if r.key}
-						<div class="flex items-center justify-between">
+						<div class="flex items-center justify-between gap-4 py-1 text-sm">
 							<span class="text-muted-foreground">Password</span>
 							<span class="flex items-center gap-2">
 								<span class="font-mono">{shown[r.dev] ? r.key : '••••••••'}</span>
@@ -170,12 +167,12 @@
 							</span>
 						</div>
 					{/if}
-				</Card.Content>
-				<Card.Footer class="gap-2">
+				{/snippet}
+				{#snippet footer()}
 					<Button variant="outline" size="sm" onclick={() => edit(r)}>Edit</Button>
 					<Button variant="ghost" size="sm" onclick={() => editRadio(r)}>Radio settings</Button>
-				</Card.Footer>
-			</Card.Root>
+				{/snippet}
+			</KvCard>
 		{/each}
 	{/if}
 </div>
