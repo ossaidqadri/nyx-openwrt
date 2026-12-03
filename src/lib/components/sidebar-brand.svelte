@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { board } from '$lib/api';
 	import { poll } from '$lib/poll.svelte';
+	import { saveRouter } from '$lib/router-id';
 
 	const b = poll('Board', board, 3600000);
+	$effect(() => {
+		if (b.data) saveRouter(b.data);
+	});
 </script>
 
 <div class="px-4 py-3">

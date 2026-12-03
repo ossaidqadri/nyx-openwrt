@@ -2,12 +2,14 @@
 	import EyeIcon from '@lucide/svelte/icons/eye';
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import LockIcon from '@lucide/svelte/icons/lock';
+	import RouterIcon from '@lucide/svelte/icons/router';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import * as InputGroup from '$lib/components/ui/input-group';
 	import { Label } from '$lib/components/ui/label';
 	import { Spinner } from '$lib/components/ui/spinner';
+	import { savedRouter } from '$lib/router-id';
 	import { login, UbusError } from '$lib/ubus.svelte';
 
 	let password = $state('');
@@ -15,6 +17,7 @@
 	let caps = $state(false);
 	let error = $state('');
 	let busy = $state(false);
+	const router = savedRouter();
 	let input = $state<HTMLInputElement | null>(null);
 	$effect(() => input?.focus());
 
@@ -36,7 +39,7 @@
 	}
 </script>
 
-<main class="grid min-h-svh place-items-center bg-muted/40 p-4">
+<main class="grid min-h-svh place-items-center bg-[radial-gradient(ellipse_at_top,var(--muted),transparent_60%)] p-4">
 	<div class="grid w-full max-w-sm gap-6">
 		<div class="grid justify-items-center gap-3 text-center">
 			<svg viewBox="0 0 64 64" class="size-14" role="img" aria-label="Nyx">
@@ -46,11 +49,20 @@
 			</svg>
 			<div class="grid gap-1">
 				<h1 class="text-2xl font-semibold tracking-tight">Nyx</h1>
-				<p class="text-sm text-muted-foreground">Sign in to manage your router</p>
+				<p class="text-sm text-muted-foreground">{router ? 'Sign in to continue' : 'Sign in to manage your router'}</p>
 			</div>
 		</div>
 
 		<form onsubmit={submit} class="grid gap-4 rounded-2xl border bg-card p-6 shadow-sm">
+			{#if router}
+				<div class="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2">
+					<RouterIcon class="size-5 shrink-0 text-muted-foreground" />
+					<div class="min-w-0 text-sm">
+						<div class="truncate font-medium">{router.model}</div>
+						<div class="truncate text-xs text-muted-foreground">{router.hostname}</div>
+					</div>
+				</div>
+			{/if}
 			<div class="grid gap-2">
 				<Label for="password">Root password</Label>
 				<InputGroup.Root>
@@ -86,6 +98,8 @@
 			</Button>
 		</form>
 
-		<p class="text-center text-xs text-muted-foreground">Nyx v{__NYX_VERSION__}</p>
+		<p class="flex justify-center gap-2 text-xs text-muted-foreground">
+			{#if router}<span>{router.release}</span><span aria-hidden="true">·</span>{/if}<span>Nyx v{__NYX_VERSION__}</span>
+		</p>
 	</div>
 </main>
