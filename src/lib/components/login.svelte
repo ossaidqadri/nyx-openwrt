@@ -3,8 +3,10 @@
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import RouterIcon from '@lucide/svelte/icons/router';
-	import NyxLogo from '$lib/components/nyx-logo.svelte';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { prefersReducedMotion, Spring } from 'svelte/motion';
+	import HairlineFigure from '$lib/components/hairline-figure.svelte';
+	import NyxLogo from '$lib/components/nyx-logo.svelte';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -13,7 +15,6 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { savedRouter } from '$lib/router-id';
 	import { login, reachable, UbusError } from '$lib/ubus.svelte';
-	import { prefersReducedMotion, Spring } from 'svelte/motion';
 
 	let password = $state('');
 	let shown = $state(false);
@@ -134,7 +135,7 @@
 		{/each}
 		<span class="shooting absolute top-[12%] left-[70%] h-px w-24 bg-gradient-to-r from-white to-transparent"></span>
 
-		<svg class="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+		<svg aria-hidden="true" class="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
 			{#each links as [a, b], i (i)}
 				<line
 					x1={nodes[a][0]}
@@ -170,12 +171,16 @@
 
 	<div class="relative grid w-full max-w-sm gap-6">
 		<div class="rise grid justify-items-center gap-3 text-center">
-			<div class="relative" style:transform="translate({tilt.current.x * 10}px, {tilt.current.y * 10}px)">
-				{#if online}
-					<span aria-hidden="true" class="ripple absolute inset-0 rounded-[14px] border border-sky-300/60"></span>
-					<span aria-hidden="true" class="ripple absolute inset-0 rounded-[14px] border border-sky-300/60 [animation-delay:1.5s]"></span>
-				{/if}
-				<NyxLogo live={!!online} class="relative size-16 drop-shadow-[0_0_28px_oklch(0.7_0.14_265/0.55)]" />
+			<!-- dark lines on the night sky; plates take the sky's colour so they stay opaque without showing as boxes -->
+			<div
+				data-theme="dark"
+				class="-my-10 w-96 max-w-full [--hairline-edge:#a3a6b4] [--hairline-hi:#f5f6fa] [--hairline-lo:#3b3e4c] [--hairline-mid:#666a7a] [--hairline-plate:oklch(0.17_0.04_270)]"
+			>
+				<HairlineFigure name="router" {online} class="w-full">
+					{#snippet fallback()}
+						<NyxLogo class="mx-auto size-16" />
+					{/snippet}
+				</HairlineFigure>
 			</div>
 			<div class="grid gap-1">
 				<h1 class="text-2xl font-semibold tracking-tight text-white">{sky.greeting}</h1>
@@ -293,20 +298,6 @@
 			opacity: 0;
 		}
 	}
-	.ripple {
-		animation: ripple 3s ease-out infinite;
-	}
-	@keyframes ripple {
-		from {
-			opacity: 0.8;
-			scale: 1;
-		}
-		70%,
-		to {
-			opacity: 0;
-			scale: 1.7;
-		}
-	}
 	.status-on {
 		box-shadow: 0 0 6px var(--color-emerald-500);
 	}
@@ -323,7 +314,6 @@
 		.star,
 		.shooting,
 		.packet,
-		.ripple,
 		.rise {
 			animation: none;
 		}
