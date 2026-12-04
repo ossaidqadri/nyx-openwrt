@@ -3,14 +3,16 @@
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import RouterIcon from '@lucide/svelte/icons/router';
+	import NyxLogo from '$lib/components/nyx-logo.svelte';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as InputGroup from '$lib/components/ui/input-group';
 	import { Label } from '$lib/components/ui/label';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { savedRouter } from '$lib/router-id';
-	import { login, UbusError } from '$lib/ubus.svelte';
+	import { login, reachable, UbusError } from '$lib/ubus.svelte';
 	import { prefersReducedMotion, Spring } from 'svelte/motion';
 
 	let password = $state('');
@@ -41,6 +43,39 @@
 		delay: Math.random() * 6,
 		duration: 3 + Math.random() * 4
 	}));
+
+	// A small mesh drawn into the sky: brighter stars are routers, sky-blue dots are packets on the links.
+	const nodes = [
+		[8, 18], [22, 8], [30, 26], [12, 42], [78, 12], [92, 28],
+		[70, 30], [10, 80], [26, 92], [85, 78], [72, 92], [94, 60]
+	] as const;
+	const links = [
+		[0, 1], [1, 2], [2, 0], [0, 3], [4, 5], [5, 6],
+		[6, 4], [7, 8], [9, 10], [9, 11], [3, 7], [11, 5]
+	] as const;
+	// Packets run on 8 of the 12 links, alternating direction.
+	const packets = links
+		.filter((_, i) => i % 3 !== 1)
+		.map(([a, b], i) => {
+			const [from, to] = i % 2 ? [nodes[a], nodes[b]] : [nodes[b], nodes[a]];
+			return { from, to, duration: 2.5 + Math.random() * 2.5, delay: Math.random() * 5 };
+		});
+
+	// Live router check: rpcd answers before sign-in, so this is real status, not decoration.
+	let online = $state<boolean | null>(null);
+	$effect(() => {
+		let alive = true;
+		const check = async () => {
+			const ok = await reachable();
+			if (alive) online = ok;
+		};
+		check();
+		const timer = setInterval(check, 10000);
+		return () => {
+			alive = false;
+			clearInterval(timer);
+		};
+	});
 
 	// Pointer parallax: the stars drift against the cursor, the moon drifts with it.
 	const tilt = new Spring({ x: 0, y: 0 }, { stiffness: 0.05, damping: 0.4 });
@@ -98,39 +133,77 @@
 			></span>
 		{/each}
 		<span class="shooting absolute top-[12%] left-[70%] h-px w-24 bg-gradient-to-r from-white to-transparent"></span>
+
+		<svg class="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+			{#each links as [a, b], i (i)}
+				<line
+					x1={nodes[a][0]}
+					y1={nodes[a][1]}
+					x2={nodes[b][0]}
+					y2={nodes[b][1]}
+					stroke="white"
+					stroke-opacity="0.12"
+					stroke-dasharray="2 3"
+					vector-effect="non-scaling-stroke"
+				/>
+			{/each}
+		</svg>
+		{#each nodes as [x, y], i (i)}
+			<span
+				class="absolute size-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_10px_2px_oklch(0.8_0.1_230/0.6)]"
+				style:left="{x}%"
+				style:top="{y}%"
+			></span>
+		{/each}
+		{#each packets as p, i (i)}
+			<span
+				class="packet absolute size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-300"
+				style:--x1="{p.from[0]}%"
+				style:--y1="{p.from[1]}%"
+				style:--x2="{p.to[0]}%"
+				style:--y2="{p.to[1]}%"
+				style:animation-duration="{p.duration}s"
+				style:animation-delay="{p.delay}s"
+			></span>
+		{/each}
 	</div>
 
 	<div class="relative grid w-full max-w-sm gap-6">
 		<div class="rise grid justify-items-center gap-3 text-center">
-			<svg
-				viewBox="0 0 64 64"
-				class="size-14 drop-shadow-[0_0_24px_oklch(0.75_0.12_230/0.45)]"
-				role="img"
-				aria-label="Nyx"
-				style:transform="translate({tilt.current.x * 10}px, {tilt.current.y * 10}px)"
-			>
-				<rect width="64" height="64" rx="14" class="fill-white" />
-				<path class="fill-[oklch(0.17_0.04_270)]" d="M40 14a20 20 0 1 0 10 34A16 16 0 0 1 40 14z" />
-				<circle class="led fill-sky-400" cx="46" cy="22" r="4" />
-			</svg>
+			<div class="relative" style:transform="translate({tilt.current.x * 10}px, {tilt.current.y * 10}px)">
+				{#if online}
+					<span aria-hidden="true" class="ripple absolute inset-0 rounded-[14px] border border-sky-300/60"></span>
+					<span aria-hidden="true" class="ripple absolute inset-0 rounded-[14px] border border-sky-300/60 [animation-delay:1.5s]"></span>
+				{/if}
+				<NyxLogo live={!!online} class="relative size-16 drop-shadow-[0_0_28px_oklch(0.7_0.14_265/0.55)]" />
+			</div>
 			<div class="grid gap-1">
-				<h1 class="text-2xl font-semibold tracking-tight text-white">
-					{sky.greeting}
-				</h1>
+				<h1 class="text-2xl font-semibold tracking-tight text-white">{sky.greeting}</h1>
 				<p class="text-sm text-white/65">{router ? `Sign in to ${router.hostname}` : 'Sign in to manage your router'}</p>
 			</div>
 		</div>
 
 		<form bind:this={form} onsubmit={submit} class="rise grid gap-4 rounded-2xl border bg-card/95 p-6 shadow-2xl backdrop-blur [animation-delay:120ms]">
-			{#if router}
-				<div class="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2">
-					<RouterIcon class="size-5 shrink-0 text-muted-foreground" />
-					<div class="min-w-0 text-sm">
-						<div class="truncate font-medium">{router.model}</div>
-						<div class="truncate text-xs text-muted-foreground">{router.hostname}</div>
+			<div class="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2">
+				<RouterIcon class="size-5 shrink-0 text-muted-foreground" />
+				<div class="min-w-0 flex-1 text-sm">
+					<div class="truncate font-medium">{router?.model ?? 'Your router'}</div>
+					<div class="truncate text-xs text-muted-foreground">
+						{router ? `${router.hostname} · ` : ''}{location.hostname}
 					</div>
 				</div>
-			{/if}
+				<Badge variant="outline" class="shrink-0 gap-1.5" aria-live="polite">
+					<span
+						class={[
+							'size-1.5 rounded-full',
+							online === null && 'bg-muted-foreground',
+							online === true && 'status-on bg-emerald-500',
+							online === false && 'bg-amber-500'
+						]}
+					></span>
+					{online === null ? 'Checking' : online ? 'Online' : 'No response'}
+				</Badge>
+			</div>
 			<div class="grid gap-2">
 				<Label for="password">Root password</Label>
 				<InputGroup.Root>
@@ -201,15 +274,41 @@
 			translate: -320px 150px;
 		}
 	}
-	.led {
-		transform-origin: 46px 22px;
-		animation: pulse 2.4s ease-in-out infinite;
+	.packet {
+		opacity: 0;
+		animation: travel linear infinite;
 	}
-	@keyframes pulse {
-		50% {
-			opacity: 0.45;
-			scale: 0.8;
+	@keyframes travel {
+		from {
+			left: var(--x1);
+			top: var(--y1);
 		}
+		15%,
+		85% {
+			opacity: 1;
+		}
+		to {
+			left: var(--x2);
+			top: var(--y2);
+			opacity: 0;
+		}
+	}
+	.ripple {
+		animation: ripple 3s ease-out infinite;
+	}
+	@keyframes ripple {
+		from {
+			opacity: 0.8;
+			scale: 1;
+		}
+		70%,
+		to {
+			opacity: 0;
+			scale: 1.7;
+		}
+	}
+	.status-on {
+		box-shadow: 0 0 6px var(--color-emerald-500);
 	}
 	.rise {
 		animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -223,7 +322,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		.star,
 		.shooting,
-		.led,
+		.packet,
+		.ripple,
 		.rise {
 			animation: none;
 		}

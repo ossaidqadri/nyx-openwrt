@@ -34,13 +34,8 @@ const setSession = (sid: string | null) => {
 let sid = read();
 let seq = 0;
 
-async function rpc(
-	session: string,
-	object: string,
-	method: string,
-	args: object
-): Promise<unknown> {
-	const res = await fetch('/ubus', {
+const post = (session: string, object: string, method: string, args: object, signal?: AbortSignal) =>
+	fetch('/ubus', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({
@@ -48,8 +43,26 @@ async function rpc(
 			id: ++seq,
 			method: 'call',
 			params: [session, object, method, args]
-		})
+		}),
+		signal
 	});
+
+/** Whether rpcd answers at all. Works before sign-in: any HTTP 200, even a denial, means the router is up. */
+export async function reachable(): Promise<boolean> {
+	try {
+		return (await post(NULL_SESSION, 'session', 'access', {}, AbortSignal.timeout(4000))).ok;
+	} catch {
+		return false;
+	}
+}
+
+async function rpc(
+	session: string,
+	object: string,
+	method: string,
+	args: object
+): Promise<unknown> {
+	const res = await post(session, object, method, args);
 	if (!res.ok) throw new UbusError(res.status, `HTTP ${res.status}`);
 	const reply: Reply = await res.json();
 	// Expired/denied comes back either as JSON-RPC error -32002 or as result code 6.
