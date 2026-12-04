@@ -20,6 +20,7 @@ import MonitorSmartphoneIcon from '@lucide/svelte/icons/monitor-smartphone';
 import NetworkIcon from '@lucide/svelte/icons/network';
 import PackageIcon from '@lucide/svelte/icons/package';
 import RadarIcon from '@lucide/svelte/icons/radar';
+import RadioTowerIcon from '@lucide/svelte/icons/radio-tower';
 import RocketIcon from '@lucide/svelte/icons/rocket';
 import RouteIcon from '@lucide/svelte/icons/route';
 import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
@@ -69,6 +70,7 @@ export const nav: NavGroup[] = [
 			{ href: '/internet', label: 'Internet connection', icon: GlobeIcon, config: 'network' },
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon, config: 'wireless' },
 			{ href: '/devices', label: 'Devices', icon: MonitorSmartphoneIcon },
+			{ href: '/mesh', label: 'Mesh', icon: RadioTowerIcon, config: 'meshkeeper' },
 			{ href: '/dhcp', label: 'DHCP and DNS', icon: BookUserIcon, config: 'dhcp' },
 			{
 				label: 'Routing and ports',

@@ -9,7 +9,16 @@
 				"uci": ["get", "changes", "set", "add", "delete", "revert", "apply", "confirm"],
 				"file": ["write", "exec", "remove"]
 			},
-			"uci": ["wireless", "network", "dhcp", "firewall", "system", "dropbear", "https-dns-proxy"],
+			"uci": [
+				"wireless",
+				"network",
+				"dhcp",
+				"firewall",
+				"system",
+				"dropbear",
+				"https-dns-proxy",
+				"meshkeeper"
+			],
 			"file": {
 				"/etc/crontabs/root": ["write"],
 				"/etc/dropbear/authorized_keys": ["write"],

@@ -23,10 +23,12 @@
 				"system",
 				"https-dns-proxy",
 				"dropbear",
-				"uhttpd"
+				"uhttpd",
+				"meshkeeper"
 			],
 			"file": {
 				"/etc/crontabs/root": ["read"],
+				"/tmp/run/meshkeeper/mesh.json": ["read"],
 				"/etc/dropbear/authorized_keys": ["read"],
 				"/usr/bin/zerotier-cli -j listnetworks": ["exec"],
 				"/bin/ping": ["exec"],

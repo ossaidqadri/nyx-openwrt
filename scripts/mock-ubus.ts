@@ -169,6 +169,7 @@ let live = seed({
 			}
 		]
 	],
+	meshkeeper: [['main', 'controller', { auto_wps: '1', steering: 'log', ssid_suffix: ' Ext' }]],
 	dropbear: [['main', 'dropbear', { Port: '22', PasswordAuth: 'off', RootPasswordAuth: 'off' }]],
 	system: [
 		['sys', 'system', { hostname: 'Demo-Router', zonename: 'UTC', timezone: 'UTC0' }],
@@ -178,7 +179,16 @@ let live = seed({
 });
 const files: Record<string, string> = {
 	'/etc/crontabs/root': '0 4 * * * /sbin/reboot\n',
-	'/etc/dropbear/authorized_keys': 'ssh-ed25519 AAAAmock demo@mock\n'
+	'/etc/dropbear/authorized_keys': 'ssh-ed25519 AAAAmock demo@mock\n',
+	'/tmp/run/meshkeeper/mesh.json': JSON.stringify({
+		agents: [
+			{
+				online: true,
+				ifaces: ['02:00:00:00:00:0f'],
+				clients: [{ mac: '02:00:00:00:00:21', rssi: -62, down_mbps: 300, up_mbps: 280 }]
+			}
+		]
+	})
 };
 const keyFiles: Record<string, string> = {
 	'openwrt-25.12.pem': '-----BEGIN PUBLIC KEY-----\nmock\n-----END PUBLIC KEY-----\n'
@@ -456,7 +466,8 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	},
 	'rc.list': () => ({
 		network: { start: 20, enabled: true, running: true },
-		dnsmasq: { start: 19, enabled: true, running: true }
+		dnsmasq: { start: 19, enabled: true, running: true },
+		meshkeeper: { start: 99, enabled: true, running: true }
 	}),
 	'rc.init': (a) => {
 		console.log('mock rc init', a);
