@@ -12,7 +12,7 @@
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/login.png" alt="Nyx sign-in page showing the router model" width="440"></td>
+    <td><img src="docs/screenshots/login.png" alt="Nyx sign-in page: a line-drawn router on a night sky, its status lights and the router model" width="440"></td>
     <td><img src="docs/screenshots/overview.png" alt="Nyx overview with the detected router" width="440"></td>
   </tr>
   <tr>
