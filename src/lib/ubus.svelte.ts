@@ -34,7 +34,13 @@ const setSession = (sid: string | null) => {
 let sid = read();
 let seq = 0;
 
-const post = (session: string, object: string, method: string, args: object, signal?: AbortSignal) =>
+const post = (
+	session: string,
+	object: string,
+	method: string,
+	args: object,
+	signal?: AbortSignal
+) =>
 	fetch('/ubus', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
