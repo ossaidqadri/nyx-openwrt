@@ -14,12 +14,22 @@ export type GuestOp =
 	| { op: 'set'; config: string; name: string; values: Record<string, string | string[]> }
 	| { op: 'delete'; config: string; name: string };
 
-/** The first 192.168.N.1 (N from 2) that no interface uses yet. */
+/** Two networks overlap when either holds the other's base address. */
+const overlaps = (a: string, b: string) =>
+	inCidr(a.split('/')[0] ?? '', b) || inCidr(b.split('/')[0] ?? '', a);
+
+/** `255.255.0.0` to 16; anything unreadable counts as /24. */
+const prefix = (mask: string | undefined) =>
+	mask
+		? mask
+				.split('.')
+				.reduce((n, o) => n + (Number(o) >>> 0).toString(2).replace(/0/g, '').length, 0)
+		: 24;
+
+/** The first 192.168.N.0/24 (N from 2) that overlaps no network in use; its .1 address. */
 export function freeSubnet(used: string[]): string | null {
-	for (let n = 2; n < 255; n++) {
-		const ip = `192.168.${n}.1`;
-		if (!used.some((c) => inCidr(ip, c.includes('/') ? c : `${c}/24`))) return ip;
-	}
+	for (let n = 2; n < 255; n++)
+		if (!used.some((c) => overlaps(`192.168.${n}.0/24`, c))) return `192.168.${n}.1`;
 	return null;
 }
 
@@ -41,7 +51,7 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 	const used = ofType(i.network, 'interface')
 		.flatMap((s) => {
 			const ip = list(s.v.ipaddr)[0];
-			return ip ? [ip.includes('/') ? ip : `${ip}/24`] : [];
+			return ip ? [ip.includes('/') ? ip : `${ip}/${prefix(list(s.v.netmask)[0])}`] : [];
 		})
 		.concat(i.live);
 	const ip = freeSubnet(used);
@@ -158,6 +168,9 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 	);
 	return ops;
 }
+
+/** A WPA passphrase: 8 to 63 printable ASCII characters, or hostapd refuses the network. */
+export const validPassphrase = (key: string) => /^[\x20-\x7e]{8,63}$/.test(key);
 
 /** Sections to delete to take the guest network away again: only the ones Nyx named. */
 export const guestSections = (radios: string[]): [string, string][] => [

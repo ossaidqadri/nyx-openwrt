@@ -5,12 +5,12 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import WifiQrDialog from '$lib/components/wifi-qr-dialog.svelte';
-	import { GUEST, guestPlan, guestSections } from '$lib/guest';
+	import { GUEST, type GuestOp, guestPlan, guestSections, validPassphrase } from '$lib/guest';
 	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { list, uci } from '$lib/uci';
-	import { addSection, deleteSection, setOptions } from '$lib/uci-write';
+	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 
 	const cfg = poll(
 		'Guest network',
@@ -50,13 +50,19 @@
 		const name = String(v.ssid).trim();
 		const key = String(v.key);
 		const radios = String(v.radios).split(/\s+/).filter(Boolean);
-		if (!name || new TextEncoder().encode(name).length > 32 || key.length < 8 || key.length > 63 || !radios.length) {
-			toast.error('A name up to 32 characters, a password of 8 to 63, and at least one band');
+		if (!name || new TextEncoder().encode(name).length > 32 || !validPassphrase(key) || !radios.length) {
+			toast.error('A name up to 32 characters, a password of 8 to 63 plain letters, digits or symbols (no accents or emoji), and at least one band');
 			throw new Error('invalid');
 		}
 		if (!g) return;
 		const live = (await interfaces()).flatMap((n) => n.ipv4);
-		const ops = guestPlan({ network: g.network, firewall: g.firewall, radios, ssid: name, key, live });
+		let ops: GuestOp[];
+		try {
+			ops = guestPlan({ network: g.network, firewall: g.firewall, radios, ssid: name, key, live });
+		} catch {
+			toast.error('Every 192.168.x.0/24 network is taken here; add the guest network by hand on Interfaces.');
+			throw new Error('no subnet');
+		}
 		await stage(async () => {
 			for (const o of ops)
 				if (o.op === 'add') await addSection(o.config, o.type, o.values, o.name);
@@ -71,6 +77,12 @@
 		await stage(async () => {
 			for (const [config, name] of guestSections(g.radios.map((r) => r.id)))
 				if (have(config, name)) await deleteSection(config, name);
+			// A guest zone that existed before Nyx was reused, not added: just take the guest network out of it.
+			for (const z of g.firewall.filter((s) => s.type === 'zone' && s.name !== 'guest_zone' && list(s.v.network).includes(GUEST)))
+			{
+				const rest = list(z.v.network).filter((n) => n !== GUEST);
+				await (rest.length ? setOptions('firewall', z.name, { network: rest }) : deleteOption('firewall', z.name, 'network'));
+			}
 		}, 'Guest network removal staged. Press Apply.');
 	}
 </script>

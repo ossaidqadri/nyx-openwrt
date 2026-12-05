@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { freeSubnet, type GuestOp, guestPlan } from './guest';
+import { freeSubnet, type GuestOp, guestPlan, validPassphrase } from './guest';
 import type { Section } from './uci-values';
 
 const S = (name: string, type: string, v: Section['v']): Section => ({ name, type, v });
@@ -94,4 +94,29 @@ test('a subnet a DHCP uplink got from upstream is not reused', () => {
 			(ops.find((o) => o.name === 'guest') as { values: Record<string, string> }).values.ipaddr,
 		'192.168.4.1'
 	);
+});
+
+test('netmask and overlap both ways: a down /16 or a small /28 inside a candidate both block it', () => {
+	// every 192.168.x.0/24 sits inside a down 192.168.0.0/16: refuse rather than overlap it
+	assert.throws(
+		() =>
+			guestPlan({
+				network: [S('big', 'interface', { ipaddr: '192.168.0.1', netmask: '255.255.0.0' })],
+				firewall,
+				radios: ['radio0'],
+				ssid: 'G',
+				key: '12345678',
+				live: []
+			}),
+		/No free/
+	);
+	assert.equal(freeSubnet(['192.168.0.0/16']), null);
+	assert.equal(freeSubnet(['192.168.2.16/28']), '192.168.3.1');
+});
+
+test('passphrases are printable ASCII, 8 to 63', () => {
+	assert.ok(validPassphrase('welcome-friends'));
+	assert.ok(!validPassphrase('café-guest'));
+	assert.ok(!validPassphrase('short'));
+	assert.ok(!validPassphrase('x'.repeat(64)));
 });
