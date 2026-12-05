@@ -1,3 +1,4 @@
+import { parseAvailable } from './room';
 import { call, sessionId } from './ubus.svelte';
 
 export type ServiceAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
@@ -27,18 +28,8 @@ export const validPackage = (n: string) => /^[a-z0-9][a-z0-9._+-]*$/.test(n);
 export const installPackage = (name: string) => pm('install', name);
 export const removePackage = (name: string) => pm('remove', name);
 export const updateLists = () => pm('update');
-export const availablePackages = async () => {
-	const r = await pm('list-available');
-	return (r.stdout ?? '')
-		.split('\n')
-		.map((l) => l.split(' - '))
-		.filter((p) => p[0] && validPackage(p[0].trim()))
-		.map(([name = '', version = '', desc = '']) => ({
-			name: name.trim(),
-			version: version.trim(),
-			desc: desc.trim()
-		}));
-};
+export const availablePackages = async () =>
+	parseAvailable((await pm('list-available')).stdout ?? '', validPackage);
 
 const KEYS = '/etc/apk/keys/';
 /** Key file names are plain: letters, digits, . _ - and a .pem or .pub ending, so no path can escape the folder. */

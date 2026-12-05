@@ -10,6 +10,7 @@
 	import PageSearch from '$lib/components/page-search.svelte';
 	import PageTitle from '$lib/components/page-title.svelte';
 	import PendingChanges from '$lib/components/pending-changes.svelte';
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
@@ -21,6 +22,10 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Over plain HTTP the password and every change cross the network readable. localhost is exempt.
+	const insecure =
+		location.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
 	// Plain interface and device names, re-read after any staged or applied change.
 	$effect(() => {
@@ -57,6 +62,13 @@
 				</Button>
 			</div>
 		</header>
+		{#if insecure}
+			<Alert variant="destructive" class="mx-4 mb-2 w-auto">
+				<AlertDescription>
+					This page is not encrypted. Anyone on the network can read your password and changes. Open it over https:// instead.
+				</AlertDescription>
+			</Alert>
+		{/if}
 		<PendingChanges />
 		<main class="p-4">{@render children()}</main>
 	</Sidebar.Inset>

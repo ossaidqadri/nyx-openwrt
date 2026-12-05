@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
 	// ROUTER=<ip or host> in .env.local (or the environment) points the dev proxy at your router.
 	const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
 	// `vite build --mode demo` is the public demo: simulated router in the browser, written to build-demo/.
@@ -29,6 +29,23 @@ export default defineConfig(({ mode }) => {
 					...(demo && { pages: 'build-demo', assets: 'build-demo' })
 				}),
 				alias: { $lib: 'src/lib' },
+				// Built pages get a CSP <meta> (SvelteKit adds hashes for its own inline script). The dev server
+				// is left alone. Only same-origin scripts and requests; style attributes need 'unsafe-inline'.
+				...(command === 'build' && {
+					csp: {
+						mode: 'auto',
+						directives: {
+							'default-src': ['self'],
+							'script-src': ['self'],
+							'style-src': ['self', 'unsafe-inline'],
+							'img-src': ['self', 'data:', 'blob:'],
+							'connect-src': ['self'],
+							'object-src': ['none'],
+							'base-uri': ['self'],
+							'form-action': ['self']
+						}
+					}
+				}),
 				paths: { base: '/nyx' },
 				router: { type: 'hash' }
 			})

@@ -5,8 +5,8 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { mb } from '$lib/format';
 	import { poll } from '$lib/poll.svelte';
+	import { type Room, roomCheck } from '$lib/room';
 	import { packages } from '$lib/system';
 	import {
 		availablePackages,
@@ -19,7 +19,7 @@
 	const pk = poll('Software', packages, 300000);
 	let q = $state('');
 	const rows = $derived(pk.data?.filter((p) => p.name.includes(q.toLowerCase())));
-	let available = $state<{ name: string; version: string; desc: string }[] | null>(null);
+	let available = $state<{ name: string; version: string; desc: string; sizeKb?: number }[] | null>(null);
 	const found = $derived(
 		available && q.length >= 2
 			? available.filter((p) => p.name.includes(q.toLowerCase())).slice(0, 50)
@@ -28,16 +28,19 @@
 
 	let pending = $state<{ op: 'install' | 'remove'; name: string } | null>(null);
 	let open = $state(false);
-	let free = $state('');
+	let freeKb = $state(0);
+	let room = $state<Room | null>(null);
 	async function ask(op: 'install' | 'remove', name: string) {
 		if (!validPackage(name)) return toast.error('Not a valid package name');
-		free = mb((await sysInfo().catch(() => null))?.root.free ?? 0);
+		freeKb = (await sysInfo().catch(() => null))?.root.free ?? 0;
+		room = op === 'install' ? roomCheck(freeKb, available?.find((p) => p.name === name)?.sizeKb) : null;
 		pending = { op, name };
 		open = true;
 	}
 	async function run() {
 		if (!pending) return;
 		const { op, name } = pending;
+		if (room && !room.ok) return; // the dialog already says why
 		try {
 			const r = await (op === 'install' ? installPackage(name) : removePackage(name));
 			if (r.code === 0) toast.success(`${name}: ${op} done`);
@@ -112,8 +115,8 @@
 	bind:open
 	title={pending ? `${pending.op} ${pending.name}?` : ''}
 	description={pending?.op === 'install'
-		? `Flash free: ${free}. A package that does not fit leaves the router unable to save settings. Keep at least 1 MB free.`
-		: `Removing a package other services depend on can break them. Flash free now: ${free}.`}
-	action={pending?.op === 'install' ? 'Install' : 'Remove'}
+		? (room?.message ?? '')
+		: `Removing a package other services depend on can break them. Flash free now: ${(freeKb / 1024).toFixed(1)} MB.`}
+	action={room && !room.ok ? 'Cancel' : pending?.op === 'install' ? 'Install' : 'Remove'}
 	onconfirm={run}
 />

@@ -476,11 +476,28 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 								['00:11:22:33:44:55', '192.168.1.50', 2.4e7, 1.2e7]
 							]
 						})
-					: command === '/usr/bin/nslookup'
-						? 'Name: openwrt.org\nAddress: 203.0.113.80\n'
-						: command === '/bin/dmesg'
-							? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
-							: `mock ${command} ${params.join(' ')}\n`
+					: command === '/usr/libexec/package-manager-call'
+						? params[0] === 'list-available'
+							? JSON.stringify([
+									{
+										name: 'tcpdump',
+										version: '4.99',
+										description: 'Network packet capture',
+										'installed-size': 420000
+									},
+									{
+										name: 'bigdemo',
+										version: '1.0',
+										description: 'A package too large for the demo flash',
+										'installed-size': 6291456
+									}
+								])
+							: JSON.stringify({ code: 0 })
+						: command === '/usr/bin/nslookup'
+							? 'Name: openwrt.org\nAddress: 203.0.113.80\n'
+							: command === '/bin/dmesg'
+								? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
+								: `mock ${command} ${params.join(' ')}\n`
 	}),
 	'luci.getMountPoints': () => ({
 		result: [

@@ -21,6 +21,7 @@
 		"dev": "vite dev",
 		"dev:mock": "bun scripts/mock-ubus.ts & MOCK=1 vite dev; kill %1",
 		"build": "vite build",
+		"check:budget": "bun scripts/check-budget.ts",
 		"build:demo": "vite build --mode demo",
 		"build:site": "sh scripts/build-site.sh",
 		"deploy:site": "sh scripts/deploy-site.sh",
