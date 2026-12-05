@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { board, sysInfo, uplink, zerotier } from '$lib/api';
+	import EventsCard from '$lib/components/events-card.svelte';
 	import HealthCard from '$lib/components/health-card.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import WanNotice from '$lib/components/wan-notice.svelte';
@@ -82,4 +83,4 @@
 		/>
 	{/if}
 </div>
-
+<div class="mt-4"><EventsCard /></div>

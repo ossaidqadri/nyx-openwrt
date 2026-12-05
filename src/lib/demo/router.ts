@@ -458,7 +458,28 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'luci.getConntrackList': () => ({ result: [] }),
 	'luci.getLEDs': () => ({}),
 	'luci.https-dns-proxy.getInitStatus': () => ({}),
-	'log.read': () => ({ log: [] }),
+	'log.read': () => {
+		const now = Date.now();
+		const at = (minAgo: number, msg: string, id: number) => ({
+			id,
+			time: now - minAgo * 60000,
+			priority: 30,
+			msg
+		});
+		return {
+			log: [
+				at(180, "netifd: Interface 'wan' is now up", 1),
+				at(95, 'hostapd: phy1-ap0: AP-STA-CONNECTED aa:bb:cc:00:00:14', 2),
+				at(
+					42,
+					"dropbear[1312]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:demo from 192.168.1.103:51022",
+					3
+				),
+				at(18, 'hostapd: phy0-ap0: AP-STA-DISCONNECTED aa:bb:cc:00:00:12', 4),
+				at(6, 'hostapd: phy0-ap0: AP-STA-CONNECTED aa:bb:cc:00:00:12', 5)
+			]
+		};
+	},
 	'rpc-sys.packagelist': () => ({ packages: { luci: '1', 'nyx-mock': '0' } }),
 	'file.exec': ({ command, params }) => ({
 		code:
