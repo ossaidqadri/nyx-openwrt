@@ -17,7 +17,7 @@ export const features: { title: string; text: string; badge?: string }[] = [
 	},
 	{
 		title: 'Light on the router',
-		text: 'About 1.5 MB on flash and no backend of its own: it talks to the built-in /ubus JSON-RPC API.'
+		text: 'About 2 MB on flash and no backend of its own: it talks to the built-in /ubus JSON-RPC API.'
 	},
 	{
 		title: 'Built from standard parts',

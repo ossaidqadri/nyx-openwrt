@@ -9,7 +9,7 @@
 
 - **Plain labels, raw values on demand.** "Drop silently" instead of `DROP`; switch on **Advanced mode** in the sidebar and every page and the router's own names appear. Basic mode keeps the menu short.
 - **Safe edits.** Changes are staged, applied with an automatic rollback, and only after you confirm do they stick.
-- **Light on the router.** About 1.5 MB on flash, no backend of its own: it talks to the built-in `/ubus` JSON-RPC API.
+- **Light on the router.** About 2 MB on flash, no backend of its own: it talks to the built-in `/ubus` JSON-RPC API.
 - **Built from standard parts.** SvelteKit (static adapter, hash router), Tailwind v4 and [shadcn-svelte](https://shadcn-svelte.com).
 
 <table>
@@ -43,7 +43,7 @@ Optional cards appear only when the router has the matching software, such as Ze
 
 ## Install on a router
 
-Each tagged release is a signed apk feed. Check `df -h /overlay` first: the UI takes about 1.5 MB.
+Each tagged release is a signed apk feed. Check `df -h /overlay` first: the UI takes about 2 MB.
 
 ```sh
 wget -O /etc/apk/keys/nyx.rsa.pub https://ossaidqadri.github.io/nyx-openwrt/nyx.rsa.pub

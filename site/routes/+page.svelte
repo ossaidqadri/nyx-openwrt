@@ -27,7 +27,7 @@
 	<title>Nyx: a plain-language admin UI for OpenWrt</title>
 	<meta
 		name="description"
-		content="Nyx is a fast admin UI for OpenWrt: plain labels, every change staged and rolled back if it cuts you off, about 1.5 MB on flash. Try the live demo."
+		content="Nyx is a fast admin UI for OpenWrt: plain labels, every change staged and rolled back if it cuts you off, about 2 MB on flash. Try the live demo."
 	/>
 </svelte:head>
 
@@ -60,7 +60,7 @@
 			</h1>
 			<p class="max-w-2xl text-lg text-muted-foreground">
 				Nyx is a fast admin UI for OpenWrt. Plain labels, changes that undo themselves if they cut
-				you off, and about 1.5 MB on flash. It runs next to LuCI and needs no extra daemon.
+				you off, and about 2 MB on flash. It runs next to LuCI and needs no extra daemon.
 			</p>
 			<div class="flex flex-wrap justify-center gap-3">
 				<Button size="lg" href="/nyx/"><PlayIcon />Try the live demo</Button>
@@ -124,7 +124,7 @@
 			<h2 class="text-2xl font-semibold tracking-tight">Install on a router</h2>
 			<p class="text-muted-foreground">
 				Each tagged release is a signed apk feed. Check <code>df -h /overlay</code> first: the UI
-				takes about 1.5 MB.
+				takes about 2 MB.
 			</p>
 			<Card.Root>
 				<Card.Content>
