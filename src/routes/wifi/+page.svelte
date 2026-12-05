@@ -10,6 +10,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import WifiQrDialog from '$lib/components/wifi-qr-dialog.svelte';
+	import WifiScheduleCard from '$lib/components/wifi-schedule-card.svelte';
 	import WifiTuning from '$lib/components/wifi-tuning.svelte';
 	import { securityLabel, securityOptions } from '$lib/labels';
 	import { names, netName } from '$lib/names.svelte';
@@ -284,6 +285,7 @@
 </div>
 
 <WifiTuning />
+<div class="mt-4 max-w-3xl"><WifiScheduleCard /></div>
 
 <WifiQrDialog bind:open={qrOpen} network={qr && { ssid: qr.ssid, encryption: qr.encryption, key: qr.key, hidden: qr.hidden }} />
 
