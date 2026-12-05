@@ -24,7 +24,7 @@
 		"check:budget": "bun scripts/check-budget.ts",
 		"build:demo": "vite build --mode demo",
 		"build:site": "sh scripts/build-site.sh",
-		"deploy:site": "bunx wrangler deploy",
+		"deploy:site": "wrangler deploy",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json",
@@ -59,6 +59,7 @@
 		"typescript": "^6",
 		"uqr": "^0.1.3",
 		"vaul-svelte": "^1.0.0-next.7",
-		"vite": "^8.3.8"
+		"vite": "^8.3.8",
+		"wrangler": "^4.171.0"
 	}
 }
