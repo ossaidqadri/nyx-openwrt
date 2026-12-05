@@ -4,4 +4,4 @@
 @import "../src/lib/theme.css";
 
 @source './routes';
-@source '../src/lib/components/ui/{badge,button,card,separator}';
+@source '../src/lib/components/ui/{badge,button,card,carousel,separator}';

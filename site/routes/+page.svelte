@@ -1,12 +1,38 @@
 <script lang="ts">
 	import { router as routerFigure } from '@lucasmarkes/hairline';
 	import PlayIcon from '@lucide/svelte/icons/play';
+	import { fade } from 'svelte/transition';
 	import NyxLogo from '$lib/components/nyx-logo.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import * as Carousel from '$lib/components/ui/carousel';
+	import type { CarouselAPI } from '$lib/components/ui/carousel/context';
 	import { Separator } from '$lib/components/ui/separator';
 	import { extras, type Figure, install, shots, stories } from '../content';
+
+	// The story crossing the middle of the screen picks the figure.
+	let active = $state(0);
+	const watch = (i: number) => (el: HTMLElement) => {
+		const io = new IntersectionObserver(([e]) => {
+			if (e?.isIntersecting) active = i;
+		}, {
+			rootMargin: '-45% 0px -45% 0px'
+		});
+		io.observe(el);
+		return () => io.disconnect();
+	};
+
+	// Screenshots are a carousel: one at a time, flip through or scroll past.
+	let api = $state<CarouselAPI>();
+	let current = $state(0);
+	$effect(() => {
+		const a = api;
+		if (!a) return;
+		const select = () => (current = a.selectedScrollSnap());
+		a.on('select', select);
+		return () => a.off('select', select);
+	});
 
 	/** Mounts a Hairline figure that plays on its own until the pointer takes over. */
 	const figureOf = (figure: Figure) => (el: HTMLElement) => {
@@ -107,26 +133,6 @@
 				animation-timeline: --zoom;
 				animation-range: contain 0% contain 60%;
 			}
-			/* A look around: pinned, the screenshots take turns as you scroll. */
-			.tour {
-				height: 420vh;
-				view-timeline-name: --tour;
-			}
-			.tour-stage {
-				position: sticky;
-				top: 0;
-				min-height: 100svh;
-				align-content: center;
-			}
-			.slides {
-				grid-template-columns: 1fr;
-			}
-			.slide {
-				grid-area: 1 / 1;
-				animation: turn linear both;
-				animation-timeline: --tour;
-				animation-range: contain calc(var(--i) * 25% - 5%) contain calc(var(--i) * 25% + 30%);
-			}
 			.rise {
 				animation: rise linear both;
 				animation-timeline: view();
@@ -158,21 +164,6 @@
 			opacity: 0.5;
 		}
 	}
-	@keyframes turn {
-		0% {
-			opacity: 0;
-			translate: 0 2rem;
-		}
-		15%,
-		85% {
-			opacity: 1;
-			translate: 0 0;
-		}
-		100% {
-			opacity: 0;
-			translate: 0 -2rem;
-		}
-	}
 	@keyframes rise {
 		from {
 			opacity: 0;
@@ -182,8 +173,8 @@
 	/* Deep shadow plus a faint slate glow from the sky's horizon colour. */
 	.window {
 		box-shadow:
-			0 30px 80px -20px rgb(0 0 0 / 0.7),
-			0 0 60px -10px rgb(90 118 159 / 0.35);
+			0 24px 48px -16px rgb(0 0 0 / 0.6),
+			0 0 40px -8px rgb(90 118 159 / 0.35);
 	}
 	/* Hairline figures sit on the card, in the theme's greys. */
 	.figure {
@@ -192,6 +183,10 @@
 		--hairline-edge: oklch(0.72 0 0);
 		--hairline-mid: oklch(0.48 0 0);
 		--hairline-lo: oklch(0.32 0 0);
+	}
+	/* In the hero the figure stands on the night sky: plates take the sky's navy so it reads as a solid object, not a box. */
+	.figure.on-sky {
+		--hairline-plate: rgb(24 38 68);
 	}
 	/* Stars only in the dark part. */
 	.stars {
@@ -241,7 +236,7 @@
 	<main class="mx-auto max-w-5xl px-6 pb-24">
 		<section class="hero">
 			<div class="stage grid justify-items-center gap-6 pt-12 pb-16 text-center">
-				<NyxLogo class="size-20" live />
+				<div aria-hidden="true" class="figure on-sky -my-8 aspect-[5/4] w-80 max-w-full" {@attach figureOf(routerFigure)}></div>
 				<div class="grid justify-items-center">
 					<div class="layer headline grid justify-items-center gap-6">
 						<h1 class="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -277,44 +272,41 @@
 			</div>
 		</section>
 
-		{#each stories as st, i (st.title)}
-			<section class="story grid min-h-[85svh] items-center gap-10 py-16 md:grid-cols-2">
-				<div
-					aria-hidden="true"
-					class="figure rise aspect-[5/4] w-full rounded-3xl border bg-card {i % 2 ? 'md:order-last' : ''}"
-					{@attach figureOf(st.figure)}
-				></div>
-				<div class="rise grid gap-4">
-					<span class="font-mono text-sm text-white/60">0{i + 1}</span>
-					<h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">{st.title}</h2>
-					<p class="text-lg text-white/80">{st.text}</p>
-					<p class="font-medium">{st.proof}</p>
-				</div>
-			</section>
-		{/each}
-
-		<section class="tour">
-			<div class="tour-stage grid gap-6">
-				<h2 class="text-2xl font-semibold tracking-tight">A look around</h2>
-				<div class="slides grid gap-8 md:grid-cols-2">
-					{#each shots as s, i (s.src)}
-						<figure class="slide grid gap-3" style="--i: {i}">
-							{@render browser(s.src, s.alt, true)}
-							<figcaption class="text-center text-sm text-white/75">{s.caption}</figcaption>
-						</figure>
+		<!-- One figure panel stays put while the stories scroll past; it changes to the story in view. -->
+		<section class="grid gap-10 py-16 md:grid-cols-2">
+			<div aria-hidden="true" class="hidden md:block">
+				<div class="figure sticky top-[15svh] grid aspect-[5/4] w-full overflow-hidden rounded-3xl border bg-card">
+					{#each stories.filter((_, i) => i === active) as st (st.title)}
+						<div
+							class="[grid-area:1/1]"
+							in:fade={{ duration: 400, delay: 150 }}
+							out:fade={{ duration: 200 }}
+							{@attach figureOf(st.figure)}
+						></div>
 					{/each}
+					<div class="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
+						{#each stories as st, i (st.title)}
+							<span class="h-1 rounded-full bg-white transition-all duration-500 {i === active ? 'w-6 opacity-90' : 'w-1.5 opacity-30'}"></span>
+						{/each}
+					</div>
 				</div>
 			</div>
-		</section>
-
-		<section class="rise grid gap-6 py-16 text-center">
-			<h2 class="text-2xl font-semibold tracking-tight">And the everyday things</h2>
-			<div class="mx-auto flex max-w-3xl flex-wrap justify-center gap-2">
-				{#each extras as x (x)}<Badge variant="outline" class="px-3 py-1 text-sm">{x}</Badge>{/each}
+			<div>
+				{#each stories as st, i (st.title)}
+					<article
+						class="grid min-h-[70svh] content-center gap-4 transition-opacity duration-500 md:opacity-35 {i === active ? 'md:opacity-100' : ''}"
+						{@attach watch(i)}
+					>
+						<span class="font-mono text-sm text-white/60">0{i + 1}</span>
+						<h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">{st.title}</h2>
+						<p class="text-lg text-white/80">{st.text}</p>
+						<p class="font-medium">{st.proof}</p>
+					</article>
+				{/each}
 			</div>
 		</section>
 
-		<section id="install" class="grid items-center gap-10 py-16 md:grid-cols-2">
+		<section id="install" class="mx-auto max-w-2xl py-16">
 			<div class="rise grid gap-5">
 				<h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">Try it before it touches your router</h2>
 				<p class="text-lg text-white/80">
@@ -339,11 +331,34 @@
 					OpenWrt 25.12.
 				</p>
 			</div>
-			<div
-				aria-hidden="true"
-				class="figure rise aspect-[5/4] w-full rounded-3xl border bg-card"
-				{@attach figureOf(routerFigure)}
-			></div>
+		</section>
+
+		<section class="rise grid gap-6 py-16">
+			<div class="flex items-end justify-between gap-4">
+				<h2 class="text-2xl font-semibold tracking-tight">A look around</h2>
+				<span class="font-mono text-sm text-white/60">{current + 1} / {shots.length}</span>
+			</div>
+			<Carousel.Root opts={{ loop: true }} setApi={(a) => (api = a)}>
+				<Carousel.Content class="py-8">
+					{#each shots as s (s.src)}
+						<Carousel.Item class="px-12">
+							<figure class="grid gap-3">
+								{@render browser(s.src, s.alt, true)}
+								<figcaption class="text-center text-sm text-white/75">{s.caption}</figcaption>
+							</figure>
+						</Carousel.Item>
+					{/each}
+				</Carousel.Content>
+				<Carousel.Previous class="hidden md:inline-flex" />
+				<Carousel.Next class="hidden md:inline-flex" />
+			</Carousel.Root>
+		</section>
+
+		<section class="rise grid gap-6 py-16 text-center">
+			<h2 class="text-2xl font-semibold tracking-tight">And the everyday things</h2>
+			<div class="mx-auto flex max-w-3xl flex-wrap justify-center gap-2">
+				{#each extras as x (x)}<Badge variant="outline" class="px-3 py-1 text-sm">{x}</Badge>{/each}
+			</div>
 		</section>
 	</main>
 
