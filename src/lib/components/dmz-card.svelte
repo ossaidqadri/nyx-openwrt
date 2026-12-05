@@ -49,7 +49,8 @@
 		<Card.Description>
 			Sends everything from the internet that no port forward claims to one device, for a game console
 			or a server that needs many ports. That device is then exposed to the whole internet: use port
-			forwards when you can.
+			forwards when you can. Services on the router itself that wait for incoming traffic without a port
+			forward, such as ZeroTier, may fall back to slower relays while the DMZ is on.
 		</Card.Description>
 		<Card.Action>
 			{#if on}<Badge>On: {who}</Badge>{:else}<Badge variant="outline">Off</Badge>{/if}

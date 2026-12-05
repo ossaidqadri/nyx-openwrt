@@ -11,6 +11,8 @@ export const dmzValues = (ip: string, enabled = true): Record<string, string> =>
 	proto: 'all',
 	target: 'DNAT',
 	dest_ip: ip,
+	// Devices at home reaching the public address should not land on the DMZ host.
+	reflection: '0',
 	...(enabled ? {} : { enabled: '0' })
 });
 
