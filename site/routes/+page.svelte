@@ -80,6 +80,43 @@
 				animation-range: contain calc(20% + var(--i) * var(--step)) contain
 					calc(23% + var(--i) * var(--step));
 			}
+			/* The overview screenshot grows to full size while pinned. */
+			.zoom {
+				height: 180vh;
+				view-timeline-name: --zoom;
+			}
+			.zoom-stage {
+				position: sticky;
+				top: 0;
+				min-height: 100svh;
+				display: grid;
+				place-items: center;
+			}
+			.zoom img {
+				animation: grow linear both;
+				animation-timeline: --zoom;
+				animation-range: contain 0% contain 60%;
+			}
+			/* A look around: pinned, the screenshots take turns as you scroll. */
+			.tour {
+				height: 420vh;
+				view-timeline-name: --tour;
+			}
+			.tour-stage {
+				position: sticky;
+				top: 0;
+				min-height: 100svh;
+				align-content: center;
+			}
+			.slides {
+				grid-template-columns: 1fr;
+			}
+			.slide {
+				grid-area: 1 / 1;
+				animation: turn linear both;
+				animation-timeline: --tour;
+				animation-range: contain calc(var(--i) * 25% - 5%) contain calc(var(--i) * 25% + 30%);
+			}
 			.rise {
 				animation: rise linear both;
 				animation-timeline: view();
@@ -103,6 +140,28 @@
 	@keyframes lit {
 		to {
 			opacity: 1;
+		}
+	}
+	@keyframes grow {
+		from {
+			scale: 0.7;
+			opacity: 0.5;
+			border-radius: 2rem;
+		}
+	}
+	@keyframes turn {
+		0% {
+			opacity: 0;
+			translate: 0 2rem;
+		}
+		15%,
+		85% {
+			opacity: 1;
+			translate: 0 0;
+		}
+		100% {
+			opacity: 0;
+			translate: 0 -2rem;
 		}
 	}
 	@keyframes rise {
@@ -173,14 +232,16 @@
 			</div>
 		</section>
 
-		<section>
-			<img
-				src="/screenshots/overview.jpg"
+		<section class="zoom">
+			<div class="zoom-stage">
+				<img
+					src="/screenshots/overview.jpg"
 				alt="Nyx overview page with a router's internet, system and memory cards"
 				width="1360"
 				height="840"
-				class="rise w-full rounded-xl border shadow-2xl"
-			/>
+					class="w-full rounded-xl border shadow-2xl"
+				/>
+			</div>
 		</section>
 
 		<Separator class="my-12" />
@@ -204,11 +265,12 @@
 
 		<Separator class="my-12" />
 
-		<section class="grid gap-6">
+		<section class="tour">
+			<div class="tour-stage grid gap-6">
 			<h2 class="text-2xl font-semibold tracking-tight">A look around</h2>
-			<div class="grid gap-6 md:grid-cols-2">
-				{#each shots as s (s.src)}
-					<figure class="rise grid gap-2">
+			<div class="slides grid gap-6 md:grid-cols-2">
+				{#each shots as s, i (s.src)}
+					<figure class="slide grid gap-2" style="--i: {i}">
 						<img
 							src={s.src}
 							alt={s.alt}
@@ -220,6 +282,7 @@
 						<figcaption class="text-sm text-white/75">{s.caption}</figcaption>
 					</figure>
 				{/each}
+			</div>
 			</div>
 		</section>
 
