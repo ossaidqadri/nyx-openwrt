@@ -6,6 +6,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import WifiQrDialog from '$lib/components/wifi-qr-dialog.svelte';
 	import { GUEST, guestPlan, guestSections } from '$lib/guest';
+	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { list, uci } from '$lib/uci';
@@ -54,11 +55,13 @@
 			throw new Error('invalid');
 		}
 		if (!g) return;
-		const ops = guestPlan({ network: g.network, firewall: g.firewall, radios, ssid: name, key });
+		const live = (await interfaces()).flatMap((n) => n.ipv4);
+		const ops = guestPlan({ network: g.network, firewall: g.firewall, radios, ssid: name, key, live });
 		await stage(async () => {
 			for (const o of ops)
 				if (o.op === 'add') await addSection(o.config, o.type, o.values, o.name);
-				else await setOptions(o.config, o.name, o.values);
+				else if (o.op === 'set') await setOptions(o.config, o.name, o.values);
+				else await deleteSection(o.config, o.name);
 		}, 'Guest network staged. Press Apply: Wi-Fi restarts for a few seconds.');
 	}
 	async function remove() {

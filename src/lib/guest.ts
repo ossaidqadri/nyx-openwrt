@@ -11,7 +11,8 @@ export type GuestOp =
 			name: string;
 			values: Record<string, string | string[]>;
 	  }
-	| { op: 'set'; config: string; name: string; values: Record<string, string | string[]> };
+	| { op: 'set'; config: string; name: string; values: Record<string, string | string[]> }
+	| { op: 'delete'; config: string; name: string };
 
 /** The first 192.168.N.1 (N from 2) that no interface uses yet. */
 export function freeSubnet(used: string[]): string | null {
@@ -28,6 +29,8 @@ export type GuestInput = {
 	radios: string[];
 	ssid: string;
 	key: string;
+	/** Addresses the router holds right now (`10.0.0.5/24`), DHCP uplinks included: uci has none for those. */
+	live: string[];
 };
 
 /**
@@ -35,10 +38,12 @@ export type GuestInput = {
  * nothing else on the router except DHCP and DNS, and clients that cannot see each other.
  */
 export function guestPlan(i: GuestInput): GuestOp[] {
-	const used = ofType(i.network, 'interface').flatMap((s) => {
-		const ip = list(s.v.ipaddr)[0];
-		return ip ? [ip.includes('/') ? ip : `${ip}/24`] : [];
-	});
+	const used = ofType(i.network, 'interface')
+		.flatMap((s) => {
+			const ip = list(s.v.ipaddr)[0];
+			return ip ? [ip.includes('/') ? ip : `${ip}/24`] : [];
+		})
+		.concat(i.live);
 	const ip = freeSubnet(used);
 	if (!ip) throw new Error('No free 192.168.x.0/24 subnet');
 	const zones = ofType(i.firewall, 'zone');
@@ -85,13 +90,21 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 		)
 	];
 	if (existing) {
-		if (!list(existing.v.network).includes(GUEST))
-			ops.push({
-				op: 'set',
-				config: 'firewall',
-				name: existing.name,
-				values: { network: [...list(existing.v.network), GUEST] }
-			});
+		// A zone that was already there may let guests in: make it internet-only like a new one.
+		ops.push({
+			op: 'set',
+			config: 'firewall',
+			name: existing.name,
+			values: {
+				network: [...new Set([...list(existing.v.network), GUEST])],
+				input: 'REJECT',
+				forward: 'REJECT'
+			}
+		});
+		for (const f of ofType(i.firewall, 'forwarding').filter(
+			(f) => f.v.src === GUEST && f.v.dest !== 'wan'
+		))
+			ops.push({ op: 'delete', config: 'firewall', name: f.name });
 	} else
 		ops.push({
 			op: 'add',
