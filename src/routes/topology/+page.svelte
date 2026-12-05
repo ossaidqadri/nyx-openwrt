@@ -1,6 +1,8 @@
 <script lang="ts">
 	import CableIcon from '@lucide/svelte/icons/cable';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
+	import ListIcon from '@lucide/svelte/icons/list';
+	import NetworkIcon from '@lucide/svelte/icons/network';
 	import RadioTowerIcon from '@lucide/svelte/icons/radio-tower';
 	import RouterIcon from '@lucide/svelte/icons/router';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -180,8 +182,8 @@
 			</InputGroup.Root>
 			<Tabs.Root bind:value={view}>
 				<Tabs.List>
-					<Tabs.Trigger value="map">Map</Tabs.Trigger>
-					<Tabs.Trigger value="list">List</Tabs.Trigger>
+					<Tabs.Trigger value="map" class="data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"><NetworkIcon />Map</Tabs.Trigger>
+					<Tabs.Trigger value="list" class="data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"><ListIcon />List</Tabs.Trigger>
 				</Tabs.List>
 			</Tabs.Root>
 		</Card.Header>
