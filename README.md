@@ -1,7 +1,7 @@
 <h1 align="center">Nyx</h1>
 <p align="center">A fast, plain-language admin UI for <a href="https://openwrt.org">OpenWrt</a>.<br>Static files, no extra daemon, runs alongside LuCI.</p>
 
-<p align="center"><b><a href="https://DEMO-URL-TBD/nyx/">Try the live demo</a></b> (a simulated router in your browser, nothing leaves the tab)</p>
+<p align="center"><b><a href="https://nyx-openwrt.ossaid.workers.dev/nyx/">Try the live demo</a></b> (a simulated router in your browser, nothing leaves the tab)</p>
 
 <p align="center">
   <img src="docs/screenshots/quick-setup.webp" alt="Nyx Quick setup wizard, dark theme" width="900">
