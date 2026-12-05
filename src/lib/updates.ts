@@ -62,3 +62,24 @@ export const fetchLatest = async (): Promise<Latest> => {
 	if (!r.ok) throw new Error(`HTTP ${r.status}`);
 	return r.json();
 };
+
+export type Notes = { version: string; sections: { title: string; items: string[] }[] };
+
+/** The "### New / Fixed" lists of a release body; the install line and changelog link below them are dropped. */
+export function parseNotes(version: string, body: string): Notes {
+	const sections: Notes['sections'] = [];
+	for (const line of body.split('\n')) {
+		const h = /^### (.+)$/.exec(line);
+		const li = /^- (.+)$/.exec(line);
+		if (h?.[1]) sections.push({ title: h[1], items: [] });
+		else if (li?.[1]) sections.at(-1)?.items.push(li[1]);
+	}
+	return { version, sections: sections.filter((x) => x.items.length) };
+}
+
+export async function fetchNotes(): Promise<Notes> {
+	const r = await fetch('https://api.github.com/repos/ossaidqadri/nyx-openwrt/releases/latest');
+	if (!r.ok) throw new Error(`HTTP ${r.status}`);
+	const j: { tag_name: string; body?: string } = await r.json();
+	return parseNotes(j.tag_name.replace(/^v/, ''), j.body ?? '');
+}

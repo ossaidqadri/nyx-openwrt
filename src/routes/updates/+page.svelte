@@ -6,6 +6,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import { poll } from '$lib/poll.svelte';
 	import { type Room, roomCheck } from '$lib/room';
 	import { packages } from '$lib/system';
@@ -13,10 +14,12 @@
 	import {
 		compareRelease,
 		fetchLatest,
+		fetchNotes,
 		growthKb,
 		imagePackages,
 		isCritical,
 		type Latest,
+		type Notes,
 		NYX,
 		parseUpgradable,
 		releaseVersion,
@@ -58,6 +61,12 @@
 	});
 
 	const total = $derived(up.data ? up.data.nyx.length + up.data.addons.length : 0);
+	let notes = $state<Notes | null>(null);
+	let notesOpen = $state(false);
+	async function showNotes() {
+		notesOpen = true;
+		notes ??= await fetchNotes().catch(() => null);
+	}
 	let busy = $state('');
 
 	async function room(names: string[]): Promise<Room> {
@@ -148,7 +157,7 @@
 			<Card.Title>Nyx</Card.Title>
 			<Card.Description>
 				Installed: {nyxNow ?? '…'}.
-				{#if up.data?.nyx[0]}New: {up.data.nyx[0].to}. <a class="underline" href="https://github.com/ossaidqadri/nyx-openwrt/releases/latest">What's new</a>{/if}
+				{#if up.data?.nyx[0]}New: {up.data.nyx[0].to}. <button type="button" class="underline" onclick={showNotes}>What's new</button>{/if}
 			</Card.Description>
 			{#if up.data?.nyx.length}
 				<Card.Action>
@@ -241,6 +250,30 @@
 		</details>
 	{/if}
 </div>
+
+<Dialog.Root bind:open={notesOpen}>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title>What's new in Nyx {notes?.version ?? ''}</Dialog.Title>
+		</Dialog.Header>
+		{#if !notes}
+			<p class="text-sm text-muted-foreground">Loading…</p>
+		{:else if !notes.sections.length}
+			<p class="text-sm text-muted-foreground">No notes for this release.</p>
+		{:else}
+			<div class="grid max-h-[60vh] gap-4 overflow-auto text-sm">
+				{#each notes.sections as sec (sec.title)}
+					<div>
+						<h3 class="mb-1 font-medium">{sec.title}</h3>
+						<ul class="list-disc space-y-1 pl-5 text-muted-foreground">
+							{#each sec.items as item (item)}<li>{item}</li>{/each}
+						</ul>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>
 
 <Confirm
 	bind:open

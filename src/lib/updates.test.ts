@@ -5,6 +5,7 @@ import {
 	growthKb,
 	imagePackages,
 	isCritical,
+	parseNotes,
 	parseUpgradable,
 	releaseVersion,
 	series
@@ -65,4 +66,16 @@ test('keeps wifi, internet and web UI parts out of one-click upgrades, whatever 
 		assert.equal(isCritical(n), true, n);
 	for (const n of ['zerotier', 'nyx-ui', 'zapret', 'https-dns-proxy'])
 		assert.equal(isCritical(n), false, n);
+});
+
+test('keeps the New and Fixed lists of a release and drops the install line and changelog link', () => {
+	const body =
+		'### New\n\n- One\n- Two\n\n### Fixed\n\n- Three\n\n**Install or upgrade:** `apk add x`\n\n**Full changelog:** https://x';
+	assert.deepEqual(parseNotes('0.30.0', body), {
+		version: '0.30.0',
+		sections: [
+			{ title: 'New', items: ['One', 'Two'] },
+			{ title: 'Fixed', items: ['Three'] }
+		]
+	});
 });
