@@ -12,6 +12,7 @@
 	import { quality } from '$lib/topology';
 	import { ofType, uci } from '$lib/uci';
 	import { addSection } from '$lib/uci-write';
+	import { toHostLabel } from '$lib/validate';
 
 	let { d, onpause, onbedtime }: { d: Device; onpause: () => void; onbedtime: () => void } = $props();
 
@@ -40,7 +41,11 @@
 	const mbit = (k?: number) => (k ? `${Math.round(k / 1000)} Mbit/s` : 'n/a');
 	const keep = () =>
 		stage(
-			() => addSection('dhcp', 'host', { name: d.name || d.mac.replaceAll(':', ''), mac: d.mac, ip: d.ip }),
+			() => {
+				// dnsmasq refuses a bad host name and DNS goes down for everyone, so only a clean one is written.
+				const name = toHostLabel(d.name);
+				return addSection('dhcp', 'host', { ...(name ? { name } : {}), mac: d.mac, ip: d.ip });
+			},
 			'Fixed address staged. Press Apply to make it live.'
 		);
 </script>

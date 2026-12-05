@@ -375,7 +375,8 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'luci.getVersion': () => ({ branch: 'mock', revision: '0' }),
 	'system.info': () => ({
 		uptime: 93784,
-		localtime: Math.floor(Date.now() / 1000),
+		// The router's wall clock: the visitor's own time zone, as a router set to it would report.
+		localtime: Math.floor(Date.now() / 1000) - new Date().getTimezoneOffset() * 60,
 		load: [6553, 3277, 1638],
 		memory: { total: 128e6, available: 61e6 },
 		root: { total: 15360, used: 9800, free: 5560 },
