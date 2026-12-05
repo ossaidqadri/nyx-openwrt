@@ -23,6 +23,20 @@
 	}));
 </script>
 
+<style>
+	/* Dusk: the opening of the otherdev sky (brown into navy into slate blue), fading into the page. */
+	.sky {
+		background: linear-gradient(
+			to bottom,
+			rgb(40 14 1) 0%,
+			rgb(24 38 68) 22%,
+			rgb(90 118 159) 52%,
+			color-mix(in oklab, rgb(90 118 159) 30%, var(--background)) 74%,
+			var(--background) 100%
+		);
+	}
+</style>
+
 <svelte:head>
 	<title>Nyx: a plain-language admin UI for OpenWrt</title>
 	<meta
@@ -39,10 +53,7 @@
 				style="left:{s.x}%;top:{s.y}%;width:{s.s}px;height:{s.s}px;opacity:{s.o}"
 			></span>
 		{/each}
-		<div
-			class="absolute inset-x-0 top-0 h-[40rem]"
-			style="background-image:radial-gradient(ellipse 80% 60% at 50% 0%, oklch(1 0 0 / 0.07), transparent 70%)"
-		></div>
+		<div class="sky absolute inset-x-0 top-0 -z-10 h-[60rem]"></div>
 	</div>
 
 	<header class="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
@@ -58,7 +69,7 @@
 			<h1 class="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
 				The OpenWrt admin page you can read
 			</h1>
-			<p class="max-w-2xl text-lg text-muted-foreground">
+			<p class="max-w-2xl text-lg text-white/80">
 				Nyx is a fast admin UI for OpenWrt. Plain labels, changes that undo themselves if they cut
 				you off, and about 2 MB on flash. It runs next to LuCI and needs no extra daemon.
 			</p>
@@ -66,7 +77,7 @@
 				<Button size="lg" href="/nyx/"><PlayIcon />Try the live demo</Button>
 				<Button size="lg" variant="outline" href="#install">Install on a router</Button>
 			</div>
-			<p class="text-sm text-muted-foreground">
+			<p class="text-sm text-white/80">
 				The demo runs a simulated router in your browser. Nothing you change leaves the tab.
 			</p>
 			<img
