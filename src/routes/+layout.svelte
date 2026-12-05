@@ -1,5 +1,6 @@
 <script lang="ts">
 	import './layout.css';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import { ModeWatcher, toggleMode } from 'mode-watcher';
@@ -52,7 +53,10 @@
 			<Sidebar.Trigger />
 			<Separator orientation="vertical" class="h-4" />
 			<h1 class="font-semibold">{titles[page.route.id ?? ''] ?? ''}</h1>
-			{#if import.meta.env.MODE === 'demo'}<Badge variant="secondary">Demo: simulated router</Badge>{/if}
+			{#if import.meta.env.MODE === 'demo'}
+				<Badge variant="secondary">Demo: simulated router</Badge>
+				<Button variant="ghost" size="sm" href="/"><ArrowLeftIcon />Project page</Button>
+			{/if}
 			<div class="ml-auto flex items-center gap-1">
 				<PageSearch />
 				<Button variant="ghost" onclick={logout}>Sign out</Button>
