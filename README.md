@@ -4,7 +4,7 @@
 <p align="center"><b><a href="https://DEMO-URL-TBD/nyx/">Try the live demo</a></b> (a simulated router in your browser, nothing leaves the tab)</p>
 
 <p align="center">
-  <img src="docs/screenshots/quick-setup.png" alt="Nyx Quick setup wizard, dark theme" width="900">
+  <img src="docs/screenshots/quick-setup.webp" alt="Nyx Quick setup wizard, dark theme" width="900">
 </p>
 
 - **Plain labels, raw values on demand.** "Drop silently" instead of `DROP`; switch on **Advanced mode** in the sidebar and every page and the router's own names appear. Basic mode keeps the menu short.
@@ -14,12 +14,12 @@
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/login.png" alt="Nyx sign-in page: a line-drawn router on a night sky, its status lights and the router model" width="440"></td>
-    <td><img src="docs/screenshots/overview.png" alt="Nyx overview with the detected router" width="440"></td>
+    <td><img src="docs/screenshots/login.webp" alt="Nyx sign-in page: a line-drawn router on a night sky, its status lights and the router model" width="440"></td>
+    <td><img src="docs/screenshots/overview.webp" alt="Nyx overview with the detected router" width="440"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/realtime-graphs.png" alt="Nyx realtime graphs, dark theme" width="440"></td>
-    <td><img src="docs/screenshots/firewall-light.png" alt="Nyx firewall page, light theme" width="440"></td>
+    <td><img src="docs/screenshots/realtime-graphs.webp" alt="Nyx realtime graphs, dark theme" width="440"></td>
+    <td><img src="docs/screenshots/firewall-light.webp" alt="Nyx firewall page, light theme" width="440"></td>
   </tr>
 </table>
 
