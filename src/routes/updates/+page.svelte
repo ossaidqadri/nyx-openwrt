@@ -15,6 +15,7 @@
 		fetchLatest,
 		growthKb,
 		imagePackages,
+		isCritical,
 		type Latest,
 		NYX,
 		parseUpgradable,
@@ -28,11 +29,12 @@
 		if (!r) throw new Error('read permission file not installed');
 		const db = await call<{ data: string }>('file', 'read', { path: '/rom/lib/apk/db/installed' }).catch(() => null);
 		const image = imagePackages(db?.data ?? '');
+		const firmwarePart = (n: string) => image.has(n) || isCritical(n);
 		const all = parseUpgradable(r.stdout ?? '');
 		return {
 			nyx: all.filter((u) => NYX.includes(u.name)),
-			addons: all.filter((u) => !NYX.includes(u.name) && !image.has(u.name)),
-			base: all.filter((u) => !NYX.includes(u.name) && image.has(u.name))
+			addons: all.filter((u) => !NYX.includes(u.name) && !firmwarePart(u.name)),
+			base: all.filter((u) => !NYX.includes(u.name) && firmwarePart(u.name))
 		};
 	}
 
@@ -227,7 +229,7 @@
 		<details class="rounded-3xl border p-4 text-sm">
 			<summary class="cursor-pointer font-medium">Included with your firmware: {up.data.base.length} newer builds</summary>
 			<p class="mt-3 text-muted-foreground">
-				These come with OpenWrt (Wi-Fi, internet, DNS, the web server). They arrive together in a firmware update. Updating them one by
+				These come with OpenWrt, or run your Wi-Fi, internet, DNS or web pages (LuCI included, which must be updated as one set). They arrive together in a firmware update. Updating them one by
 				one can cut Wi-Fi or internet partway, so Nyx leaves them alone.
 			</p>
 			<p class="mt-2 font-mono text-xs text-muted-foreground">{up.data.base.map((u) => u.name).join(', ')}</p>

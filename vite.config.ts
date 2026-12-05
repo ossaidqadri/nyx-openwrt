@@ -39,7 +39,7 @@ export default defineConfig(({ mode, command }) => {
 							'script-src': ['self'],
 							'style-src': ['self', 'unsafe-inline'],
 							'img-src': ['self', 'data:', 'blob:'],
-							'connect-src': ['self'],
+							'connect-src': ['self', 'https://downloads.openwrt.org'], // the Updates page reads the latest release number
 							'object-src': ['none'],
 							'base-uri': ['self'],
 							'form-action': ['self']

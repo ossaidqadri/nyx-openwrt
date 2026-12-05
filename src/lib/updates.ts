@@ -32,6 +32,12 @@ export function growthKb(names: string[], available: Sized[], installed: Sized[]
 	return sum;
 }
 
+/** Parts that carry the router's internet, Wi-Fi, DNS, login or web UI. Upgrading one alone restarts it mid-update, wherever it came from (a swapped wpad is not in the image). */
+export const isCritical = (name: string) =>
+	/^(wpad|hostapd|wpa-|ppp|dnsmasq|uhttpd|dropbear|netifd|firewall|nftables|rpcd|ubus|ubox|procd|odhcp|base-files|busybox|libc|musl|kernel|kmod-|luci|libubox|libubus|libmbed|mbedtls|apk|openwrt-keyring)/.test(
+		name
+	);
+
 export const NYX = ['nyx-ui', 'nyx-ui-write'];
 
 const triple = (v: string) => v.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];

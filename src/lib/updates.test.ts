@@ -4,6 +4,7 @@ import {
 	compareRelease,
 	growthKb,
 	imagePackages,
+	isCritical,
 	parseUpgradable,
 	releaseVersion,
 	series
@@ -51,4 +52,17 @@ test('upgrade growth is new minus old size, never negative, unknown when a size 
 	];
 	assert.equal(growthKb(['x', 'y'], a, i), 20);
 	assert.equal(growthKb(['x'], a, [{ name: 'x' }]), undefined);
+});
+
+test('keeps wifi, internet and web UI parts out of one-click upgrades, whatever their origin', () => {
+	for (const n of [
+		'wpad-mbedtls',
+		'ppp-mod-pppoe',
+		'luci-app-nlbwmon',
+		'dnsmasq',
+		'kmod-ath10k-ct'
+	])
+		assert.equal(isCritical(n), true, n);
+	for (const n of ['zerotier', 'nyx-ui', 'zapret', 'https-dns-proxy'])
+		assert.equal(isCritical(n), false, n);
 });
