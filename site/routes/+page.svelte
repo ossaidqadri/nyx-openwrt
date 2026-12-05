@@ -28,6 +28,9 @@
 			' '
 		);
 
+	// Screenshots are 2560x1600 (1280x800 at 2x).
+	const SHOT = { width: 1280, height: 800 };
+
 	const stars = Array.from({ length: 80 }, () => ({
 		x: rnd() * 100,
 		y: rnd() * 100,
@@ -99,7 +102,7 @@
 				display: grid;
 				place-items: center;
 			}
-			.zoom img {
+			.zoom-shot {
 				animation: grow linear both;
 				animation-timeline: --zoom;
 				animation-range: contain 0% contain 60%;
@@ -153,7 +156,6 @@
 		from {
 			scale: 0.7;
 			opacity: 0.5;
-			border-radius: 2rem;
 		}
 	}
 	@keyframes turn {
@@ -177,6 +179,12 @@
 			translate: 0 4rem;
 		}
 	}
+	/* Deep shadow plus a faint slate glow from the sky's horizon colour. */
+	.window {
+		box-shadow:
+			0 30px 80px -20px rgb(0 0 0 / 0.7),
+			0 0 60px -10px rgb(90 118 159 / 0.35);
+	}
 	/* Hairline figures sit on the card, in the theme's greys. */
 	.figure {
 		--hairline-plate: var(--card);
@@ -190,6 +198,20 @@
 		mask-image: linear-gradient(to bottom, #000 40%, transparent);
 	}
 </style>
+
+{#snippet browser(src: string, alt: string, lazy = false)}
+	<!-- A plain browser window around each screenshot, so it reads as the app, not a picture of it. -->
+	<div class="window overflow-hidden rounded-xl border border-white/15 bg-card">
+		<div aria-hidden="true" class="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
+			<div class="flex gap-1.5">
+				{#each [0, 1, 2] as d (d)}<span class="size-2.5 rounded-full bg-white/20"></span>{/each}
+			</div>
+			<span class="mx-auto rounded-md bg-white/5 px-3 py-0.5 font-mono text-xs text-white/55">router.lan/nyx/</span>
+			<span class="w-[2.625rem]"></span>
+		</div>
+		<img {src} {alt} {...SHOT} loading={lazy ? 'lazy' : 'eager'} class="block w-full" />
+	</div>
+{/snippet}
 
 <svelte:head>
 	<title>Nyx: a plain-language admin UI for OpenWrt</title>
@@ -249,13 +271,9 @@
 
 		<section class="zoom">
 			<div class="zoom-stage">
-				<img
-					src="/screenshots/overview.jpg"
-				alt="Nyx overview page with a router's internet, system and memory cards"
-				width="1360"
-				height="840"
-					class="w-full rounded-xl border shadow-2xl"
-				/>
+				<div class="zoom-shot w-full">
+					{@render browser('/screenshots/overview.webp', "Nyx overview page with a router's internet, system and memory cards")}
+				</div>
 			</div>
 		</section>
 
@@ -277,22 +295,15 @@
 
 		<section class="tour">
 			<div class="tour-stage grid gap-6">
-			<h2 class="text-2xl font-semibold tracking-tight">A look around</h2>
-			<div class="slides grid gap-6 md:grid-cols-2">
-				{#each shots as s, i (s.src)}
-					<figure class="slide grid gap-2" style="--i: {i}">
-						<img
-							src={s.src}
-							alt={s.alt}
-							width="1360"
-							height="840"
-							loading="lazy"
-							class="rounded-lg border"
-						/>
-						<figcaption class="text-sm text-white/75">{s.caption}</figcaption>
-					</figure>
-				{/each}
-			</div>
+				<h2 class="text-2xl font-semibold tracking-tight">A look around</h2>
+				<div class="slides grid gap-8 md:grid-cols-2">
+					{#each shots as s, i (s.src)}
+						<figure class="slide grid gap-3" style="--i: {i}">
+							{@render browser(s.src, s.alt, true)}
+							<figcaption class="text-center text-sm text-white/75">{s.caption}</figcaption>
+						</figure>
+					{/each}
+				</div>
 			</div>
 		</section>
 

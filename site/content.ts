@@ -46,22 +46,22 @@ export const extras = [
 
 export const shots = [
 	{
-		src: '/screenshots/wifiqr.jpg',
+		src: '/screenshots/wifiqr.webp',
 		alt: 'Nyx Wi-Fi page with a QR code to join a network',
 		caption: 'A QR code to join any Wi-Fi network.'
 	},
 	{
-		src: '/screenshots/devices.jpg',
+		src: '/screenshots/devices.webp',
 		alt: 'Nyx devices page',
 		caption: 'Who is connected, and a pause or bedtime for each device.'
 	},
 	{
-		src: '/screenshots/topology.jpg',
+		src: '/screenshots/topology.webp',
 		alt: 'Nyx network map',
 		caption: 'A map of internet, router, bands and devices.'
 	},
 	{
-		src: '/screenshots/graphs.jpg',
+		src: '/screenshots/graphs.webp',
 		alt: 'Nyx realtime graphs',
 		caption: 'Realtime graphs of traffic, load and connections.'
 	}
