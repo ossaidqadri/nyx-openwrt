@@ -224,6 +224,7 @@
 					</div>
 				{/snippet}
 				{@render node(RouterIcon, m.router.name || 'Router', [m.router.model, m.router.firmware].filter(Boolean).join(', '), { body: routerBody, glow: true })}
+				{#if columns.length}{@render link(m.internet.online)}{/if}
 
 				<div class="flex justify-center">
 					{#each columns as col, i (col.key)}
