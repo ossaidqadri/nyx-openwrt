@@ -516,56 +516,62 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				? 'Error: syntax error, unexpected BAD'
 				: '',
 		stdout:
-			command === '/usr/bin/apk'
-				? [
-						'nyx-ui-0.28.0-r1 noarch {nyx-ui} (MIT) [upgradable from: nyx-ui-0.27.0-r1]',
-						'nyx-ui-write-0.28.0-r1 noarch {nyx-ui} (MIT) [upgradable from: nyx-ui-write-0.27.0-r1]',
-						'zerotier-1.16.4-r1 mips_24kc {zerotier} (BUSL) [upgradable from: zerotier-1.16.2-r1]',
-						'dnsmasq-2.93-r4 mips_24kc {dnsmasq} (GPL-2.0) [upgradable from: dnsmasq-2.93-r2]'
-					].join('\n')
-				: command === '/bin/tar'
-					? 'etc/config/network\netc/config/wireless\n'
-					: command === '/usr/sbin/nlbw'
-						? JSON.stringify({
-								columns: ['mac', 'ip', 'rx_bytes', 'tx_bytes'],
-								data: [
-									['AA:BB:CC:00:00:11', '192.168.1.101', 8.4e9, 2.1e8],
-									['AA:BB:CC:00:00:13', '192.168.1.103', 3.2e9, 9.5e8],
-									['AA:BB:CC:00:00:12', '192.168.1.102', 1.1e9, 6.3e8],
-									['00:11:22:33:44:55', '192.168.1.50', 2.4e7, 1.2e7]
-								]
-							})
-						: command === '/usr/libexec/package-manager-call'
-							? params[0] === 'list-installed'
-								? JSON.stringify([
-										{ name: 'nyx-ui', version: '0.27.0-r1', 'installed-size': 1579056 },
-										{ name: 'nyx-ui-write', version: '0.27.0-r1', 'installed-size': 20000 },
-										{ name: 'zerotier', version: '1.16.2-r1', 'installed-size': 1400000 }
-									])
-								: params[0] === 'list-available'
+			command === '/usr/bin/apk' && params[0] === 'query'
+				? JSON.stringify(
+						params
+							.filter((n) => /^[a-z]/.test(n) && !n.startsWith('name'))
+							.map((name) => ({ name, 'installed-size': 1500000 }))
+					)
+				: command === '/usr/bin/apk'
+					? [
+							'nyx-ui-0.28.0-r1 noarch {nyx-ui} (MIT) [upgradable from: nyx-ui-0.27.0-r1]',
+							'nyx-ui-write-0.28.0-r1 noarch {nyx-ui} (MIT) [upgradable from: nyx-ui-write-0.27.0-r1]',
+							'zerotier-1.16.4-r1 mips_24kc {zerotier} (BUSL) [upgradable from: zerotier-1.16.2-r1]',
+							'dnsmasq-2.93-r4 mips_24kc {dnsmasq} (GPL-2.0) [upgradable from: dnsmasq-2.93-r2]'
+						].join('\n')
+					: command === '/bin/tar'
+						? 'etc/config/network\netc/config/wireless\n'
+						: command === '/usr/sbin/nlbw'
+							? JSON.stringify({
+									columns: ['mac', 'ip', 'rx_bytes', 'tx_bytes'],
+									data: [
+										['AA:BB:CC:00:00:11', '192.168.1.101', 8.4e9, 2.1e8],
+										['AA:BB:CC:00:00:13', '192.168.1.103', 3.2e9, 9.5e8],
+										['AA:BB:CC:00:00:12', '192.168.1.102', 1.1e9, 6.3e8],
+										['00:11:22:33:44:55', '192.168.1.50', 2.4e7, 1.2e7]
+									]
+								})
+							: command === '/usr/libexec/package-manager-call'
+								? params[0] === 'list-installed'
 									? JSON.stringify([
-											{ name: 'nyx-ui', version: '0.28.0-r1', 'installed-size': 1590000 },
-											{ name: 'nyx-ui-write', version: '0.28.0-r1', 'installed-size': 20000 },
-											{ name: 'zerotier', version: '1.16.4-r1', 'installed-size': 1410000 },
-											{
-												name: 'tcpdump',
-												version: '4.99',
-												description: 'Network packet capture',
-												'installed-size': 420000
-											},
-											{
-												name: 'bigdemo',
-												version: '1.0',
-												description: 'A package too large for the demo flash',
-												'installed-size': 6291456
-											}
+											{ name: 'nyx-ui', version: '0.27.0-r1', 'installed-size': 1579056 },
+											{ name: 'nyx-ui-write', version: '0.27.0-r1', 'installed-size': 20000 },
+											{ name: 'zerotier', version: '1.16.2-r1', 'installed-size': 1400000 }
 										])
-									: JSON.stringify({ code: 0 })
-							: command === '/usr/bin/nslookup'
-								? 'Name: openwrt.org\nAddress: 203.0.113.80\n'
-								: command === '/bin/dmesg'
-									? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
-									: `mock ${command} ${params.join(' ')}\n`
+									: params[0] === 'list-available'
+										? JSON.stringify([
+												{ name: 'nyx-ui', version: '0.28.0-r1', 'installed-size': 1590000 },
+												{ name: 'nyx-ui-write', version: '0.28.0-r1', 'installed-size': 20000 },
+												{ name: 'zerotier', version: '1.16.4-r1', 'installed-size': 1410000 },
+												{
+													name: 'tcpdump',
+													version: '4.99',
+													description: 'Network packet capture',
+													'installed-size': 420000
+												},
+												{
+													name: 'bigdemo',
+													version: '1.0',
+													description: 'A package too large for the demo flash',
+													'installed-size': 6291456
+												}
+											])
+										: JSON.stringify({ code: 0 })
+								: command === '/usr/bin/nslookup'
+									? 'Name: openwrt.org\nAddress: 203.0.113.80\n'
+									: command === '/bin/dmesg'
+										? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
+										: `mock ${command} ${params.join(' ')}\n`
 	}),
 	'luci.getMountPoints': () => ({
 		result: [

@@ -38,6 +38,8 @@
 				"/usr/sbin/nlbw -c json -g mac,ip": ["exec"],
 				"/bin/dmesg -r": ["exec"],
 				"/usr/bin/apk list -u": ["exec"],
+				"/usr/bin/apk query --fields name,installed-size --format json --installed *": ["exec"],
+				"/usr/bin/apk query --fields name,installed-size --format json --available *": ["exec"],
 				"/rom/lib/apk/db/installed": ["read"],
 				"/etc/apk/keys": ["list"],
 				"/etc/nftables.d/30-nyx-custom.nft": ["read"],

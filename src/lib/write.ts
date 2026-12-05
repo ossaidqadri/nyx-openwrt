@@ -28,8 +28,26 @@ export const validPackage = (n: string) => /^[a-z0-9][a-z0-9._+-]*$/.test(n);
 export const installPackage = (name: string) => pm('install', name);
 export const removePackage = (name: string) => pm('remove', name);
 export const upgradePackages = (...names: string[]) => pm('upgrade', ...names);
-export const installedPackages = async () =>
-	parseAvailable((await pm('list-installed')).stdout ?? '', validPackage);
+/** Installed sizes of just these packages. The full package lists are too big for one rpcd call (11 MB), so ask apk about the few names. */
+export async function packageSizes(which: 'installed' | 'available', names: string[]) {
+	const r = await call<{ stdout?: string }>('file', 'exec', {
+		command: '/usr/bin/apk',
+		params: [
+			'query',
+			'--fields',
+			'name,installed-size',
+			'--format',
+			'json',
+			`--${which}`,
+			...names.filter(validPackage)
+		]
+	});
+	const rows: { name: string; 'installed-size'?: number }[] = JSON.parse(r.stdout || '[]');
+	return rows.map((p) => ({
+		name: p.name,
+		sizeKb: p['installed-size'] ? Math.ceil(p['installed-size'] / 1024) : undefined
+	}));
+}
 export const updateLists = () => pm('update');
 export const availablePackages = async () =>
 	parseAvailable((await pm('list-available')).stdout ?? '', validPackage);

@@ -42,8 +42,7 @@
 		"read": {
 			"cgi-io": ["backup"],
 			"file": {
-				"/usr/libexec/package-manager-call list-available": ["exec"],
-				"/usr/libexec/package-manager-call list-installed": ["exec"]
+				"/usr/libexec/package-manager-call list-available": ["exec"]
 			}
 		}
 	}

@@ -25,7 +25,7 @@
 		releaseVersion,
 		series
 	} from '$lib/updates';
-	import { availablePackages, downloadBackup, installedPackages, updateLists, upgradePackages, validPackage } from '$lib/write';
+	import { downloadBackup, packageSizes, updateLists, upgradePackages, validPackage } from '$lib/write';
 
 	async function loadUpgrades() {
 		const r = await exec('/usr/bin/apk', ['list', '-u']);
@@ -72,8 +72,8 @@
 	async function room(names: string[]): Promise<Room> {
 		const [free, avail, inst] = await Promise.all([
 			sysInfo().then((s) => s.root.free),
-			availablePackages(),
-			installedPackages()
+			packageSizes('available', names),
+			packageSizes('installed', names)
 		]);
 		return roomCheck(free, growthKb(names, avail, inst));
 	}
@@ -100,13 +100,13 @@
 			if (res.code !== 0) return void toast.error(`Update failed. ${(res.stderr || res.stdout || '').slice(0, 200)}`);
 			toast.success('Nyx updated, reloading…');
 			setTimeout(() => location.reload(), 1200); // the open page's chunks were replaced
-		} catch {
+		} catch (e) {
 			// The package's own post-upgrade step reloads rpcd, which can cut this very call after the upgrade worked.
 			const after = (await packages().catch(() => null))?.find((p) => p.name === 'nyx-ui')?.version;
 			if (after && after !== nyxNow) {
 				toast.success('Nyx updated, reloading…');
 				setTimeout(() => location.reload(), 1200);
-			} else toast.error('Not allowed (write access not installed?)');
+			} else toast.error(`Update failed: ${e instanceof Error ? e.message : 'unknown error'}`);
 		} finally {
 			busy = '';
 		}
@@ -159,11 +159,14 @@
 				Installed: {nyxNow ?? '…'}.
 				{#if up.data?.nyx[0]}New: {up.data.nyx[0].to}. <button type="button" class="underline" onclick={showNotes}>What's new</button>{/if}
 			</Card.Description>
-			{#if up.data?.nyx.length}
-				<Card.Action>
+			<Card.Action class="flex gap-2">
+				<Button size="sm" variant="outline" onclick={check} disabled={busy === 'check'}>
+					{busy === 'check' ? 'Checking…' : 'Check again'}
+				</Button>
+				{#if up.data?.nyx.length}
 					<Button size="sm" onclick={updateNyx} disabled={busy === 'nyx'}>{busy === 'nyx' ? 'Updating…' : 'Update Nyx'}</Button>
-				</Card.Action>
-			{/if}
+				{/if}
+			</Card.Action>
 		</Card.Header>
 		{#if up.data && !up.data.nyx.length}
 			<Card.Content><Badge variant="secondary">Up to date</Badge></Card.Content>
