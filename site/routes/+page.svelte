@@ -24,16 +24,20 @@
 </script>
 
 <style>
-	/* Dusk: the opening of the otherdev sky (brown into navy into slate blue), fading into the page. */
+	/* Dusk over the whole page: the otherdev sky's opening (brown into navy), lightening to a slate-blue
+	   horizon at the bottom. Fixed lengths at the top keep the hero on the dark part. */
 	.sky {
 		background: linear-gradient(
 			to bottom,
-			rgb(40 14 1) 0%,
-			rgb(24 38 68) 22%,
-			rgb(90 118 159) 52%,
-			color-mix(in oklab, rgb(90 118 159) 30%, var(--background)) 74%,
-			var(--background) 100%
+			rgb(40 14 1) 0rem,
+			rgb(24 38 68) 12rem,
+			rgb(24 38 68) 40%,
+			rgb(90 118 159) 100%
 		);
+	}
+	/* Stars only in the dark part. */
+	.stars {
+		mask-image: linear-gradient(to bottom, #000 40%, transparent);
 	}
 </style>
 
@@ -45,15 +49,14 @@
 	/>
 </svelte:head>
 
-<div class="relative isolate overflow-hidden bg-background text-foreground">
-	<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+<div class="sky relative isolate overflow-hidden text-foreground">
+	<div aria-hidden="true" class="stars pointer-events-none absolute inset-x-0 top-0 -z-10 h-[50rem]">
 		{#each stars as s, i (i)}
 			<span
 				class="absolute rounded-full bg-white"
 				style="left:{s.x}%;top:{s.y}%;width:{s.s}px;height:{s.s}px;opacity:{s.o}"
 			></span>
 		{/each}
-		<div class="sky absolute inset-x-0 top-0 -z-10 h-[60rem]"></div>
 	</div>
 
 	<header class="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
@@ -123,7 +126,7 @@
 							loading="lazy"
 							class="rounded-lg border"
 						/>
-						<figcaption class="text-sm text-muted-foreground">{s.caption}</figcaption>
+						<figcaption class="text-sm text-white/75">{s.caption}</figcaption>
 					</figure>
 				{/each}
 			</div>
@@ -133,7 +136,7 @@
 
 		<section id="install" class="grid gap-4">
 			<h2 class="text-2xl font-semibold tracking-tight">Install on a router</h2>
-			<p class="text-muted-foreground">
+			<p class="text-white/75">
 				Each tagged release is a signed apk feed. Check <code>df -h /overlay</code> first: the UI
 				takes about 2 MB.
 			</p>
@@ -142,7 +145,7 @@
 					<pre class="overflow-x-auto font-mono text-sm leading-relaxed">{install}</pre>
 				</Card.Content>
 			</Card.Root>
-			<p class="text-muted-foreground">
+			<p class="text-white/75">
 				Then open <code>https://&lt;router&gt;/nyx/</code>. <code>nyx-ui-write</code> is the opt-in
 				write permission; without it every page loads but nothing can be edited. Developed against
 				OpenWrt 25.12; other targets are untested.
@@ -150,7 +153,7 @@
 		</section>
 	</main>
 
-	<footer class="border-t border-white/10 py-8 text-center text-sm text-muted-foreground">
+	<footer class="border-t py-8 text-center text-sm text-white/75">
 		MIT licence ·
 		<a class="underline underline-offset-4" href={GITHUB}>github.com/ossaidqadri/nyx-openwrt</a>
 	</footer>
