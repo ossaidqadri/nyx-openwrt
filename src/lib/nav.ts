@@ -33,6 +33,7 @@ import StethoscopeIcon from '@lucide/svelte/icons/stethoscope';
 import TerminalIcon from '@lucide/svelte/icons/terminal';
 import WaypointsIcon from '@lucide/svelte/icons/waypoints';
 import WifiIcon from '@lucide/svelte/icons/wifi';
+import WorkflowIcon from '@lucide/svelte/icons/workflow';
 
 import type { Component } from 'svelte';
 
@@ -70,6 +71,7 @@ export const nav: NavGroup[] = [
 			{ href: '/internet', label: 'Internet connection', icon: GlobeIcon, config: 'network' },
 			{ href: '/wifi', label: 'Wi-Fi', icon: WifiIcon, config: 'wireless' },
 			{ href: '/devices', label: 'Devices', icon: MonitorSmartphoneIcon },
+			{ href: '/topology', label: 'Network map', icon: WorkflowIcon },
 			{ href: '/mesh', label: 'Mesh', icon: RadioTowerIcon, config: 'meshkeeper' },
 			{ href: '/dhcp', label: 'DHCP and DNS', icon: BookUserIcon, config: 'dhcp' },
 			{
@@ -139,6 +141,7 @@ const BASIC = new Set([
 	'Internet connection',
 	'Wi-Fi',
 	'Devices',
+	'Network map',
 	'Diagnostics',
 	'Bandwidth',
 	'System',
