@@ -6,6 +6,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { checkConnection, type Probe, type Step } from '$lib/connection';
 	import { call } from '$lib/ubus.svelte';
+	import { uci } from '$lib/uci';
 
 	const probe: Probe = {
 		uplink: async () => {
@@ -20,13 +21,15 @@
 		carrier: async (device) =>
 			(await call<{ carrier?: boolean }>('network.device', 'status', { name: device })).carrier !==
 			false,
-		// OpenWrt's default name for the internet interface; other setups skip the cable step.
-		wanDevice: async () => {
-			const { interface: all } = await call<{ interface: { interface: string; device?: string }[] }>(
-				'network.interface',
-				'dump'
-			);
-			return all.find((i) => i.interface === 'wan')?.device;
+		wanPort: async () => {
+			const [wireless, dump] = await Promise.all([
+				uci('wireless'),
+				call<{ interface: { interface: string; device?: string }[] }>('network.interface', 'dump')
+			]);
+			const sta = wireless.find((s) => s.type === 'wifi-iface' && s.v.mode === 'sta' && s.v.disabled !== '1');
+			if (sta) return { wifi: String(sta.v.ssid ?? 'the uplink network') };
+			// OpenWrt's default name for the wired internet interface; other setups skip the cable step.
+			return { device: dump.interface.find((i) => i.interface === 'wan')?.device };
 		},
 		exec
 	};

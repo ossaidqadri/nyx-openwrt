@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ADVICE, checkConnection, classifyWan, type Probe, STEPS, wanNotice } from './connection';
+import {
+	ADVICE,
+	checkConnection,
+	classifyWan,
+	OFFLINE,
+	type Probe,
+	STEPS,
+	wanNotice
+} from './connection';
 
 test('classifies the WAN address', () => {
 	assert.equal(classifyWan('100.80.1.2'), 'cgnat');
@@ -27,7 +35,7 @@ test('only shared and double NAT get a notice', () => {
 const probe = (over: Partial<Record<string, unknown>> = {}): Probe => ({
 	uplink: async () => ({ device: 'eth0', ip: '203.0.113.9', gateway: '203.0.113.1' }),
 	carrier: async () => true,
-	wanDevice: async () => 'eth0.2',
+	wanPort: async () => ({ device: 'eth0.2' }),
 	exec: async (cmd, args) => {
 		if (cmd === '/usr/bin/nslookup') return { code: 0, stdout: 'Address: 1.2.3.4' };
 		const bad = (over.bad as string[] | undefined) ?? [];
@@ -46,9 +54,10 @@ test('all steps pass; the gateway is not pinged when the internet answers', asyn
 });
 
 test('a failure stops the check with its advice; the gateway narrows an internet failure', async () => {
+	// Gateway silent too: it may just drop ping, so no blame on it, only neutral advice.
 	const gw = await checkConnection(probe({ bad: ['1.1.1.1', '203.0.113.1'] }));
-	assert.deepEqual(ids(gw), ['link:true', 'address:true', 'gateway:false']);
-	assert.equal(gw.at(-1)?.advice, ADVICE.gateway);
+	assert.deepEqual(ids(gw), ['link:true', 'address:true', 'internet:false']);
+	assert.equal(gw.at(-1)?.advice, OFFLINE);
 	const net = await checkConnection(probe({ bad: ['1.1.1.1'] }));
 	assert.deepEqual(ids(net), ['link:true', 'address:true', 'gateway:true', 'internet:false']);
 	assert.equal(net.at(-1)?.advice, ADVICE.internet);
@@ -74,12 +83,17 @@ test('no uplink: the real internet port is checked, or the link step is skipped 
 	const noaddr = await checkConnection(probe({ uplink: async () => null }));
 	assert.deepEqual(ids(noaddr), ['link:true', 'address:false']);
 	const unknown = await checkConnection(
-		probe({ uplink: async () => null, wanDevice: async () => undefined })
+		probe({ uplink: async () => null, wanPort: async () => ({}) })
 	);
 	assert.deepEqual(ids(unknown), ['address:false']);
+	const wifi = await checkConnection(
+		probe({ uplink: async () => null, wanPort: async () => ({ wifi: 'Cafe', device: 'eth0.2' }) })
+	);
+	assert.deepEqual(ids(wifi), ['wifi:false']);
+	assert.equal(wifi[0]?.detail, 'Cafe');
 });
 
 test('a denied ping counts as a failed step, not a crash', async () => {
 	const r = await checkConnection(probe({ exec: async () => null }));
-	assert.equal(ids(r).at(-1), 'gateway:false');
+	assert.equal(ids(r).at(-1), 'internet:false');
 });
