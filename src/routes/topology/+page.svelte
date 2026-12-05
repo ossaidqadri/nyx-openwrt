@@ -1,62 +1,340 @@
 <script lang="ts">
-	import { board, devices, radios, uplink } from '$lib/api';
+	import CableIcon from '@lucide/svelte/icons/cable';
+	import GlobeIcon from '@lucide/svelte/icons/globe';
+	import RadioTowerIcon from '@lucide/svelte/icons/radio-tower';
+	import RouterIcon from '@lucide/svelte/icons/router';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import SignalHighIcon from '@lucide/svelte/icons/signal-high';
+	import SignalLowIcon from '@lucide/svelte/icons/signal-low';
+	import SignalMediumIcon from '@lucide/svelte/icons/signal-medium';
+	import WifiIcon from '@lucide/svelte/icons/wifi';
+	import type { Component, Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { board, devices, radios, sysInfo, uplink } from '$lib/api';
 	import { Badge } from '$lib/components/ui/badge';
+	import { buttonVariants } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import * as InputGroup from '$lib/components/ui/input-group';
+	import * as Popover from '$lib/components/ui/popover';
+	import { Progress } from '$lib/components/ui/progress';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import * as Tabs from '$lib/components/ui/tabs';
+	import { duration } from '$lib/format';
+	import { mesh } from '$lib/mesh';
+	import { netName } from '$lib/names.svelte';
+	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
-	import { buildTopology, countDevices, type TopoNode } from '$lib/topology';
+	import { buildMap, type MapBand, type MapDevice, type MapSatellite, type Quality } from '$lib/topology';
+	import { cn } from '$lib/utils';
 
-	const topo = poll(
+	const map = poll(
 		'Network map',
 		async () => {
-			const [up, b, r, d] = await Promise.all([uplink(), board(), radios(), devices()]);
-			return buildTopology({
-				uplink: up && { name: up.name, ip: up['ipv4-address']?.[0]?.address },
-				routerName: b.hostname || b.model,
+			const [up, b, info, r, d, nets] = await Promise.all([
+				uplink(),
+				board(),
+				sysInfo(),
+				radios(),
+				devices(),
+				interfaces()
+			]);
+			const m = await mesh(d).catch(() => null);
+			return buildMap({
+				uplink: up && { name: up.name, proto: nets.find((n) => n.name === up.name)?.proto, ip: up['ipv4-address']?.[0]?.address, device: up.l3_device },
+				router: {
+					name: b.hostname,
+					model: b.model,
+					firmware: b.release.description,
+					uptime: info.uptime,
+					memPct: Math.round(((info.memory.total - info.memory.available) / info.memory.total) * 100)
+				},
 				radios: r,
-				devices: d
+				devices: d,
+				networks: nets.flatMap((n) => n.ipv4.map((cidr) => ({ name: n.name, cidr }))),
+				satellites: m?.running ? m.satellites : [],
+				satelliteDevices: m?.running ? m.clients : []
 			});
 		},
 		10000
 	);
-	const kindLabel: Record<TopoNode['kind'], string> = {
-		internet: 'Internet',
-		router: 'Router',
-		band: 'Wi-Fi',
-		wired: 'Cable',
-		device: 'Device'
+
+	let view = $state('map');
+	let query = $state('');
+	const q = $derived(query.trim().toLowerCase());
+	const hit = (d: MapDevice) =>
+		!q || [d.name, d.ip, d.mac].some((v) => v.toLowerCase().includes(q));
+	const wiredCount = $derived(map.data?.wired.reduce((n, w) => n + w.devices.length, 0) ?? 0);
+
+	const QUALITY: Record<Quality, { word: string; icon: Component; tone: string }> = {
+		great: { word: 'Strong signal', icon: SignalHighIcon, tone: 'text-emerald-500' },
+		good: { word: 'Fair signal', icon: SignalMediumIcon, tone: 'text-amber-500' },
+		weak: { word: 'Weak signal', icon: SignalLowIcon, tone: 'text-destructive' }
 	};
+	type NodeOpts = { count?: number; status?: { label: string; bad: boolean }; body?: Snippet; glow?: boolean };
+	type Column = { key: string; band?: MapBand; wired?: true; sat?: MapSatellite };
+	const columns = $derived<Column[]>(
+		map.data
+			? [
+					...map.data.bands.map((band) => ({ key: `b-${band.band}`, band })),
+					...(map.data.wired.length ? [{ key: 'wired', wired: true as const }] : []),
+					...map.data.satellites.map((sat) => ({ key: `s-${sat.name}`, sat }))
+				]
+			: []
+	);
+	const rate = (kbit?: number) => (kbit ? `${Math.round(kbit / 1000)} Mbit/s` : 'n/a');
+	const netLabel = (n: string) => (n ? netName(n) : 'Other addresses');
 </script>
 
-{#snippet branch(n: TopoNode)}
-	<li>
-		<div class="flex flex-wrap items-center gap-2 py-1 text-sm">
-			<Badge variant={n.kind === 'device' ? 'outline' : 'secondary'}>{kindLabel[n.kind]}</Badge>
-			<span class="font-medium">{n.label}</span>
-			{#if n.detail}<span class="text-muted-foreground">{n.detail}</span>{/if}
-		</div>
-		{#if n.children.length}
-			<ul class="ml-3 border-l pl-4">
-				{#each n.children as c (c.id)}{@render branch(c)}{/each}
-			</ul>
-		{/if}
-	</li>
+{#snippet node(icon: Component, title: string, subtitle: string, o: NodeOpts = {})}
+	{@const Icon = icon}
+	<Card.Root class={cn('w-72 gap-3 py-4', o.glow && 'shadow-primary/40 shadow-[0_0_32px_-8px]')}>
+		<Card.Header class="flex items-center gap-3 px-4">
+			<span class="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+				<Icon class="size-4" />
+			</span>
+			<div class="min-w-0 flex-1">
+				<Card.Title class="truncate text-sm">{title}</Card.Title>
+				<Card.Description class="truncate text-xs">{subtitle}</Card.Description>
+			</div>
+			{#if o.status}
+				<Badge variant={o.status.bad ? 'destructive' : 'default'}>{o.status.label}</Badge>
+			{:else if o.count !== undefined}
+				<Badge variant="secondary">{o.count}</Badge>
+			{/if}
+		</Card.Header>
+		{#if o.body}<Card.Content class="px-4">{@render o.body()}</Card.Content>{/if}
+	</Card.Root>
 {/snippet}
 
-<Card.Root class="max-w-3xl">
-	<Card.Header>
-		<Card.Title>Network map</Card.Title>
-		<Card.Description>
-			{topo.data
-				? `${countDevices(topo.data)} devices. Wired devices are listed together: the router does not say which port each one is in.`
-				: 'Reading the network…'}
-		</Card.Description>
-	</Card.Header>
-	<Card.Content>
-		{#if topo.data}
-			<ul>{@render branch(topo.data)}</ul>
-		{:else}
-			<Skeleton class="h-40 w-full" />
-		{/if}
-	</Card.Content>
-</Card.Root>
+{#snippet link(live: boolean)}
+	<div class={cn('mx-auto h-8 w-0.5', live ? 'flow' : 'bg-border')} aria-hidden="true"></div>
+{/snippet}
+
+{#snippet chip(d: MapDevice)}
+	{@const qa = d.quality ? QUALITY[d.quality] : null}
+	{@const Icon = qa?.icon ?? CableIcon}
+	<Popover.Root>
+		<Popover.Trigger
+			class={cn(
+				buttonVariants({ variant: 'outline', size: 'sm' }),
+				'w-full justify-start gap-2 font-normal transition-opacity',
+				!hit(d) && 'opacity-30',
+				q && hit(d) && 'ring-primary ring-2'
+			)}
+		>
+			<Icon class={cn('size-3.5', qa?.tone ?? 'text-muted-foreground')} />
+			<span class="min-w-0 flex-1 truncate text-left">{d.name || d.mac}</span>
+			{#if d.ip}<span class="text-muted-foreground font-mono text-[11px]">{d.ip}</span>{/if}
+		</Popover.Trigger>
+		<Popover.Content class="w-72 text-sm">
+			<Popover.Header>
+				<Popover.Title>{d.name || 'Unnamed device'}</Popover.Title>
+				<Popover.Description>{qa ? qa.word : 'Not on this router’s Wi-Fi'}</Popover.Description>
+			</Popover.Header>
+			<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+				{#if d.ip}<dt class="text-muted-foreground">Address</dt><dd class="font-mono">{d.ip}</dd>{/if}
+				{#if d.ip}<dt class="text-muted-foreground">Hardware ID</dt><dd class="font-mono">{d.mac}</dd>{/if}
+				{#if d.signal !== undefined}
+					<dt class="text-muted-foreground">Signal</dt><dd>{d.signal} dBm</dd>
+				{/if}
+				{#if d.rx || d.tx}
+					<dt class="text-muted-foreground">Speed</dt><dd>{rate(d.tx)} down, {rate(d.rx)} up</dd>
+				{/if}
+			</dl>
+			{#if d.ip}
+				<a href={resolve('/devices')} class={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'mt-3 w-full')}>
+					Open in Devices
+				</a>
+			{/if}
+		</Popover.Content>
+	</Popover.Root>
+{/snippet}
+
+{#snippet chips(list: MapDevice[], empty: string)}
+	{#if list.length}
+		<ul class="flex w-72 flex-col gap-1.5">
+			{#each list as d (d.mac)}<li>{@render chip(d)}</li>{/each}
+		</ul>
+	{:else}
+		<p class="text-muted-foreground w-72 text-center text-xs">{empty}</p>
+	{/if}
+{/snippet}
+
+<div class="flex flex-col gap-4">
+	<Card.Root>
+		<Card.Header class="flex flex-wrap items-center gap-3">
+			<div class="min-w-0 flex-1">
+				<Card.Title>Network map</Card.Title>
+				<Card.Description>
+					{#if map.data}
+						{map.data.total} devices: {map.data.bands.reduce((n, b) => n + b.devices.length, 0)} on Wi-Fi,
+						{wiredCount} by cable or another route{map.data.satellites.length ? ', the rest on satellites' : ''}.
+						Click a device for details.
+					{:else}
+						Reading the network…
+					{/if}
+				</Card.Description>
+			</div>
+			<InputGroup.Root class="w-56">
+				<InputGroup.Addon><SearchIcon /></InputGroup.Addon>
+				<InputGroup.Input placeholder="Find a device" bind:value={query} />
+			</InputGroup.Root>
+			<Tabs.Root bind:value={view}>
+				<Tabs.List>
+					<Tabs.Trigger value="map">Map</Tabs.Trigger>
+					<Tabs.Trigger value="list">List</Tabs.Trigger>
+				</Tabs.List>
+			</Tabs.Root>
+		</Card.Header>
+	</Card.Root>
+
+	{#if !map.data}
+		<Skeleton class="h-96 w-full" />
+	{:else if view === 'map'}
+		{@const m = map.data}
+		<div class="overflow-x-auto pb-4">
+			<div class="mx-auto flex w-max min-w-full flex-col items-center py-2">
+				{#snippet netBody()}
+					<div class="flex flex-wrap gap-1.5">
+						{#if m.internet.kind === 'cgnat'}<Badge variant="outline">Shared address</Badge>{/if}
+						{#if m.internet.kind === 'private'}<Badge variant="outline">Behind another router</Badge>{/if}
+						{#if m.internet.wifi}<Badge variant="outline">Joined {m.internet.wifi.ssid}{m.internet.wifi.signal ? `, ${m.internet.wifi.signal} dBm` : ''}</Badge>{/if}
+					</div>
+				{/snippet}
+				{@render node(
+					GlobeIcon,
+					'Internet',
+					m.internet.online ? `By ${m.internet.via}${m.internet.address ? `, ${m.internet.address}` : ''}` : 'Not connected',
+					{
+						status: { label: m.internet.online ? 'Online' : 'Offline', bad: !m.internet.online },
+						body: m.internet.kind === 'cgnat' || m.internet.kind === 'private' || m.internet.wifi ? netBody : undefined
+					}
+				)}
+				{@render link(m.internet.online)}
+				{#snippet routerBody()}
+					<div class="flex flex-col gap-2 text-xs">
+						{#if m.router.uptime}<span class="text-muted-foreground">Up {duration(m.router.uptime)}</span>{/if}
+						{#if m.router.memPct !== undefined}
+							<div class="flex items-center gap-2">
+								<span class="text-muted-foreground w-16">Memory</span>
+								<Progress value={m.router.memPct} class="h-1.5 flex-1" />
+								<span class="w-8 text-right">{m.router.memPct}%</span>
+							</div>
+						{/if}
+					</div>
+				{/snippet}
+				{@render node(RouterIcon, m.router.name || 'Router', [m.router.model, m.router.firmware].filter(Boolean).join(', '), { body: routerBody, glow: true })}
+
+				<div class="flex justify-center">
+					{#each columns as col, i (col.key)}
+						<div class="relative flex flex-col items-center px-3 pt-8">
+							<span class={cn('absolute top-0 left-1/2 h-8 w-0.5 -translate-x-1/2', m.internet.online ? 'flow' : 'bg-border')} aria-hidden="true"></span>
+							{#if columns.length > 1}
+								<span
+									class="bg-border absolute top-0 h-0.5"
+									style:left={i === 0 ? '50%' : '0'}
+									style:right={i === columns.length - 1 ? '50%' : '0'}
+									aria-hidden="true"
+								></span>
+							{/if}
+							{#if col.band}
+								{@const b = col.band}
+								{#snippet bandBody()}
+									<div class="flex flex-wrap gap-1">
+										{#each b.ssids as s (s)}<Badge variant="outline">{s}</Badge>{:else}<span class="text-muted-foreground text-xs">No network on this band</span>{/each}
+									</div>
+								{/snippet}
+								{@render node(WifiIcon, `Wi-Fi ${b.band}`, b.channel ? `Channel ${b.channel}` : 'Channel n/a', { count: b.devices.length, body: bandBody })}
+								{@render link(b.devices.length > 0)}
+								{@render chips(b.devices, 'No devices connected')}
+							{:else if col.wired}
+								{@render node(CableIcon, 'Cable and other routes', 'Port not reported', { count: wiredCount })}
+								{@render link(wiredCount > 0)}
+								<div class="flex w-72 flex-col gap-3">
+									{#each m.wired as w (w.network)}
+										<div class="flex flex-col gap-1.5">
+											<span class="text-muted-foreground text-xs font-medium">{netLabel(w.network)}</span>
+											{@render chips(w.devices, '')}
+										</div>
+									{/each}
+								</div>
+							{:else if col.sat}
+								{@const s = col.sat}
+								{@render node(
+									RadioTowerIcon,
+									s.name,
+									s.online ? `Mesh link ${s.link ?? 'n/a'} dBm` : 'Not reachable',
+									{ count: s.devices.length }
+								)}
+								{@render link(s.online)}
+								{@render chips(s.devices, s.online ? 'No devices connected' : 'Offline')}
+							{/if}
+						</div>
+					{/each}
+				</div>
+			</div>
+		</div>
+		<p class="text-muted-foreground flex flex-wrap items-center justify-center gap-4 text-xs">
+			{#each Object.values(QUALITY) as qa (qa.word)}
+				{@const Icon = qa.icon}
+				<span class="flex items-center gap-1"><Icon class={cn('size-3.5', qa.tone)} />{qa.word}</span>
+			{/each}
+			<span class="flex items-center gap-1"><CableIcon class="size-3.5" />Cable or another route</span>
+		</p>
+	{:else}
+		{@const m = map.data}
+		<Card.Root>
+			<Card.Content class="flex flex-col gap-4 text-sm">
+				{#each m.bands as b (b.band)}
+					<section>
+						<h3 class="font-medium">Wi-Fi {b.band} <span class="text-muted-foreground">({b.ssids.join(', ') || 'no network'})</span></h3>
+						<ul class="mt-1 ml-3 border-l pl-4">
+							{#each b.devices.filter(hit) as d (d.mac)}
+								<li class="py-0.5">{d.name || d.mac} <span class="text-muted-foreground">{d.ip}{d.signal !== undefined ? `, ${d.signal} dBm` : ''}</span></li>
+							{:else}<li class="text-muted-foreground py-0.5">None</li>{/each}
+						</ul>
+					</section>
+				{/each}
+				{#each m.wired as w (w.network)}
+					<section>
+						<h3 class="font-medium">{netLabel(w.network)}</h3>
+						<ul class="mt-1 ml-3 border-l pl-4">
+							{#each w.devices.filter(hit) as d (d.mac)}
+								<li class="py-0.5">{d.name || d.mac} <span class="text-muted-foreground">{d.ip}</span></li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+				{#each m.satellites as s (s.name)}
+					<section>
+						<h3 class="font-medium">{s.name} <span class="text-muted-foreground">({s.online ? 'online' : 'offline'})</span></h3>
+						<ul class="mt-1 ml-3 border-l pl-4">
+							{#each s.devices.filter(hit) as d (d.mac)}
+								<li class="py-0.5">{d.name} <span class="text-muted-foreground">{d.signal !== undefined ? `${d.signal} dBm` : ''}</span></li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			</Card.Content>
+		</Card.Root>
+	{/if}
+</div>
+
+<style>
+	/* Packets travelling down a live link. */
+	.flow {
+		background: repeating-linear-gradient(to bottom, var(--primary) 0 4px, transparent 4px 10px);
+		background-size: 100% 20px;
+		animation: flow 0.9s linear infinite;
+	}
+	@keyframes flow {
+		to {
+			background-position: 0 20px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.flow {
+			animation: none;
+		}
+	}
+</style>

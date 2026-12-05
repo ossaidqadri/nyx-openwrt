@@ -1,81 +1,183 @@
-export type TopoNode = {
-	id: string;
-	kind: 'internet' | 'router' | 'band' | 'wired' | 'device';
-	label: string;
-	detail?: string;
-	children: TopoNode[];
+import { classifyWan, type WanKind } from './connection';
+
+export type Quality = 'great' | 'good' | 'weak';
+/** Signal in dBm to a plain word: -60 and up streams anything, below -70 drops and slows. */
+export const quality = (dbm: number): Quality =>
+	dbm >= -60 ? 'great' : dbm >= -70 ? 'good' : 'weak';
+
+export type MapDevice = {
+	mac: string;
+	name: string;
+	ip: string;
+	signal?: number;
+	/** Link rates in kbit/s, router to device and back. */
+	rx?: number;
+	tx?: number;
+	quality?: Quality;
 };
+export type MapBand = { band: string; channel?: number; ssids: string[]; devices: MapDevice[] };
+export type MapWired = { network: string; devices: MapDevice[] };
+export type MapSatellite = { name: string; online: boolean; link?: number; devices: MapDevice[] };
 
-export type TopoInput = {
-	/** The up interface holding the default route, null when the internet is down. */
-	uplink: { name: string; ip?: string } | null;
-	routerName: string;
-	radios: { ssid: string; band: string; mode: 'AP' | 'Uplink' }[];
-	devices: { mac: string; name: string; ip: string; band?: string; signal?: number }[];
-};
-
-const device = (d: TopoInput['devices'][number]): TopoNode => ({
-	id: d.mac,
-	kind: 'device',
-	label: d.name || 'Unknown device',
-	detail: [d.ip, d.signal ? `${d.signal} dBm` : ''].filter(Boolean).join(', '),
-	children: []
-});
-
-/**
- * Internet, then the router, then one node per Wi-Fi band that has a network, then the wired devices.
- * Devices sit under the band they are associated on; the rest are shown as wired.
- */
-export function buildTopology(i: TopoInput): TopoNode {
-	const bands = [...new Set(i.radios.filter((r) => r.mode === 'AP').map((r) => r.band))].filter(
-		Boolean
-	);
-	// A device on a band with no listed network still has to appear somewhere.
-	for (const d of i.devices) if (d.band && !bands.includes(d.band)) bands.push(d.band);
-	const wifi: TopoNode[] = bands.map((b) => ({
-		id: `band-${b}`,
-		kind: 'band',
-		label: b,
-		detail: i.radios
-			.filter((r) => r.mode === 'AP' && r.band === b)
-			.map((r) => r.ssid)
-			.filter(Boolean)
-			.join(', '),
-		children: i.devices.filter((d) => d.band === b).map(device)
-	}));
-	const wired = i.devices.filter((d) => !d.band);
-	const viaWifi = i.radios.find((r) => r.mode === 'Uplink');
-	return {
-		id: 'internet',
-		kind: 'internet',
-		label: i.uplink ? 'Internet' : 'Internet (not connected)',
-		detail: i.uplink
-			? [viaWifi && i.uplink.name === 'wwan' ? `through Wi-Fi ${viaWifi.ssid}` : '', i.uplink.ip]
-					.filter(Boolean)
-					.join(', ')
-			: undefined,
-		children: [
-			{
-				id: 'router',
-				kind: 'router',
-				label: i.routerName || 'Router',
-				children: [
-					...wifi,
-					...(wired.length
-						? [
-								{
-									id: 'wired',
-									kind: 'wired' as const,
-									label: 'Wired or not on Wi-Fi',
-									children: wired.map(device)
-								}
-							]
-						: [])
-				]
-			}
-		]
+export type NetworkMap = {
+	internet: {
+		online: boolean;
+		via: string;
+		address?: string;
+		kind: WanKind;
+		/** Set when the router reaches the internet by joining another Wi-Fi. */
+		wifi?: { ssid: string; signal?: number };
 	};
+	router: { name: string; model: string; firmware: string; uptime?: number; memPct?: number };
+	bands: MapBand[];
+	wired: MapWired[];
+	satellites: MapSatellite[];
+	total: number;
+};
+
+export type MapInput = {
+	uplink: { name: string; proto?: string; ip?: string; device?: string } | null;
+	router: NetworkMap['router'];
+	radios: {
+		dev?: string;
+		ssid: string;
+		band: string;
+		mode: 'AP' | 'Uplink';
+		channel?: number;
+		signal?: number;
+	}[];
+	devices: {
+		mac: string;
+		name: string;
+		ip: string;
+		band?: string;
+		signal?: number;
+		rx?: number;
+		tx?: number;
+	}[];
+	/** The router's own networks, `lan` = 192.168.1.1/24, to group devices that are not on its Wi-Fi. */
+	networks: { name: string; cidr: string }[];
+	satellites: { name: string; online: boolean; link?: number; macs: string[] }[];
+	/** Devices a satellite reports, by satellite name. */
+	satelliteDevices: { mac: string; name: string; on: string; signal?: number }[];
+};
+
+const PROTO: Record<string, string> = {
+	pppoe: 'PPPoE',
+	dhcp: 'cable',
+	static: 'fixed address',
+	dhcpv6: 'cable (IPv6)'
+};
+
+const toNum = (ip: string) => ip.split('.').reduce((a, o) => a * 256 + Number(o), 0);
+export function inCidr(ip: string, cidr: string): boolean {
+	const [base, bits] = cidr.split('/');
+	if (!ip || !base) return false;
+	const size = 2 ** (32 - Number(bits ?? 32));
+	return Math.floor(toNum(ip) / size) === Math.floor(toNum(base) / size);
 }
 
-export const countDevices = (n: TopoNode): number =>
-	(n.kind === 'device' ? 1 : 0) + n.children.reduce((a, c) => a + countDevices(c), 0);
+const byName = (a: MapDevice, b: MapDevice) =>
+	(a.name || a.mac).localeCompare(b.name || b.mac, undefined, { sensitivity: 'base' });
+
+const mapDevice = (d: MapInput['devices'][number]): MapDevice => ({
+	mac: d.mac,
+	name: d.name,
+	ip: d.ip,
+	signal: d.signal,
+	rx: d.rx,
+	tx: d.tx,
+	quality: d.signal === undefined ? undefined : quality(d.signal)
+});
+
+/** Internet, router, then Wi-Fi bands, wired networks and mesh satellites with their devices. */
+export function buildMap(i: MapInput): NetworkMap {
+	const backhaul = new Set(i.satellites.flatMap((s) => s.macs.map((m) => m.toLowerCase())));
+	const sats = new Set(i.satellites.map((s) => s.name));
+	// A satellite's clients get their lease from this router too; show them under the satellite only.
+	const onSatellite = new Map(
+		i.satelliteDevices.filter((d) => sats.has(d.on)).map((d) => [d.mac.toLowerCase(), d])
+	);
+	const lease = new Map(i.devices.map((d) => [d.mac.toLowerCase(), d]));
+	const devs = i.devices.filter(
+		(d) => !backhaul.has(d.mac.toLowerCase()) && (d.band || !onSatellite.has(d.mac.toLowerCase()))
+	);
+	const aps = i.radios.filter((r) => r.mode === 'AP');
+
+	const bandNames = [
+		...new Set([...aps.map((r) => r.band), ...devs.map((d) => d.band ?? '')])
+	].filter(Boolean);
+	// 2.4 GHz first, the way the radios are usually listed.
+	bandNames.sort();
+	const bands = bandNames.map((band) => {
+		const own = aps.filter((r) => r.band === band);
+		return {
+			band,
+			channel: own.find((r) => r.channel)?.channel,
+			ssids: [...new Set(own.map((r) => r.ssid).filter(Boolean))],
+			devices: devs
+				.filter((d) => d.band === band)
+				.map(mapDevice)
+				.sort(byName)
+		};
+	});
+
+	const uplinkName = i.uplink?.name;
+	const nets = i.networks.filter((n) => n.name !== uplinkName);
+	const groups = new Map<string, MapDevice[]>();
+	for (const d of devs.filter((x) => !x.band)) {
+		const net = nets.find((n) => inCidr(d.ip, n.cidr))?.name ?? '';
+		groups.set(net, [...(groups.get(net) ?? []), mapDevice(d)]);
+	}
+	const wired = [...groups]
+		.map(([network, ds]) => ({ network, devices: ds.sort(byName) }))
+		.sort((a, b) =>
+			a.network === 'lan' || b.network === ''
+				? -1
+				: b.network === 'lan' || a.network === ''
+					? 1
+					: a.network.localeCompare(b.network)
+		);
+
+	const satellites = i.satellites.map((s) => ({
+		name: s.name,
+		online: s.online,
+		link: s.link,
+		devices: s.online
+			? i.satelliteDevices
+					.filter((d) => d.on === s.name)
+					.map((d) => ({
+						mac: d.mac.toLowerCase(),
+						name: d.name,
+						ip: lease.get(d.mac.toLowerCase())?.ip ?? '',
+						signal: d.signal,
+						quality: d.signal === undefined ? undefined : quality(d.signal)
+					}))
+					.sort(byName)
+			: []
+	}));
+
+	const sta = i.radios.find((r) => r.mode === 'Uplink');
+	const viaWifi = !!sta?.dev && i.uplink?.device === sta.dev;
+	return {
+		internet: {
+			online: !!i.uplink,
+			via: !i.uplink
+				? 'not connected'
+				: viaWifi
+					? 'Wi-Fi'
+					: (PROTO[i.uplink.proto ?? ''] ?? i.uplink.proto ?? i.uplink.name),
+			address: i.uplink?.ip,
+			kind: classifyWan(i.uplink?.ip),
+			wifi: viaWifi && sta ? { ssid: sta.ssid, signal: sta.signal } : undefined
+		},
+		router: i.router,
+		bands,
+		wired,
+		satellites,
+		total:
+			bands.reduce((n, b) => n + b.devices.length, 0) +
+			wired.reduce((n, w) => n + w.devices.length, 0) +
+			satellites.reduce((n, s) => n + s.devices.length, 0)
+	};
+}

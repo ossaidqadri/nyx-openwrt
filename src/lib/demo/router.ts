@@ -334,7 +334,9 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				? [
 						{ mac: 'AA:BB:CC:00:00:11', signal: -52, rx: { rate: 866000 }, tx: { rate: 780000 } },
 						{ mac: 'AA:BB:CC:00:00:12', signal: -61, rx: { rate: 650000 }, tx: { rate: 585000 } },
-						{ mac: 'AA:BB:CC:00:00:13', signal: -67, rx: { rate: 433000 }, tx: { rate: 390000 } }
+						{ mac: 'AA:BB:CC:00:00:13', signal: -67, rx: { rate: 433000 }, tx: { rate: 390000 } },
+						// The mesh satellite's backhaul link.
+						{ mac: '02:00:00:00:00:0F', signal: -58, rx: { rate: 780000 }, tx: { rate: 866000 } }
 					]
 				: device === 'phy1-ap0'
 					? [{ mac: 'AA:BB:CC:00:00:14', signal: -58, rx: { rate: 144000 }, tx: { rate: 130000 } }]
@@ -420,7 +422,8 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 			['Living-room-TV', 'AA:BB:CC:00:00:11', '192.168.1.101'],
 			['Pixel-8', 'AA:BB:CC:00:00:12', '192.168.1.102'],
 			['MacBook-Air', 'AA:BB:CC:00:00:13', '192.168.1.103'],
-			['Smart-plug', 'AA:BB:CC:00:00:14', '192.168.1.120']
+			['Smart-plug', 'AA:BB:CC:00:00:14', '192.168.1.120'],
+			['Tablet', '02:00:00:00:00:21', '192.168.1.130']
 		].map(([hostname, macaddr, ipaddr]) => ({ hostname, macaddr, ipaddr, expires: 3600 }))
 	}),
 	'luci-rpc.getHostHints': () => ({

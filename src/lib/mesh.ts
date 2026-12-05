@@ -1,4 +1,4 @@
-import { devices, services } from './api';
+import { type Device, devices, services } from './api';
 import { call } from './ubus.svelte';
 import { uci } from './uci';
 
@@ -10,23 +10,24 @@ type Agent = {
 	ifaces: string[];
 	clients: { mac: string; rssi?: number | null; down_mbps?: number; up_mbps?: number }[];
 };
-export type MeshClient = { name: string; on: string; signal?: number; speed: string };
+export type MeshClient = { mac: string; name: string; on: string; signal?: number; speed: string };
 export type Mesh = {
 	installed: boolean;
 	running: boolean;
 	enabled: boolean;
-	satellites: { name: string; online: boolean; link?: number }[];
+	satellites: { name: string; online: boolean; link?: number; macs: string[] }[];
 	clients: MeshClient[];
 	autoWps: boolean;
 	steering: string;
 };
 
-export async function mesh(): Promise<Mesh> {
+/** `known` skips a second Wi-Fi client read when the caller already has the device list. */
+export async function mesh(known?: Device[]): Promise<Mesh> {
 	const [svc, file, conf, devs] = await Promise.all([
 		services(),
 		call<{ data: string }>('file', 'read', { path: MESH_FILE }).catch(() => null),
 		uci('meshkeeper').catch(() => []),
-		devices().catch(() => [])
+		known ?? devices().catch(() => [])
 	]);
 	const s = svc.find((x) => x.name === 'meshkeeper');
 	let agents: Agent[] = [];
@@ -44,6 +45,7 @@ export async function mesh(): Promise<Mesh> {
 		satellites: agents.map((a, i) => ({
 			name: label(i),
 			online: a.online,
+			macs: a.ifaces.map((m) => m.toLowerCase()),
 			link: devs.find(
 				(d) => backhaul.has(d.mac) && a.ifaces.map((m) => m.toLowerCase()).includes(d.mac)
 			)?.signal
@@ -53,6 +55,7 @@ export async function mesh(): Promise<Mesh> {
 			...devs
 				.filter((d) => d.signal !== undefined && !backhaul.has(d.mac))
 				.map((d) => ({
+					mac: d.mac,
 					name: d.name || d.mac,
 					on: 'Main router',
 					signal: d.signal,
@@ -62,6 +65,7 @@ export async function mesh(): Promise<Mesh> {
 			...agents.flatMap((a, i) =>
 				a.online
 					? a.clients.map((c) => ({
+							mac: c.mac.toLowerCase(),
 							name: name(c.mac),
 							on: label(i),
 							signal: c.rssi ?? undefined,
