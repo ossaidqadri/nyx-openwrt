@@ -4,6 +4,7 @@
 	import { refreshChanges } from '$lib/changes.svelte';
 	import Confirm from '$lib/components/confirm.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
+	import GuestCard from '$lib/components/guest-card.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import ScanJoin from '$lib/components/scan-join.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -285,7 +286,7 @@
 </div>
 
 <WifiTuning />
-<div class="mt-4 max-w-3xl"><WifiScheduleCard /></div>
+<div class="mt-4 grid max-w-3xl gap-4"><GuestCard /><WifiScheduleCard /></div>
 
 <WifiQrDialog bind:open={qrOpen} network={qr && { ssid: qr.ssid, encryption: qr.encryption, key: qr.key, hidden: qr.hidden }} />
 
