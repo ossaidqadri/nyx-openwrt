@@ -1,11 +1,18 @@
 <script lang="ts">
+	import { router as routerFigure } from '@lucasmarkes/hairline';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import NyxLogo from '$lib/components/nyx-logo.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Separator } from '$lib/components/ui/separator';
-	import { features, install, shots } from '../content';
+	import { extras, type Figure, install, shots, stories } from '../content';
+
+	/** Mounts a Hairline figure that plays on its own until the pointer takes over. */
+	const figureOf = (figure: Figure) => (el: HTMLElement) => {
+		const fig = figure(el, { play: true, intensity: 0.6 });
+		return () => fig.destroy();
+	};
 
 	const GITHUB = 'https://github.com/ossaidqadri/nyx-openwrt';
 
@@ -252,34 +259,21 @@
 			</div>
 		</section>
 
-		<Separator class="my-12" />
-
-		<section class="grid gap-6">
-			<h2 class="text-2xl font-semibold tracking-tight">What makes it different</h2>
-			<div class="grid gap-4 sm:grid-cols-2">
-				{#each features as f (f.title)}
-					<Card.Root class="rise">
-						<div
-							aria-hidden="true"
-							class="figure mx-auto aspect-[5/4] w-full max-w-72"
-							{@attach (el) => {
-								const fig = f.figure(el, { play: true, intensity: 0.6 });
-								return () => fig.destroy();
-							}}
-						></div>
-						<Card.Header>
-							<Card.Title class="flex items-center gap-2">
-								{f.title}
-								{#if f.badge}<Badge variant="secondary">{f.badge}</Badge>{/if}
-							</Card.Title>
-							<Card.Description>{f.text}</Card.Description>
-						</Card.Header>
-					</Card.Root>
-				{/each}
-			</div>
-		</section>
-
-		<Separator class="my-12" />
+		{#each stories as st, i (st.title)}
+			<section class="story grid min-h-[85svh] items-center gap-10 py-16 md:grid-cols-2">
+				<div
+					aria-hidden="true"
+					class="figure rise aspect-[5/4] w-full rounded-3xl border bg-card {i % 2 ? 'md:order-last' : ''}"
+					{@attach figureOf(st.figure)}
+				></div>
+				<div class="rise grid gap-4">
+					<span class="font-mono text-sm text-white/60">0{i + 1}</span>
+					<h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">{st.title}</h2>
+					<p class="text-lg text-white/80">{st.text}</p>
+					<p class="font-medium">{st.proof}</p>
+				</div>
+			</section>
+		{/each}
 
 		<section class="tour">
 			<div class="tour-stage grid gap-6">
@@ -302,24 +296,43 @@
 			</div>
 		</section>
 
-		<Separator class="my-12" />
+		<section class="rise grid gap-6 py-16 text-center">
+			<h2 class="text-2xl font-semibold tracking-tight">And the everyday things</h2>
+			<div class="mx-auto flex max-w-3xl flex-wrap justify-center gap-2">
+				{#each extras as x (x)}<Badge variant="outline" class="px-3 py-1 text-sm">{x}</Badge>{/each}
+			</div>
+		</section>
 
-		<section id="install" class="rise grid gap-4">
-			<h2 class="text-2xl font-semibold tracking-tight">Install on a router</h2>
-			<p class="text-white/75">
-				Each tagged release is a signed apk feed. Check <code>df -h /overlay</code> first: the UI
-				takes about 2 MB.
-			</p>
-			<Card.Root>
-				<Card.Content>
-					<pre class="overflow-x-auto font-mono text-sm leading-relaxed">{install}</pre>
-				</Card.Content>
-			</Card.Root>
-			<p class="text-white/75">
-				Then open <code>https://&lt;router&gt;/nyx/</code>. <code>nyx-ui-write</code> is the opt-in
-				write permission; without it every page loads but nothing can be edited. Developed against
-				OpenWrt 25.12; other targets are untested.
-			</p>
+		<section id="install" class="grid items-center gap-10 py-16 md:grid-cols-2">
+			<div class="rise grid gap-5">
+				<h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">Try it before it touches your router</h2>
+				<p class="text-lg text-white/80">
+					The demo is the real interface on a simulated router, right in your browser. Click around,
+					change things, break things.
+				</p>
+				<div><Button size="lg" href="/nyx/"><PlayIcon />Open the live demo</Button></div>
+				<Separator class="my-2" />
+				<h3 class="text-xl font-semibold">Then put it on your router</h3>
+				<p class="text-white/75">
+					About 2 MB on flash, no extra daemon, and LuCI stays as it is. Check
+					<code>df -h /overlay</code>, then:
+				</p>
+				<Card.Root>
+					<Card.Content>
+						<pre class="overflow-x-auto font-mono text-sm leading-relaxed">{install}</pre>
+					</Card.Content>
+				</Card.Root>
+				<p class="text-white/75">
+					Open <code>https://&lt;router&gt;/nyx/</code>. Without <code>nyx-ui-write</code> it is
+					read-only. Changed your mind? <code>apk del nyx-ui nyx-ui-write</code>. Developed on
+					OpenWrt 25.12.
+				</p>
+			</div>
+			<div
+				aria-hidden="true"
+				class="figure rise aspect-[5/4] w-full rounded-3xl border bg-card"
+				{@attach figureOf(routerFigure)}
+			></div>
 		</section>
 	</main>
 
