@@ -1,6 +1,8 @@
 <h1 align="center">Nyx</h1>
 <p align="center">A fast, plain-language admin UI for <a href="https://openwrt.org">OpenWrt</a>.<br>Static files, no extra daemon, runs alongside LuCI.</p>
 
+<p align="center"><b><a href="https://DEMO-URL-TBD/nyx/">Try the live demo</a></b> (a simulated router in your browser, nothing leaves the tab)</p>
+
 <p align="center">
   <img src="docs/screenshots/quick-setup.png" alt="Nyx Quick setup wizard, dark theme" width="900">
 </p>
@@ -65,6 +67,10 @@ bun run dev:mock             # fake ubus with made-up data, sign in with any pas
 ```
 
 Run `bun run check` and `bunx biome check .` before sending changes. To put a dev build on a router, `bun run build && sh scripts/install.sh` (`WRITE=1` adds the write ACL, `scripts/uninstall.sh` removes it). Set `SSH_KEY` and `SSH_HOST_KEY_ALIAS` in `.env.local` if needed; Dropbear has no sftp, so the scripts use `scp -O`. Releases are built and signed on the maintainer's machine with `scripts/release.sh` and `scripts/publish.sh`.
+
+## Demo and project page
+
+`bun run build:demo` builds the demo (a simulated router in the browser, `build-demo/`). `bun run build:site` builds the project page from `site/` and puts the demo under `/nyx/` in `build-site/`. `bun run deploy:site` builds and publishes it to Cloudflare as static assets (`wrangler.jsonc`; run `bunx wrangler login` once). Nothing from the demo is in the router build.
 
 ## License
 

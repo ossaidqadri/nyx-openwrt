@@ -8,5 +8,5 @@
 		"exactOptionalPropertyTypes": false,
 		"paths": { "$lib": ["./src/lib"], "$lib/*": ["./src/lib/*"] }
 	},
-	"include": ["src", "vite.config.ts"]
+	"include": ["src", "site", "vite.config.ts", "vite.site.config.ts"]
 }

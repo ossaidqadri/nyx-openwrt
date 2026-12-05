@@ -1,0 +1,6 @@
+{
+	// Project page and live demo as static assets only: no Worker script.
+	"name": "nyx-openwrt",
+	"compatibility_date": "2026-12-01",
+	"assets": { "directory": "./build-site", "not_found_handling": "404-page" }
+}
