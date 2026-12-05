@@ -6,7 +6,7 @@
 				"rc": ["init"],
 				"system": ["reboot"],
 				"luci": ["setPassword"],
-				"uci": ["get", "changes", "set", "add", "delete", "revert", "apply", "confirm"],
+				"uci": ["get", "changes", "set", "add", "delete", "order", "revert", "apply", "confirm"],
 				"file": ["write", "exec", "remove"]
 			},
 			"uci": [

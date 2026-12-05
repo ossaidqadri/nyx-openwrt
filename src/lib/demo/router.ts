@@ -230,6 +230,9 @@ const diff = () => {
 					if (!o.startsWith('.') && !(o in sec)) rows.push(['remove', name, o]);
 		}
 		for (const name of Object.keys(was)) if (!now[name]) rows.push(['remove', name]);
+		const before = Object.keys(was).filter((s) => now[s]);
+		const after = Object.keys(now).filter((s) => was[s]);
+		if (before.join() !== after.join()) after.forEach((s, i) => rows.push(['order', s, String(i)]));
 		if (rows.length) out[k] = rows;
 	}
 	return out;
@@ -272,6 +275,15 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'uci.delete': ({ config, section, option }) => {
 		if (option) delete cfg(config)[section]?.[option];
 		else delete cfg(config)[section];
+		return {};
+	},
+	'uci.order': ({ config, sections }) => {
+		const c = cfg(config);
+		const sorted: Conf = {};
+		for (const [i, s] of (sections as string[]).entries())
+			if (c[s]) sorted[s] = { ...c[s], '.index': i } as Sec;
+		for (const [s, v] of Object.entries(c)) sorted[s] ??= v;
+		staged[config] = sorted;
 		return {};
 	},
 	'uci.changes': () => ({ changes: diff() }),

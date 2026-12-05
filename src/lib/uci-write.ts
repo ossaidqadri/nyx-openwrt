@@ -37,6 +37,10 @@ export async function deleteOption(config: string, section: string, option: stri
 	return call('uci', 'delete', { config, section, option });
 }
 
+/** Stages a new section order: `sections` in the order they should be written. */
+export const orderSections = (config: string, sections: string[]) =>
+	call('uci', 'order', { config, sections });
+
 /** Stages `ops` in order. */
 export async function runOps(ops: UciOp[]) {
 	for (const o of ops)
