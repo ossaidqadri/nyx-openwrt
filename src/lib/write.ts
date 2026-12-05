@@ -27,6 +27,7 @@ export const validPackage = (n: string) => /^[a-z0-9][a-z0-9._+-]*$/.test(n);
 
 export const installPackage = (name: string) => pm('install', name);
 export const removePackage = (name: string) => pm('remove', name);
+export const upgradePackage = (name: string) => pm('upgrade', name);
 export const updateLists = () => pm('update');
 export const availablePackages = async () =>
 	parseAvailable((await pm('list-available')).stdout ?? '', validPackage);

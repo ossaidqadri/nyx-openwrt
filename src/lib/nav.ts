@@ -22,6 +22,7 @@ import NetworkIcon from '@lucide/svelte/icons/network';
 import PackageIcon from '@lucide/svelte/icons/package';
 import RadarIcon from '@lucide/svelte/icons/radar';
 import RadioTowerIcon from '@lucide/svelte/icons/radio-tower';
+import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 import RocketIcon from '@lucide/svelte/icons/rocket';
 import RouteIcon from '@lucide/svelte/icons/route';
 import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
@@ -115,6 +116,7 @@ export const nav: NavGroup[] = [
 		items: [
 			{ href: '/system', label: 'System', icon: SettingsIcon, config: 'system' },
 			{ href: '/admin', label: 'Administration', icon: ShieldUserIcon, config: 'dropbear' },
+			{ href: '/updates', label: 'Updates', icon: RefreshCwIcon },
 			{ href: '/software', label: 'Software', icon: PackageIcon },
 			{ href: '/cron', label: 'Scheduled tasks', icon: CalendarClockIcon },
 			{ href: '/mounts', label: 'Mount points', icon: HardDriveIcon },

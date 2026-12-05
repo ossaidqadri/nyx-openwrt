@@ -25,6 +25,7 @@
 				"/usr/libexec/package-manager-call install *": ["exec"],
 				"/usr/libexec/package-manager-call remove *": ["exec"],
 				"/usr/libexec/package-manager-call update": ["exec"],
+				"/usr/libexec/package-manager-call upgrade *": ["exec"],
 				"/etc/apk/keys/*": ["write"],
 				"/tmp/nyx-fw.new": ["write"],
 				"/etc/nyx/history.json": ["write"],
