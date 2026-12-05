@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import { fade } from 'svelte/transition';
+	import AgentInstall from '$lib/components/agent-install.svelte';
 	import HairlineFigure from '$lib/components/hairline-figure.svelte';
 	import NyxLogo from '$lib/components/nyx-logo.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -338,6 +339,7 @@
 						<pre class="overflow-x-auto font-mono text-sm leading-relaxed">{install}</pre>
 					</Card.Content>
 				</Card.Root>
+				<AgentInstall product="Nyx" guide="https://nyx-openwrt.ossaid.workers.dev/install-with-ai.md" />
 				<p class="text-white/75">
 					Open <code>https://&lt;router&gt;/nyx/</code>. Without <code>nyx-ui-write</code> it is
 					read-only. Changed your mind? <code>apk del nyx-ui nyx-ui-write</code>. Developed on

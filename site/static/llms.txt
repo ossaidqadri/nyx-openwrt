@@ -1,0 +1,8 @@
+# Nyx
+
+> A plain-language admin UI for OpenWrt routers, installed as a signed apk package. About 2 MB on flash, LuCI keeps working.
+
+- [Install with an AI assistant](https://nyx-openwrt.ossaid.workers.dev/install-with-ai.md): step-by-step guide for an agent; checks first, asks before every change
+- [Live demo](https://nyx-openwrt.ossaid.workers.dev/nyx/): the real interface on a simulated router
+- [README](https://github.com/ossaidqadri/nyx-openwrt#readme): features, install, develop
+- [Releases](https://github.com/ossaidqadri/nyx-openwrt/releases)
