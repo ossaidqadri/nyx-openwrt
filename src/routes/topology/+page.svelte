@@ -182,8 +182,8 @@
 			</InputGroup.Root>
 			<Tabs.Root bind:value={view}>
 				<Tabs.List>
-					<Tabs.Trigger value="map" class="data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"><NetworkIcon />Map</Tabs.Trigger>
-					<Tabs.Trigger value="list" class="data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"><ListIcon />List</Tabs.Trigger>
+					<Tabs.Trigger value="map" class="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground"><NetworkIcon />Map</Tabs.Trigger>
+					<Tabs.Trigger value="list" class="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground"><ListIcon />List</Tabs.Trigger>
 				</Tabs.List>
 			</Tabs.Root>
 		</Card.Header>
