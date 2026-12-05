@@ -39,37 +39,38 @@
 }
 
 .dark {
-	--background: oklch(0.19 0.04 264);
+	/* The sky's navy itself is the page, so the router and the project page are one colour. */
+	--background: oklch(0.273 0.059 264);
 	--foreground: oklch(0.97 0.008 250);
-	--card: oklch(0.235 0.05 264);
+	--card: oklch(0.315 0.062 263);
 	--card-foreground: oklch(0.97 0.008 250);
-	--popover: oklch(0.235 0.05 264);
+	--popover: oklch(0.315 0.062 263);
 	--popover-foreground: oklch(0.97 0.008 250);
 	--primary: oklch(0.859 0.033 250);
 	--primary-foreground: oklch(0.273 0.059 264);
-	--secondary: oklch(0.3 0.05 262);
+	--secondary: oklch(0.37 0.065 261);
 	--secondary-foreground: oklch(0.97 0.008 250);
-	--muted: oklch(0.3 0.05 262);
-	--muted-foreground: oklch(0.72 0.045 256);
-	--accent: oklch(0.3 0.05 262);
+	--muted: oklch(0.37 0.065 261);
+	--muted-foreground: oklch(0.76 0.045 256);
+	--accent: oklch(0.37 0.065 261);
 	--accent-foreground: oklch(0.97 0.008 250);
 	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(0.859 0.033 250 / 12%);
-	--input: oklch(0.859 0.033 250 / 16%);
-	--ring: oklch(0.561 0.072 258);
+	--border: oklch(0.859 0.033 250 / 14%);
+	--input: oklch(0.859 0.033 250 / 18%);
+	--ring: oklch(0.702 0.059 256);
 	--chart-1: oklch(0.859 0.033 250);
 	--chart-2: oklch(0.702 0.059 256);
 	--chart-3: oklch(0.561 0.072 258);
-	--chart-4: oklch(0.42 0.065 260);
+	--chart-4: oklch(0.45 0.065 260);
 	--chart-5: oklch(0.7 0.1 55);
-	--sidebar: oklch(0.21 0.045 264);
+	--sidebar: oklch(0.245 0.056 264);
 	--sidebar-foreground: oklch(0.97 0.008 250);
 	--sidebar-primary: oklch(0.561 0.072 258);
 	--sidebar-primary-foreground: oklch(0.97 0.008 250);
-	--sidebar-accent: oklch(0.29 0.05 262);
+	--sidebar-accent: oklch(0.33 0.062 262);
 	--sidebar-accent-foreground: oklch(0.97 0.008 250);
 	--sidebar-border: oklch(0.859 0.033 250 / 12%);
-	--sidebar-ring: oklch(0.561 0.072 258);
+	--sidebar-ring: oklch(0.702 0.059 256);
 }
 
 @theme inline {

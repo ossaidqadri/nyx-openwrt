@@ -114,7 +114,7 @@
 
 <main
 	{onpointermove}
-	class="relative grid min-h-svh place-items-center overflow-hidden bg-[oklch(0.19_0.04_264)] p-4"
+	class="relative grid min-h-svh place-items-center overflow-hidden bg-[oklch(0.273_0.059_264)] p-4"
 	style:background-image="radial-gradient(ellipse 120% 60% at 50% 110%, {sky.glow}, transparent 70%)"
 >
 	<div
@@ -174,7 +174,7 @@
 			<!-- dark lines on the night sky; plates take the sky's colour so they stay opaque without showing as boxes -->
 			<div
 				data-theme="dark"
-				class="-my-10 w-96 max-w-full [--hairline-edge:#a3a6b4] [--hairline-hi:#f5f6fa] [--hairline-lo:#3b3e4c] [--hairline-mid:#666a7a] [--hairline-plate:oklch(0.19_0.04_264)]"
+				class="-my-10 w-96 max-w-full [--hairline-edge:#a3a6b4] [--hairline-hi:#f5f6fa] [--hairline-lo:#3b3e4c] [--hairline-mid:#666a7a] [--hairline-plate:oklch(0.273_0.059_264)]"
 			>
 				<HairlineFigure name="router" {online} class="w-full">
 					{#snippet fallback()}
