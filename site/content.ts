@@ -13,7 +13,11 @@ export const features: { title: string; text: string; badge?: string }[] = [
 	},
 	{
 		title: 'Everyday jobs',
-		text: 'A QR code to join the Wi-Fi, pause a device or set a bedtime, a map of who is on which band, and a change history with undo.'
+		text: 'A guest network in one click, a QR code to join, pause a device or give it a bedtime, Wi-Fi off at night, DMZ, a change history with undo, and recent events on the overview.'
+	},
+	{
+		title: 'See your whole network',
+		text: 'A live map from the internet to every device: bands, channels, signal in plain words, mesh satellites. Click any device for its speed, data used and open connections.'
 	},
 	{
 		title: 'Light on the router',

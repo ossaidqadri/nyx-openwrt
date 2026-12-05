@@ -32,7 +32,7 @@ I run an Archer C6 on OpenWrt with a TP-Link AX12 as a wireless satellite, kept 
 ## What it shows
 
 - **Fixes:** a connection check that stops at the first thing wrong, a settings check with staged one-click fixes, a shared-address (carrier-grade NAT) warning, a package room check.
-- **Everyday:** a QR code to join each Wi-Fi network, pause a device or set a bedtime, a network map, a change history with undo.
+- **Everyday:** a one-click guest network, a QR code to join each Wi-Fi network, pause a device or set a bedtime, a Wi-Fi schedule, DMZ, a live network map, a details panel per device, recent events, a change history with undo.
 - **Setup:** a Quick setup wizard that starts from the router's current settings and applies in one click with automatic rollback.
 - **Status:** overview with the detected router, realtime graphs, connections, processes, system and kernel logs, Wi-Fi channel analysis, routing.
 - **Network:** internet connection (PPPoE, cable DHCP, fixed address, or join another router over Wi-Fi), interfaces, Wi-Fi (add, remove, scan, join, tuning), devices, DHCP and DNS, static routes, firewall (zones, rules, port forwards, NAT, IP sets, custom nftables rules), switch VLANs, diagnostics.

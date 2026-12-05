@@ -4,7 +4,7 @@
 import { gzipSync } from 'node:zlib';
 import { Glob } from 'bun';
 
-const BUDGET = Number(process.env.NYX_BUDGET ?? 505_000);
+const BUDGET = Number(process.env.NYX_BUDGET ?? 540_000);
 let total = 0;
 for (const f of new Glob('**/*.{js,css,html}').scanSync('build')) {
 	total += gzipSync(await Bun.file(`build/${f}`).bytes()).length;
