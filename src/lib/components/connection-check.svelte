@@ -20,6 +20,14 @@
 		carrier: async (device) =>
 			(await call<{ carrier?: boolean }>('network.device', 'status', { name: device })).carrier !==
 			false,
+		// OpenWrt's default name for the internet interface; other setups skip the cable step.
+		wanDevice: async () => {
+			const { interface: all } = await call<{ interface: { interface: string; device?: string }[] }>(
+				'network.interface',
+				'dump'
+			);
+			return all.find((i) => i.interface === 'wan')?.device;
+		},
 		exec
 	};
 

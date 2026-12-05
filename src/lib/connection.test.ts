@@ -27,44 +27,56 @@ test('only shared and double NAT get a notice', () => {
 const probe = (over: Partial<Record<string, unknown>> = {}): Probe => ({
 	uplink: async () => ({ device: 'eth0', ip: '203.0.113.9', gateway: '203.0.113.1' }),
 	carrier: async () => true,
+	wanDevice: async () => 'eth0.2',
 	exec: async (cmd, args) => {
 		if (cmd === '/usr/bin/nslookup') return { code: 0, stdout: 'Address: 1.2.3.4' };
-		const bad = over.badHost as string | undefined;
-		return { code: bad && args.includes(bad) ? 1 : 0 };
+		const bad = (over.bad as string[] | undefined) ?? [];
+		return { code: bad.some((h) => args.includes(h)) ? 1 : 0 };
 	},
 	...over
 });
 const ids = (s: { id: string; ok: boolean }[]) => s.map((x) => `${x.id}:${x.ok}`);
 
-test('all steps pass in order', async () => {
+test('all steps pass; the gateway is not pinged when the internet answers', async () => {
 	const r = await checkConnection(probe());
-	assert.deepEqual(
-		ids(r),
-		STEPS.map((s) => `${s.id}:true`)
-	);
+	assert.deepEqual(ids(r), ['link:true', 'address:true', 'internet:true', 'dns:true']);
+	// A provider gateway that ignores ping is no failure.
+	const quiet = await checkConnection(probe({ bad: ['203.0.113.1'] }));
+	assert.deepEqual(ids(quiet), ['link:true', 'address:true', 'internet:true', 'dns:true']);
 });
 
-test('stops at the first failure with its advice', async () => {
-	const gw = await checkConnection(probe({ badHost: '203.0.113.1' }));
+test('a failure stops the check with its advice; the gateway narrows an internet failure', async () => {
+	const gw = await checkConnection(probe({ bad: ['1.1.1.1', '203.0.113.1'] }));
 	assert.deepEqual(ids(gw), ['link:true', 'address:true', 'gateway:false']);
 	assert.equal(gw.at(-1)?.advice, ADVICE.gateway);
-	const net = await checkConnection(probe({ badHost: '1.1.1.1' }));
-	assert.partialDeepStrictEqual(net.at(-1), { id: 'internet', ok: false, advice: ADVICE.internet });
+	const net = await checkConnection(probe({ bad: ['1.1.1.1'] }));
+	assert.deepEqual(ids(net), ['link:true', 'address:true', 'gateway:true', 'internet:false']);
+	assert.equal(net.at(-1)?.advice, ADVICE.internet);
 	const dns = await checkConnection(
 		probe({ exec: async (c: string) => (c.includes('nslookup') ? { code: 1 } : { code: 0 }) })
 	);
 	assert.partialDeepStrictEqual(dns.at(-1), { id: 'dns', ok: false, advice: ADVICE.dns });
 });
 
-test('cable unplugged and no address', async () => {
+test('no uplink: the real internet port is checked, or the link step is skipped when unknown', async () => {
+	let asked = '';
 	const nolink = await checkConnection(
-		probe({ uplink: async () => null, carrier: async () => false })
+		probe({
+			uplink: async () => null,
+			carrier: async (d: string) => {
+				asked = d;
+				return false;
+			}
+		})
 	);
 	assert.deepEqual(ids(nolink), ['link:false']);
-	const noaddr = await checkConnection(
-		probe({ uplink: async () => null, carrier: async () => true })
-	);
+	assert.equal(asked, 'eth0.2');
+	const noaddr = await checkConnection(probe({ uplink: async () => null }));
 	assert.deepEqual(ids(noaddr), ['link:true', 'address:false']);
+	const unknown = await checkConnection(
+		probe({ uplink: async () => null, wanDevice: async () => undefined })
+	);
+	assert.deepEqual(ids(unknown), ['address:false']);
 });
 
 test('a denied ping counts as a failed step, not a crash', async () => {

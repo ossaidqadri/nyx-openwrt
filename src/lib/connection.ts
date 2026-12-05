@@ -55,6 +55,8 @@ export type Probe = {
 	/** The up interface holding the default route, or null. */
 	uplink: () => Promise<{ device?: string; ip?: string; gateway?: string } | null>;
 	carrier: (device: string) => Promise<boolean>;
+	/** The device under the configured internet interface when it is down, if the router names one. */
+	wanDevice: () => Promise<string | undefined>;
 	/** Exit code and output of a command, or null when it may not run. */
 	exec: (cmd: string, args: string[]) => Promise<{ code: number; stdout?: string } | null>;
 };
@@ -76,17 +78,23 @@ export async function checkConnection(p: Probe, onStep?: (s: Step) => void): Pro
 		return ok;
 	};
 	const up = await p.uplink().catch(() => null);
-	// No uplink at all: the cable may be unplugged or the line down; report the link first.
+	// No uplink at all: the cable may be unplugged or the line down; report the link first if we know the port.
 	if (!up) {
-		const wan = await p.carrier('wan').catch(() => false);
-		done('link', wan);
+		const dev = await p.wanDevice().catch(() => undefined);
+		const wan = dev ? await p.carrier(dev).catch(() => true) : true;
+		if (dev) done('link', wan, dev);
 		if (wan) done('address', false);
 		return out;
 	}
 	if (up.device && !done('link', await p.carrier(up.device).catch(() => true))) return out;
 	if (!done('address', !!up.ip, up.ip)) return out;
-	if (up.gateway && !done('gateway', await pingOk(p, up.gateway), up.gateway)) return out;
-	if (!done('internet', await pingOk(p, '1.1.1.1'), '1.1.1.1')) return out;
+	// Many provider gateways ignore ping, so it only narrows down a failure, never causes one.
+	if (!(await pingOk(p, '1.1.1.1'))) {
+		if (up.gateway && !done('gateway', await pingOk(p, up.gateway), up.gateway)) return out;
+		done('internet', false, '1.1.1.1');
+		return out;
+	}
+	done('internet', true, '1.1.1.1');
 	done(
 		'dns',
 		dnsOk(await p.exec('/usr/bin/nslookup', ['openwrt.org', '127.0.0.1'])),
