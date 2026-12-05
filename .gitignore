@@ -27,3 +27,4 @@ signing.key
 /build-site
 /build-site-pages
 /.svelte-kit-site
+site/static/install-with-ai.md
