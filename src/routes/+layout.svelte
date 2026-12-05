@@ -47,7 +47,7 @@
 <PageTitle />
 <Sidebar.Provider>
 	<AppSidebar />
-	<Sidebar.Inset>
+	<Sidebar.Inset class="min-w-0">
 		<header class="flex h-14 items-center gap-2 px-4">
 			<Sidebar.Trigger />
 			<Separator orientation="vertical" class="h-4" />
