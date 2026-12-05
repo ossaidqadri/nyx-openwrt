@@ -1,11 +1,8 @@
 export type EventKind = 'joined' | 'left' | 'up' | 'down' | 'login' | 'warn';
 export type NetEvent = { time: number; kind: EventKind; text: string };
 
-type Rule = {
-	re: RegExp;
-	kind: EventKind;
-	text: (m: RegExpExecArray, name: (mac: string) => string) => string;
-};
+type Namers = { dev: (mac: string) => string; net: (iface: string) => string };
+type Rule = { re: RegExp; kind: EventKind; text: (m: RegExpExecArray, n: Namers) => string };
 
 const MAC = '([0-9a-f]{2}(?::[0-9a-f]{2}){5})';
 /** Log lines worth telling a person about, in plain words. Everything else is noise for this card. */
@@ -13,15 +10,23 @@ const RULES: Rule[] = [
 	{
 		re: new RegExp(`AP-STA-CONNECTED ${MAC}`, 'i'),
 		kind: 'joined',
-		text: (m, n) => `${n(m[1] ?? '')} joined the Wi-Fi`
+		text: (m, n) => `${n.dev(m[1] ?? '')} joined the Wi-Fi`
 	},
 	{
 		re: new RegExp(`AP-STA-DISCONNECTED ${MAC}`, 'i'),
 		kind: 'left',
-		text: (m, n) => `${n(m[1] ?? '')} left the Wi-Fi`
+		text: (m, n) => `${n.dev(m[1] ?? '')} left the Wi-Fi`
 	},
-	{ re: /Interface '([^']+)' is now up/, kind: 'up', text: (m) => `Network ${m[1]} came up` },
-	{ re: /Interface '([^']+)' is now down/, kind: 'down', text: (m) => `Network ${m[1]} went down` },
+	{
+		re: /Interface '([^']+)' is now up/,
+		kind: 'up',
+		text: (m, n) => `${n.net(m[1] ?? '')} came up`
+	},
+	{
+		re: /Interface '([^']+)' is now down/,
+		kind: 'down',
+		text: (m, n) => `${n.net(m[1] ?? '')} went down`
+	},
 	{
 		re: /Network device '([^']+)' link is up/,
 		kind: 'up',
@@ -54,10 +59,10 @@ const RULES: Rule[] = [
 	}
 ];
 
-/** Newest first, at most `max`. `name` turns a MAC into the device's name when known. */
+/** Newest first, at most `max`. `names` turn a MAC and an interface into what people call them. */
 export function parseEvents(
 	lines: { time: number; msg: string }[],
-	name: (mac: string) => string = (m) => m,
+	names: Partial<Namers> = {},
 	max = 8
 ): NetEvent[] {
 	const out: NetEvent[] = [];
@@ -65,7 +70,14 @@ export function parseEvents(
 		for (const r of RULES) {
 			const m = r.re.exec(l.msg);
 			if (m) {
-				out.push({ time: l.time, kind: r.kind, text: r.text(m, name) });
+				out.push({
+					time: l.time,
+					kind: r.kind,
+					text: r.text(m, {
+						dev: names.dev ?? ((x) => x),
+						net: names.net ?? ((x) => `Network ${x}`)
+					})
+				});
 				break;
 			}
 		}

@@ -16,7 +16,7 @@ const lines = [
 
 test('picks the lines people care about, newest first, in plain words', () => {
 	const names: Record<string, string> = { 'aa:bb:cc:00:00:11': 'TV' };
-	const e = parseEvents(lines, (m) => names[m.toLowerCase()] ?? m);
+	const e = parseEvents(lines, { dev: (m) => names[m.toLowerCase()] ?? m });
 	assert.deepEqual(
 		e.map((x) => [x.time, x.kind, x.text]),
 		[
@@ -30,5 +30,5 @@ test('picks the lines people care about, newest first, in plain words', () => {
 });
 
 test('caps the list', () => {
-	assert.equal(parseEvents(lines, undefined, 2).length, 2);
+	assert.equal(parseEvents(lines, {}, 2).length, 2);
 });

@@ -428,6 +428,7 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 		].map(([hostname, macaddr, ipaddr]) => ({ hostname, macaddr, ipaddr, expires: 3600 }))
 	}),
 	'luci-rpc.getHostHints': () => ({
+		'02:00:00:00:00:0f': { name: 'Satellite mesh link' },
 		'00:11:22:33:44:55': { name: 'printer', ipv4: '192.168.1.50' },
 		'AA:BB:CC:00:00:11': { name: 'Living-room-TV', ipv4: '192.168.1.101' },
 		'AA:BB:CC:00:00:12': { name: 'Pixel-8', ipv4: '192.168.1.102' },

@@ -13,6 +13,7 @@
 	import * as Item from '$lib/components/ui/item';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { type EventKind, parseEvents } from '$lib/events';
+	import { netName } from '$lib/names.svelte';
 	import { poll } from '$lib/poll.svelte';
 	import { systemLog } from '$lib/status';
 
@@ -21,7 +22,10 @@
 		async () => {
 			const [log, devs] = await Promise.all([systemLog(500), devices().catch(() => [])]);
 			const names = new Map(devs.map((d) => [d.mac, d.name || d.mac]));
-			return parseEvents(log, (mac) => names.get(mac.toLowerCase()) ?? mac);
+			return parseEvents(log, {
+				dev: (mac) => names.get(mac.toLowerCase()) ?? mac,
+				net: (n) => `${netName(n)} connection`
+			});
 		},
 		15000
 	);
