@@ -38,3 +38,9 @@ test('WPA3-only, open and hidden', () => {
 		'WIFI:T:WPA;S:Hid;P:longpassword;H:true;;'
 	);
 });
+
+test('a 64-hex raw PSK stays unquoted, a hex-looking passphrase is quoted', () => {
+	const raw = 'a'.repeat(64);
+	assert.match(wifiQrString({ ssid: 'x', encryption: 'psk2', key: raw }), new RegExp(`P:${raw};`));
+	assert.match(wifiQrString({ ssid: 'x', encryption: 'psk2', key: 'deadbeef' }), /P:"deadbeef";/);
+});

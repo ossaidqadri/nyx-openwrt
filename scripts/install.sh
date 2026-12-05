@@ -16,5 +16,5 @@ scp -O $SSH_OPTS router/nyx.json "root@$ROUTER:/usr/share/rpcd/acl.d/nyx.json"
 [ "${WRITE:-}" = 1 ] && { scp -O $SSH_OPTS router/nyx-write.json "root@$ROUTER:/usr/share/rpcd/acl.d/nyx-write.json"; rsh "mkdir -p /etc/nyx"; }
 rsh "rm -rf /www/nyx && mv /www/nyx.new /www/nyx && /etc/init.d/rpcd reload"
 # Survive sysupgrade, once.
-rsh "for p in /www/nyx /usr/share/rpcd/acl.d/nyx.json /usr/share/rpcd/acl.d/nyx-write.json; do [ -e \$p ] && { grep -qxF \$p /etc/sysupgrade.conf || echo \$p >> /etc/sysupgrade.conf; }; done"
+rsh "for p in /www/nyx /usr/share/rpcd/acl.d/nyx.json /usr/share/rpcd/acl.d/nyx-write.json /etc/nyx/history.json; do [ -e \$p ] && { grep -qxF \$p /etc/sysupgrade.conf || echo \$p >> /etc/sysupgrade.conf; }; done"
 echo "installed: https://$ROUTER/nyx/"

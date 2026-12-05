@@ -82,6 +82,13 @@ test('open and outdated Wi-Fi security', () => {
 		);
 	const tkip = healthCheck(withWifi({ encryption: 'psk2+tkip', key: 'long enough pass' }));
 	assert.deepEqual(tkip[0]?.fix?.ops[0]?.set, { encryption: 'psk2' });
+	// WEP keeps a key index in `key`; enterprise has no key: no one-click fix, it would take the network down.
+	assert.equal(
+		healthCheck(withWifi({ encryption: 'wep-open', key: '1', key1: 'abcde' }))[0]?.fix,
+		undefined
+	);
+	assert.equal(healthCheck(withWifi({ encryption: 'wpa2+tkip' }))[0]?.fix, undefined);
+	assert.ok(healthCheck(withWifi({ encryption: 'psk', key: 'long enough pass' }))[0]?.fix);
 	for (const e of ['psk2', 'psk2+ccmp', 'sae', 'sae-mixed', 'owe'])
 		assert.deepEqual(ids(withWifi({ encryption: e, key: 'long enough pass' })), [], e);
 	// a disabled network or a client uplink is not a risk to the owner's devices

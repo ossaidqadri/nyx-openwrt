@@ -115,13 +115,19 @@ const rules: ((f: Facts) => HealthFinding[])[] = [
 			.filter((s) => s.v.disabled !== '1' && weakCrypto(String(s.v.encryption ?? 'none')))
 			.map((s) => {
 				const open = !s.v.encryption || s.v.encryption === 'none';
+				// psk2 reuses `key` as the passphrase: safe only when it already is one (WEP keeps an index there).
+				const key = String(s.v.key ?? '');
+				const swappable =
+					/^psk(2|-mixed)?(\+|$)/.test(String(s.v.encryption)) &&
+					key.length >= 8 &&
+					key.length <= 63;
 				return {
 					id: `crypto-${s.name}`,
 					title: open ? `${ssid(s)} has no password` : `${ssid(s)} uses an outdated security mode`,
 					detail: open
 						? 'Anyone nearby can join and see your traffic. Pick a security mode and a password on the Wi-Fi page.'
-						: 'WPA1, WEP and TKIP can be broken in minutes. WPA2 is the safe minimum; older devices that cannot do it need replacing.',
-					fix: open
+						: `WPA1, WEP and TKIP can be broken in minutes. WPA2 is the safe minimum; older devices that cannot do it need replacing.${swappable ? '' : ' This one needs a new password: set WPA2 and a password on the Wi-Fi page.'}`,
+					fix: !swappable
 						? undefined
 						: {
 								label: 'Use WPA2',
