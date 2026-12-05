@@ -24,13 +24,16 @@
 		title,
 		fields,
 		initial,
-		onsave
+		onsave,
+		saveLabel = 'Stage change'
 	}: {
 		open?: boolean;
 		title: string;
 		fields: FormField[];
 		initial: Record<string, string | boolean>;
 		onsave: (values: Record<string, string | boolean>) => void | Promise<void>;
+		/** For forms that write straight away instead of staging. */
+		saveLabel?: string;
 	} = $props();
 
 	let v = $state<Record<string, string | boolean>>({});
@@ -99,7 +102,7 @@
 		</div>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-			<Button disabled={busy} onclick={save}>Stage change</Button>
+			<Button disabled={busy} onclick={save}>{saveLabel}</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

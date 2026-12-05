@@ -93,4 +93,5 @@
 		on: s?.on ?? '07:00'
 	}}
 	onsave={save}
+	saveLabel="Save"
 />

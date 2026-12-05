@@ -91,5 +91,5 @@
 	</div>
 </div>
 
-<FormDialog bind:open title="Change root password" {fields} initial={{ pw: '', pw2: '' }} onsave={changePassword} />
+<FormDialog bind:open title="Change root password" {fields} initial={{ pw: '', pw2: '' }} onsave={changePassword} saveLabel="Change password" />
 <FormDialog bind:open={sshOpen} title="Edit SSH access" fields={sshFields} initial={sshInitial} onsave={saveSsh} />
