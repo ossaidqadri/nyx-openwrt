@@ -72,7 +72,7 @@ Run `bun run check` and `bunx biome check .` before sending changes. To put a de
 
 ## Demo and project page
 
-`bun run build:demo` builds the demo (a simulated router in the browser, `build-demo/`). `bun run build:site` builds the project page from `site/` and puts the demo under `/nyx/` in `build-site/`. `bun run deploy:site` builds and publishes it to Cloudflare as static assets (`wrangler.jsonc`; run `bunx wrangler login` once). Nothing from the demo is in the router build.
+`bun run build:demo` builds the demo (a simulated router in the browser, `build-demo/`). `bun run build:site` builds the project page from `site/` and puts the demo under `/nyx/` in `build-site/`. `bun run deploy:site` builds and publishes it to Cloudflare as static assets (`wrangler.jsonc` runs the build). A push to `main` does the same through Cloudflare Workers Builds when the repo is connected. Nothing from the demo is in the router build.
 
 ## License
 

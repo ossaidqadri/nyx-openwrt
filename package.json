@@ -24,7 +24,7 @@
 		"check:budget": "bun scripts/check-budget.ts",
 		"build:demo": "vite build --mode demo",
 		"build:site": "sh scripts/build-site.sh",
-		"deploy:site": "sh scripts/deploy-site.sh",
+		"deploy:site": "bunx wrangler deploy",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json",
