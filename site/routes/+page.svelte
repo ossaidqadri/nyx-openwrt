@@ -31,7 +31,7 @@
 	/>
 </svelte:head>
 
-<div class="relative isolate overflow-hidden bg-[#0b0d2a] text-foreground">
+<div class="relative isolate overflow-hidden bg-background text-foreground">
 	<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
 		{#each stars as s, i (i)}
 			<span
@@ -41,7 +41,7 @@
 		{/each}
 		<div
 			class="absolute inset-x-0 top-0 h-[40rem]"
-			style="background-image:radial-gradient(ellipse 80% 60% at 50% 0%, oklch(0.45 0.15 280 / 0.45), transparent 70%)"
+			style="background-image:radial-gradient(ellipse 80% 60% at 50% 0%, oklch(1 0 0 / 0.07), transparent 70%)"
 		></div>
 	</div>
 

@@ -1,56 +1,44 @@
 <script lang="ts">
-	// Keep the shapes in step with static/favicon.svg.
+	// n and x set corner to corner on a 128 grid: 16-unit strokes, 30-unit radii. Theme colours, so it
+	// flips with light and dark. Keep the shapes in step with static/favicon.svg and site/static/favicon.svg.
 	let { class: className = '', live = false }: { class?: string; live?: boolean } = $props();
-	const uid = $props.id();
 </script>
 
-<svg viewBox="0 0 64 64" class={className} class:live role="img" aria-label="Nyx">
-	<defs>
-		<linearGradient id="{uid}-bg" x1="0" y1="0" x2="1" y2="1">
-			<stop offset="0" stop-color="#2b2c72" />
-			<stop offset="1" stop-color="#11143a" />
-		</linearGradient>
-	</defs>
-	<rect width="64" height="64" rx="14" fill="url(#{uid}-bg)" />
-	<path fill="#f1f5ff" d="M30.25 12A20 20 0 1 0 49.27 37.36A16 16 0 0 1 30.25 12Z" />
-	<g fill="none" stroke="#f1f5ff" stroke-width="3.5" stroke-linecap="round">
-		<path class="arc" d="M36 25A6 6 0 0 1 42 31" />
-		<path class="arc outer" d="M36 19.5A11.5 11.5 0 0 1 47.5 31" />
+<svg viewBox="-40 -40 208 208" class={className} class:live role="img" aria-label="Nyx">
+	<rect x="-40" y="-40" width="208" height="208" rx="48" class="tile" />
+	<g class="glyph">
+		<path d="M4 64V34a30 30 0 0 1 60 0v30H48V34a14 14 0 0 0-28 0v30Z" />
+		<g class="x">
+			<rect x="86" y="51.6" width="16" height="84.8" transform="rotate(45 94 94)" />
+			<rect x="86" y="51.6" width="16" height="84.8" transform="rotate(-45 94 94)" />
+		</g>
 	</g>
-	<circle class="led" cx="36" cy="31" r="3" fill="#38bdf8" />
 </svg>
 
 <style>
-	/* live: the signal arcs light up in turn, like a router broadcasting */
-	.live .arc {
-		animation: send 2.4s ease-in-out infinite;
+	/* Theme variables rather than utility classes, so any build that imports theme.css draws it right. */
+	.tile {
+		fill: var(--foreground);
 	}
-	.live .outer {
-		animation-delay: 0.3s;
+	.glyph {
+		fill: var(--background);
 	}
-	.live .led {
-		transform-origin: 36px 31px;
-		animation: blink 2.4s ease-in-out infinite;
+	/* live: the x turns a quarter now and then, like a signal going out */
+	.live .x {
+		transform-origin: 94px 94px;
+		animation: turn 4s cubic-bezier(0.7, 0, 0.3, 1) infinite;
 	}
-	@keyframes send {
+	@keyframes turn {
 		0%,
+		70% {
+			rotate: 0deg;
+		}
 		100% {
-			opacity: 0.35;
-		}
-		25%,
-		50% {
-			opacity: 1;
-		}
-	}
-	@keyframes blink {
-		50% {
-			opacity: 0.55;
-			scale: 0.8;
+			rotate: 90deg;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.live .arc,
-		.live .led {
+		.live .x {
 			animation: none;
 		}
 	}
