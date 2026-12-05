@@ -25,9 +25,10 @@ tar czf "$work/nyx-$v.tar.gz" -C "$work" "nyx-$v"
 	"apk add --no-cache apk-tools >/dev/null && sh scripts/mkapk.sh $v /out && sh scripts/sign-feed.sh /out /k/signing.key router/nyx-apk.rsa.pub"
 
 git push origin main "$tag"
+notes=$(sh scripts/release-notes.sh "$tag" "**Install or upgrade on the router:** \`apk update && apk add nyx-ui nyx-ui-write\` ([details](https://github.com/ossaidqadri/nyx-openwrt#install-on-a-router)). Running a mesh satellite? See [meshkeeper](https://github.com/ossaidqadri/meshkeeper).")
 gh release view "$tag" >/dev/null 2>&1 \
 	&& gh release upload "$tag" "$work/nyx-$v.tar.gz" "$work"/apk/*.apk --clobber \
-	|| gh release create "$tag" "$work/nyx-$v.tar.gz" "$work"/apk/*.apk --verify-tag --generate-notes
+	|| gh release create "$tag" "$work/nyx-$v.tar.gz" "$work"/apk/*.apk --verify-tag --notes "$notes"
 
 # The feed only ever holds the current apks, so gh-pages is one orphan commit, force-pushed.
 touch "$work/apk/.nojekyll"
