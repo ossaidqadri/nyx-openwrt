@@ -1,3 +1,5 @@
+import type { UciOp } from './uci-values';
+
 export type Val = string | string[];
 
 /** One applied change. Newest first in the file; old/new are null when the option was absent. */
@@ -189,23 +191,17 @@ function optionEntry(
 	};
 }
 
-export type UndoOp =
-	| { op: 'set'; config: string; section: string; option: string; value: Val }
-	| { op: 'unset'; config: string; section: string; option: string }
-	| { op: 'delete'; config: string; section: string }
-	| { op: 'restore'; config: string; section?: string; type: string; values: Record<string, Val> };
-
 /** The change that puts things back, or null when the old value was not kept. */
-export function inverse(e: Entry): UndoOp | null {
+export function inverse(e: Entry): UciOp | null {
 	if (!e.undoable) return null;
 	const { config, section } = e;
 	if (e.kind === 'add') return { op: 'delete', config, section };
 	if (e.kind === 'delete')
 		return e.type && e.values
 			? {
-					op: 'restore',
+					op: 'add',
 					config,
-					section: e.unnamed ? undefined : section,
+					...(e.unnamed ? {} : { section }),
 					type: e.type,
 					values: e.values
 				}
@@ -213,7 +209,7 @@ export function inverse(e: Entry): UndoOp | null {
 	if (!e.option) return null;
 	return e.old === null || e.old === undefined
 		? { op: 'unset', config, section, option: e.option }
-		: { op: 'set', config, section, option: e.option, value: e.old };
+		: { op: 'set', config, section, values: { [e.option]: e.old } };
 }
 
 /** Why an entry has no Undo, in plain words. */

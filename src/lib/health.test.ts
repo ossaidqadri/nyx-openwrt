@@ -29,6 +29,10 @@ const withWifi = (v: Section['v']): Facts => ({
 	wireless: [sec('wifinet0', 'wifi-iface', { mode: 'ap', ssid: 'Home', ...v })]
 });
 
+/** The first staged op of the first finding, loosely typed for checking one field. */
+const firstOp = (f: ReturnType<typeof healthCheck>) =>
+	f[0]?.fix?.ops[0] as { values?: unknown; option?: unknown } | undefined;
+
 test('a tidy router has no findings', () => assert.deepEqual(ids(clean), []));
 
 test('admin ports open from the internet', () => {
@@ -36,7 +40,7 @@ test('admin ports open from the internet', () => {
 		sec('r1', 'rule', { src: 'wan', target: 'ACCEPT', dest_port: '22', proto: 'tcp' })
 	);
 	assert.deepEqual(ids(bad), ['wan-admin-r1']);
-	assert.deepEqual(healthCheck(bad)[0]?.fix?.ops[0]?.set, { enabled: '0' });
+	assert.deepEqual(firstOp(healthCheck(bad))?.values, { enabled: '0' });
 	// switched off, forwarded to a LAN host (has dest), or another port: fine
 	assert.deepEqual(
 		ids(withFw(sec('r1', 'rule', { src: 'wan', target: 'ACCEPT', dest_port: '22', enabled: '0' }))),
@@ -60,7 +64,7 @@ test('admin ports open from the internet', () => {
 test('WPS', () => {
 	const f = withWifi({ encryption: 'psk2', key: 'long enough pass', wps_pushbutton: '1' });
 	assert.deepEqual(ids(f), ['wps-wifinet0']);
-	assert.deepEqual(healthCheck(f)[0]?.fix?.ops[0]?.unset, ['wps_pushbutton']);
+	assert.equal(firstOp(healthCheck(f))?.option, 'wps_pushbutton');
 	assert.deepEqual(
 		ids(withWifi({ encryption: 'psk2', key: 'long enough pass', wps_pushbutton: '0' })),
 		[]
@@ -81,7 +85,7 @@ test('open and outdated Wi-Fi security', () => {
 			e
 		);
 	const tkip = healthCheck(withWifi({ encryption: 'psk2+tkip', key: 'long enough pass' }));
-	assert.deepEqual(tkip[0]?.fix?.ops[0]?.set, { encryption: 'psk2' });
+	assert.deepEqual(firstOp(tkip)?.values, { encryption: 'psk2' });
 	// WEP keeps a key index in `key`; enterprise has no key: no one-click fix, it would take the network down.
 	assert.equal(
 		healthCheck(withWifi({ encryption: 'wep-open', key: '1', key1: 'abcde' }))[0]?.fix,
@@ -105,7 +109,7 @@ test('known-weak password', () => {
 test('guest network forwarding into the main network', () => {
 	const bad = withFw(sec('f1', 'forwarding', { src: 'guest', dest: 'lan' }));
 	assert.deepEqual(ids(bad), ['guest-f1']);
-	assert.deepEqual(healthCheck(bad)[0]?.fix?.ops[0]?.set, { enabled: '0' });
+	assert.deepEqual(firstOp(healthCheck(bad))?.values, { enabled: '0' });
 	assert.deepEqual(ids(withFw(sec('f1', 'forwarding', { src: 'guest', dest: 'wan' }))), []);
 	assert.deepEqual(ids(withFw(sec('f1', 'forwarding', { src: 'lan', dest: 'wan' }))), []);
 	assert.deepEqual(
@@ -123,7 +127,7 @@ test('flow offloading with zapret or SQM', () => {
 	assert.deepEqual(ids(offload({})), []);
 	assert.deepEqual(ids(offload({ zapret: true })), ['offload']);
 	assert.deepEqual(ids(offload({ sqm: true })), ['offload']);
-	assert.deepEqual(healthCheck(offload({ sqm: true }))[0]?.fix?.ops[0]?.set, {
+	assert.deepEqual(firstOp(healthCheck(offload({ sqm: true })))?.values, {
 		flow_offloading: '0',
 		flow_offloading_hw: '0'
 	});

@@ -3,11 +3,11 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
-	import { type Facts, type FixOp, healthCheck } from '$lib/health';
+	import { type Facts, healthCheck } from '$lib/health';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { uci } from '$lib/uci';
-	import { deleteOption, setOptions } from '$lib/uci-write';
+	import { runOps } from '$lib/uci-write';
 
 	async function facts(): Promise<Facts> {
 		const [firewall, wireless, rc, sqm] = await Promise.all([
@@ -26,13 +26,6 @@
 	// The staged view is what uci.get returns, so a fix shows as done as soon as it is staged.
 	const health = poll('Health check', async () => healthCheck(await facts()), 30000);
 
-	const run = (ops: FixOp[]) =>
-		stage(async () => {
-			for (const o of ops) {
-				if (o.set) await setOptions(o.config, o.section, o.set);
-				for (const k of o.unset ?? []) await deleteOption(o.config, o.section, k);
-			}
-		});
 </script>
 
 <Card.Root class="mb-4">
@@ -55,7 +48,7 @@
 						<span class="text-muted-foreground">{f.detail}</span>
 					</div>
 					{#if f.fix}
-						<Button size="sm" variant="outline" onclick={() => run(f.fix?.ops ?? [])}>{f.fix.label}</Button>
+						<Button size="sm" variant="outline" onclick={() => stage(() => runOps(f.fix?.ops ?? []))}>{f.fix.label}</Button>
 					{:else}
 						<Badge variant="secondary">Needs you</Badge>
 					{/if}

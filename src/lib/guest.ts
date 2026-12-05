@@ -1,18 +1,8 @@
 import { inCidr } from './topology';
-import { list, ofType, type Section } from './uci-values';
+import { list, ofType, type Section, type UciOp } from './uci-values';
 
 /** Every section Nyx adds for the guest network has a fixed name, so removal finds them again. */
 export const GUEST = 'guest';
-export type GuestOp =
-	| {
-			op: 'add';
-			config: string;
-			type: string;
-			name: string;
-			values: Record<string, string | string[]>;
-	  }
-	| { op: 'set'; config: string; name: string; values: Record<string, string | string[]> }
-	| { op: 'delete'; config: string; name: string };
 
 /** Two networks overlap when either holds the other's base address. */
 const overlaps = (a: string, b: string) =>
@@ -47,7 +37,7 @@ export type GuestInput = {
  * A Wi-Fi-only guest network: its own bridge and subnet, a firewall zone that reaches the internet and
  * nothing else on the router except DHCP and DNS, and clients that cannot see each other.
  */
-export function guestPlan(i: GuestInput): GuestOp[] {
+export function guestPlan(i: GuestInput): UciOp[] {
 	const used = ofType(i.network, 'interface')
 		.flatMap((s) => {
 			const ip = list(s.v.ipaddr)[0];
@@ -59,34 +49,34 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 	const zones = ofType(i.firewall, 'zone');
 	const wan = zones.find((z) => z.v.name === 'wan');
 	const existing = zones.find((z) => z.v.name === GUEST);
-	const ops: GuestOp[] = [
+	const ops: UciOp[] = [
 		{
 			op: 'add',
 			config: 'network',
 			type: 'device',
-			name: 'guest_dev',
+			section: 'guest_dev',
 			values: { type: 'bridge', name: 'br-guest', bridge_empty: '1' }
 		},
 		{
 			op: 'add',
 			config: 'network',
 			type: 'interface',
-			name: GUEST,
+			section: GUEST,
 			values: { proto: 'static', device: 'br-guest', ipaddr: ip, netmask: '255.255.255.0' }
 		},
 		{
 			op: 'add',
 			config: 'dhcp',
 			type: 'dhcp',
-			name: GUEST,
+			section: GUEST,
 			values: { interface: GUEST, start: '100', limit: '150', leasetime: '1h' }
 		},
 		...i.radios.map(
-			(r): GuestOp => ({
+			(r): UciOp => ({
 				op: 'add',
 				config: 'wireless',
 				type: 'wifi-iface',
-				name: `guest_${r}`,
+				section: `guest_${r}`,
 				values: {
 					device: r,
 					mode: 'ap',
@@ -104,7 +94,7 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 		ops.push({
 			op: 'set',
 			config: 'firewall',
-			name: existing.name,
+			section: existing.name,
 			values: {
 				network: [...new Set([...list(existing.v.network), GUEST])],
 				input: 'REJECT',
@@ -114,13 +104,13 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 		for (const f of ofType(i.firewall, 'forwarding').filter(
 			(f) => f.v.src === GUEST && f.v.dest !== 'wan'
 		))
-			ops.push({ op: 'delete', config: 'firewall', name: f.name });
+			ops.push({ op: 'delete', config: 'firewall', section: f.name });
 	} else
 		ops.push({
 			op: 'add',
 			config: 'firewall',
 			type: 'zone',
-			name: 'guest_zone',
+			section: 'guest_zone',
 			values: {
 				name: GUEST,
 				network: [GUEST],
@@ -134,7 +124,7 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 			op: 'add',
 			config: 'firewall',
 			type: 'forwarding',
-			name: 'guest_wan',
+			section: 'guest_wan',
 			values: { src: GUEST, dest: 'wan' }
 		});
 	ops.push(
@@ -142,7 +132,7 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 			op: 'add',
 			config: 'firewall',
 			type: 'rule',
-			name: 'guest_dns',
+			section: 'guest_dns',
 			values: {
 				name: 'Allow-Guest-DNS',
 				src: GUEST,
@@ -155,7 +145,7 @@ export function guestPlan(i: GuestInput): GuestOp[] {
 			op: 'add',
 			config: 'firewall',
 			type: 'rule',
-			name: 'guest_dhcp',
+			section: 'guest_dhcp',
 			values: {
 				name: 'Allow-Guest-DHCP',
 				src: GUEST,

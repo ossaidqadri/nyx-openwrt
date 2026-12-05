@@ -27,8 +27,7 @@ test('an option change keeps its old value and undoes to it', () => {
 		op: 'set',
 		config: 'network',
 		section: 'lan',
-		option: 'ipaddr',
-		value: '192.168.1.1'
+		values: { ipaddr: '192.168.1.1' }
 	});
 });
 
@@ -59,8 +58,7 @@ test('removing an option records the old value', () => {
 		op: 'set',
 		config: 'wireless',
 		section: 'w0',
-		option: 'wps_pushbutton',
-		value: '1'
+		values: { wps_pushbutton: '1' }
 	});
 });
 
@@ -90,7 +88,7 @@ test('a deleted section is restored from the journal', () => {
 	noteSection('dhcp', 'h1', { type: 'host', values: { name: 'printer', ip: '192.168.1.50' } });
 	const [e] = diffEntries({ dhcp: [['remove', 'h1']] }, NOW);
 	assert.deepEqual(inverse(e as Entry), {
-		op: 'restore',
+		op: 'add',
 		config: 'dhcp',
 		section: 'h1',
 		type: 'host',
@@ -162,9 +160,8 @@ test('changes to unnamed sections are logged without Undo, a removed one can com
 	noteSection('firewall', 'cfg0b1c2d', { type: 'rule', values: { name: 'x' } });
 	const [del] = diffEntries({ firewall: [['remove', 'cfg0b1c2d']] }, new Date(0));
 	assert.deepEqual(inverse(del as Entry), {
-		op: 'restore',
+		op: 'add',
 		config: 'firewall',
-		section: undefined,
 		type: 'rule',
 		values: { name: 'x' }
 	});
@@ -225,7 +222,6 @@ test('a section removed and added again under its name is an edit, not a new sec
 		op: 'set',
 		config: 'firewall',
 		section: 'nyx_dmz',
-		option: 'dest_ip',
-		value: '192.168.1.5'
+		values: { dest_ip: '192.168.1.5' }
 	});
 });

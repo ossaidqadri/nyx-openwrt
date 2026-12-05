@@ -8,6 +8,19 @@ export const list = (x: string | string[] | undefined): string[] =>
 export const ofType = (sections: Section[], type: string) =>
 	sections.filter((s) => s.type === type);
 
+/** One staged uci change. `add` with a `section` gives the new section that name. */
+export type UciOp =
+	| { op: 'set'; config: string; section: string; values: Record<string, string | string[]> }
+	| { op: 'unset'; config: string; section: string; option: string }
+	| {
+			op: 'add';
+			config: string;
+			type: string;
+			values: Record<string, string | string[]>;
+			section?: string;
+	  }
+	| { op: 'delete'; config: string; section: string };
+
 /** uci booleans are written as 1/0, on/off, true/false, yes/no. */
 export const isOn = (x: string | string[] | undefined, dflt = false) => {
 	const v = list(x)[0]?.toLowerCase();

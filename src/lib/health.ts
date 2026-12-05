@@ -1,18 +1,11 @@
-import { list, ofType, type Section } from './uci-values';
+import { list, ofType, type Section, type UciOp } from './uci-values';
 
-/** One uci change that applies a fix: set options and/or remove options on one section. */
-export type FixOp = {
-	config: string;
-	section: string;
-	set?: Record<string, string>;
-	unset?: string[];
-};
 export type HealthFinding = {
 	id: string;
 	title: string;
 	detail: string;
 	/** Absent when a safe fix needs the owner's input (a new password, say). */
-	fix?: { label: string; ops: FixOp[] };
+	fix?: { label: string; ops: UciOp[] };
 };
 export type Facts = {
 	firewall: Section[];
@@ -72,7 +65,7 @@ const rules: ((f: Facts) => HealthFinding[])[] = [
 					"The internet zone is set to accept incoming traffic, so the router's own admin pages and SSH are open to anyone who can reach it.",
 				fix: {
 					label: 'Reject incoming',
-					ops: [{ config: 'firewall', section: wan.name, set: { input: 'REJECT' } }]
+					ops: [{ op: 'set', config: 'firewall', section: wan.name, values: { input: 'REJECT' } }]
 				}
 			});
 		for (const r of ofType(f.firewall, 'rule'))
@@ -90,7 +83,7 @@ const rules: ((f: Facts) => HealthFinding[])[] = [
 						'Port 22 (SSH), 80 or 443 (web admin) is reachable from outside. Switch the rule off unless you set it up on purpose.',
 					fix: {
 						label: 'Switch rule off',
-						ops: [{ config: 'firewall', section: r.name, set: { enabled: '0' } }]
+						ops: [{ op: 'set', config: 'firewall', section: r.name, values: { enabled: '0' } }]
 					}
 				});
 		return out;
@@ -106,7 +99,7 @@ const rules: ((f: Facts) => HealthFinding[])[] = [
 					'Anyone who can press the button, or guess the WPS exchange, can join without the password. Keep it only if you pair a mesh satellite this way.',
 				fix: {
 					label: 'Turn WPS off',
-					ops: [{ config: 'wireless', section: s.name, unset: ['wps_pushbutton'] }]
+					ops: [{ op: 'unset', config: 'wireless', section: s.name, option: 'wps_pushbutton' }]
 				}
 			})),
 	// Open, WEP, WPA1 or TKIP.
@@ -131,7 +124,9 @@ const rules: ((f: Facts) => HealthFinding[])[] = [
 						? undefined
 						: {
 								label: 'Use WPA2',
-								ops: [{ config: 'wireless', section: s.name, set: { encryption: 'psk2' } }]
+								ops: [
+									{ op: 'set', config: 'wireless', section: s.name, values: { encryption: 'psk2' } }
+								]
 							}
 				};
 			}),
@@ -158,7 +153,7 @@ const rules: ((f: Facts) => HealthFinding[])[] = [
 					'Guests should only get internet. Remove this forwarding so their devices cannot see your printer, NAS or computers.',
 				fix: {
 					label: 'Block guest to main',
-					ops: [{ config: 'firewall', section: fw.name, set: { enabled: '0' } }]
+					ops: [{ op: 'set', config: 'firewall', section: fw.name, values: { enabled: '0' } }]
 				}
 			})),
 	// Flow offloading skips the packet paths that zapret and sqm hook into.
@@ -175,9 +170,10 @@ const rules: ((f: Facts) => HealthFinding[])[] = [
 					label: 'Turn offloading off',
 					ops: [
 						{
+							op: 'set',
 							config: 'firewall',
 							section: d.name,
-							set: { flow_offloading: '0', flow_offloading_hw: '0' }
+							values: { flow_offloading: '0', flow_offloading_hw: '0' }
 						}
 					]
 				}

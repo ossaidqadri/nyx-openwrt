@@ -1,5 +1,6 @@
 import { forgetJournal, noteOption, noteSection } from './history';
 import { call } from './ubus.svelte';
+import type { UciOp } from './uci-values';
 
 type Values = Record<string, string | string[]>;
 
@@ -34,6 +35,15 @@ export async function deleteOption(config: string, section: string, option: stri
 	const cur = await current(config, section);
 	if (cur) noteOption(config, section, option, cur[option]);
 	return call('uci', 'delete', { config, section, option });
+}
+
+/** Stages `ops` in order. */
+export async function runOps(ops: UciOp[]) {
+	for (const o of ops)
+		if (o.op === 'set') await setOptions(o.config, o.section, o.values);
+		else if (o.op === 'unset') await deleteOption(o.config, o.section, o.option);
+		else if (o.op === 'add') await addSection(o.config, o.type, o.values, o.section);
+		else await deleteSection(o.config, o.section);
 }
 
 /** Configs that have staged (unapplied) changes in this session. */

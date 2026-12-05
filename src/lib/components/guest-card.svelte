@@ -5,13 +5,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import WifiQrDialog from '$lib/components/wifi-qr-dialog.svelte';
-	import { GUEST, type GuestOp, guestPlan, guestSections, validPassphrase } from '$lib/guest';
+	import { GUEST, guestPlan, guestSections, validPassphrase } from '$lib/guest';
 	import { bandLabel } from '$lib/labels';
 	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
-	import { list, uci } from '$lib/uci';
-	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
+	import { list, type UciOp, uci } from '$lib/uci';
+	import { deleteOption, deleteSection, runOps, setOptions } from '$lib/uci-write';
 
 	const cfg = poll(
 		'Guest network',
@@ -56,19 +56,14 @@
 		}
 		if (!g) return;
 		const live = (await interfaces()).flatMap((n) => n.ipv4);
-		let ops: GuestOp[];
+		let ops: UciOp[];
 		try {
 			ops = guestPlan({ network: g.network, firewall: g.firewall, radios, ssid: name, key, live });
 		} catch {
 			toast.error('Every 192.168.x.0/24 network is taken here; add the guest network by hand on Interfaces.');
 			throw new Error('no subnet');
 		}
-		await stage(async () => {
-			for (const o of ops)
-				if (o.op === 'add') await addSection(o.config, o.type, o.values, o.name);
-				else if (o.op === 'set') await setOptions(o.config, o.name, o.values);
-				else await deleteSection(o.config, o.name);
-		}, 'Guest network staged. Press Apply: Wi-Fi restarts for a few seconds.');
+		await stage(() => runOps(ops), 'Guest network staged. Press Apply: Wi-Fi restarts for a few seconds.');
 	}
 	async function remove() {
 		if (!g) return;

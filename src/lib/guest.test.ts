@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { freeSubnet, type GuestOp, guestPlan, validPassphrase } from './guest';
-import type { Section } from './uci-values';
+import { freeSubnet, guestPlan, validPassphrase } from './guest';
+import type { Section, UciOp } from './uci-values';
 
 const S = (name: string, type: string, v: Section['v']): Section => ({ name, type, v });
-const valuesOf = (ops: GuestOp[], name: string) => {
-	const o = ops.find((x) => x.name === name);
+const valuesOf = (ops: UciOp[], name: string) => {
+	const o = ops.find((x) => 'section' in x && x.section === name);
 	return o && 'values' in o ? o.values : undefined;
 };
 const network = [
@@ -68,15 +68,15 @@ test('an existing guest zone is reused but made internet-only, and its way into 
 		key: '12345678',
 		live: []
 	});
-	assert.ok(!ops.some((o) => o.name === 'guest_zone'));
+	assert.ok(!ops.some((o) => 'section' in o && o.section === 'guest_zone'));
 	assert.deepEqual(valuesOf(ops, 'gz'), {
 		network: ['other', 'guest'],
 		input: 'REJECT',
 		forward: 'REJECT'
 	});
 	assert.deepEqual(
-		ops.find((o) => o.name === 'f1'),
-		{ op: 'delete', config: 'firewall', name: 'f1' }
+		ops.find((o) => 'section' in o && o.section === 'f1'),
+		{ op: 'delete', config: 'firewall', section: 'f1' }
 	);
 });
 
@@ -91,7 +91,11 @@ test('a subnet a DHCP uplink got from upstream is not reused', () => {
 	});
 	assert.equal(
 		valuesOf(ops, 'guest') &&
-			(ops.find((o) => o.name === 'guest') as { values: Record<string, string> }).values.ipaddr,
+			(
+				ops.find((o) => 'section' in o && o.section === 'guest') as {
+					values: Record<string, string>;
+				}
+			).values.ipaddr,
 		'192.168.4.1'
 	);
 });

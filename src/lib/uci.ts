@@ -1,7 +1,7 @@
 import { call } from './ubus.svelte';
 import type { Section } from './uci-values';
 
-export { isOn, list, ofType, type Section } from './uci-values';
+export { isOn, list, ofType, type Section, type UciOp } from './uci-values';
 
 /** All sections of a uci config, in file order. */
 export async function uci(config: string): Promise<Section[]> {
