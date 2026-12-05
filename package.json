@@ -33,6 +33,7 @@
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",
 		"@internationalized/date": "^3.12.0",
+		"@lucasmarkes/hairline": "^0.5.1",
 		"@lucide/svelte": "^1.86.0",
 		"@shadcn-svelte/primitives": "^0.0.1",
 		"@sveltejs/adapter-static": "^4.0.1",

@@ -170,6 +170,14 @@
 			translate: 0 4rem;
 		}
 	}
+	/* Hairline figures sit on the card, in the theme's greys. */
+	.figure {
+		--hairline-plate: var(--card);
+		--hairline-hi: var(--foreground);
+		--hairline-edge: oklch(0.72 0 0);
+		--hairline-mid: oklch(0.48 0 0);
+		--hairline-lo: oklch(0.32 0 0);
+	}
 	/* Stars only in the dark part. */
 	.stars {
 		mask-image: linear-gradient(to bottom, #000 40%, transparent);
@@ -251,6 +259,14 @@
 			<div class="grid gap-4 sm:grid-cols-2">
 				{#each features as f (f.title)}
 					<Card.Root class="rise">
+						<div
+							aria-hidden="true"
+							class="figure mx-auto aspect-[5/4] w-full max-w-72"
+							{@attach (el) => {
+								const fig = f.figure(el, { play: true, intensity: 0.6 });
+								return () => fig.destroy();
+							}}
+						></div>
 						<Card.Header>
 							<Card.Title class="flex items-center gap-2">
 								{f.title}
