@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { router as routerFigure } from '@lucasmarkes/hairline';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import { fade } from 'svelte/transition';
+	import HairlineFigure from '$lib/components/hairline-figure.svelte';
 	import NyxLogo from '$lib/components/nyx-logo.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -265,11 +265,10 @@
 						The demo runs a simulated router in your browser. Nothing you change leaves the tab.
 					</p>
 				</div>
-				<div
-					aria-hidden="true"
-					class="figure on-sky aspect-[5/4] w-full max-md:order-first max-md:mx-auto max-md:max-w-md md:scale-125"
-					{@attach figureOf(routerFigure)}
-				></div>
+				<!-- The login page's router: its yellow lights blink in turn while "online". -->
+				<div data-theme="dark" class="figure on-sky w-full max-md:order-first max-md:mx-auto max-md:max-w-md md:scale-125">
+					<HairlineFigure name="router" online class="w-full" />
+				</div>
 			</div>
 		</section>
 

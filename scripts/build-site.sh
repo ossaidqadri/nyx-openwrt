@@ -7,4 +7,5 @@ bunx vite build --mode demo
 bunx vite build --config vite.site.config.ts
 mv build-site-pages build-site
 cp -R build-demo build-site/nyx
+cp -R static/hairline build-site/hairline # the hero loads the same router figure as the login page
 echo "build-site/ ready"
