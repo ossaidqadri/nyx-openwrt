@@ -15,6 +15,12 @@
 		seed = (seed * 16807) % 2147483647;
 		return seed / 2147483647;
 	};
+	// Fills in word by word as the hero scrolls, like the otherdev hero statement.
+	const statement =
+		'Every setting in plain words. Every change staged, applied with a safety net, and undone by itself if it cuts you off.'.split(
+			' '
+		);
+
 	const stars = Array.from({ length: 80 }, () => ({
 		x: rnd() * 100,
 		y: rnd() * 100,
@@ -35,6 +41,76 @@
 			rgb(90 118 159) 100%
 		);
 	}
+	/* Scroll scene, CSS only: the hero stays pinned while the sky scrolls behind it, the headline gives
+	   way to the statement and its words light up in turn; later blocks rise in as they enter. Browsers
+	   without scroll timelines, and reduced motion, get the stacked static page. */
+	.layer {
+		grid-area: 1 / 1;
+	}
+	.statement {
+		margin-top: 18rem;
+	}
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.hero {
+				height: 240vh;
+				view-timeline-name: --hero;
+			}
+			.stage {
+				position: sticky;
+				top: 0;
+				min-height: 100svh;
+				align-content: center;
+			}
+			.statement {
+				margin-top: 0;
+				animation: show linear both;
+				animation-timeline: --hero;
+				animation-range: contain 12% contain 18%;
+			}
+			.headline {
+				animation: hide linear both;
+				animation-timeline: --hero;
+				animation-range: contain 4% contain 14%;
+			}
+			.word {
+				opacity: 0.25;
+				animation: lit linear both;
+				animation-timeline: --hero;
+				animation-range: contain calc(20% + var(--i) * var(--step)) contain
+					calc(23% + var(--i) * var(--step));
+			}
+			.rise {
+				animation: rise linear both;
+				animation-timeline: view();
+				animation-range: entry 0% entry 80%;
+			}
+		}
+	}
+	@keyframes hide {
+		to {
+			opacity: 0;
+			translate: 0 -3rem;
+			pointer-events: none;
+		}
+	}
+	@keyframes show {
+		from {
+			opacity: 0;
+			translate: 0 3rem;
+		}
+	}
+	@keyframes lit {
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			translate: 0 4rem;
+		}
+	}
 	/* Stars only in the dark part. */
 	.stars {
 		mask-image: linear-gradient(to bottom, #000 40%, transparent);
@@ -49,7 +125,7 @@
 	/>
 </svelte:head>
 
-<div class="sky relative isolate overflow-hidden text-foreground">
+<div class="sky relative isolate overflow-x-clip text-foreground">
 	<div aria-hidden="true" class="stars pointer-events-none absolute inset-x-0 top-0 -z-10 h-[50rem]">
 		{#each stars as s, i (i)}
 			<span
@@ -67,28 +143,43 @@
 	</header>
 
 	<main class="mx-auto max-w-5xl px-6 pb-24">
-		<section class="grid justify-items-center gap-6 pt-12 pb-16 text-center">
-			<NyxLogo class="size-20" live />
-			<h1 class="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-				The OpenWrt admin page you can read
-			</h1>
-			<p class="max-w-2xl text-lg text-white/80">
-				Nyx is a fast admin UI for OpenWrt. Plain labels, changes that undo themselves if they cut
-				you off, and about 2 MB on flash. It runs next to LuCI and needs no extra daemon.
-			</p>
-			<div class="flex flex-wrap justify-center gap-3">
-				<Button size="lg" href="/nyx/"><PlayIcon />Try the live demo</Button>
-				<Button size="lg" variant="outline" href="#install">Install on a router</Button>
+		<section class="hero">
+			<div class="stage grid justify-items-center gap-6 pt-12 pb-16 text-center">
+				<NyxLogo class="size-20" live />
+				<div class="grid justify-items-center">
+					<div class="layer headline grid justify-items-center gap-6">
+						<h1 class="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
+							The OpenWrt admin page you can read
+						</h1>
+						<p class="max-w-2xl text-lg text-white/80">
+							Nyx is a fast admin UI for OpenWrt. Plain labels, changes that undo themselves if they
+							cut you off, and about 2 MB on flash. It runs next to LuCI and needs no extra daemon.
+						</p>
+					</div>
+					<p
+						class="layer statement max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl"
+						style="--step: calc(60% / {statement.length})"
+					>
+						{#each statement as w, i (i)}<span class="word" style="--i: {i}">{w}</span>{' '}{/each}
+					</p>
+				</div>
+				<div class="flex flex-wrap justify-center gap-3">
+					<Button size="lg" href="/nyx/"><PlayIcon />Try the live demo</Button>
+					<Button size="lg" variant="outline" href="#install">Install on a router</Button>
+				</div>
+				<p class="text-sm text-white/80">
+					The demo runs a simulated router in your browser. Nothing you change leaves the tab.
+				</p>
 			</div>
-			<p class="text-sm text-white/80">
-				The demo runs a simulated router in your browser. Nothing you change leaves the tab.
-			</p>
+		</section>
+
+		<section>
 			<img
 				src="/screenshots/overview.jpg"
 				alt="Nyx overview page with a router's internet, system and memory cards"
 				width="1360"
 				height="840"
-				class="mt-6 w-full rounded-xl border shadow-2xl"
+				class="rise w-full rounded-xl border shadow-2xl"
 			/>
 		</section>
 
@@ -98,7 +189,7 @@
 			<h2 class="text-2xl font-semibold tracking-tight">What makes it different</h2>
 			<div class="grid gap-4 sm:grid-cols-2">
 				{#each features as f (f.title)}
-					<Card.Root>
+					<Card.Root class="rise">
 						<Card.Header>
 							<Card.Title class="flex items-center gap-2">
 								{f.title}
@@ -117,7 +208,7 @@
 			<h2 class="text-2xl font-semibold tracking-tight">A look around</h2>
 			<div class="grid gap-6 md:grid-cols-2">
 				{#each shots as s (s.src)}
-					<figure class="grid gap-2">
+					<figure class="rise grid gap-2">
 						<img
 							src={s.src}
 							alt={s.alt}
@@ -134,7 +225,7 @@
 
 		<Separator class="my-12" />
 
-		<section id="install" class="grid gap-4">
+		<section id="install" class="rise grid gap-4">
 			<h2 class="text-2xl font-semibold tracking-tight">Install on a router</h2>
 			<p class="text-white/75">
 				Each tagged release is a signed apk feed. Check <code>df -h /overlay</code> first: the UI
