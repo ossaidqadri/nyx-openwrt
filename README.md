@@ -27,7 +27,9 @@ Screenshots come from the mock backend, not a real network.
 
 Developed against OpenWrt 25.12 on an ath79 device. Nothing is hardcoded to a board, but other targets are untested. Issues and reports welcome.
 
-I run an Archer C6 on OpenWrt with a TP-Link AX12 as a wireless satellite, kept in the mesh by [meshkeeper](https://github.com/ossaidqadri/meshkeeper). Nyx is the calmer view of the same router I wanted instead of living in LuCI.
+## Pairs with meshkeeper
+
+Running a stock-firmware satellite (like a TP-Link Archer AX12) behind an OpenWrt router? [meshkeeper](https://github.com/ossaidqadri/meshkeeper) is the tiny EasyMesh controller that lets it join over Wi-Fi and rejoin after a power cut. Nyx is the admin page for the same router. Both run together on one Archer C6.
 
 ## What it shows
 
@@ -68,11 +70,7 @@ bun run dev                  # http://localhost:5173/nyx/, proxies /ubus to the 
 bun run dev:mock             # fake ubus with made-up data, sign in with any password
 ```
 
-Run `bun run check` and `bunx biome check .` before sending changes. To put a dev build on a router, `bun run build && sh scripts/install.sh` (`WRITE=1` adds the write ACL, `scripts/uninstall.sh` removes it). Set `SSH_KEY` and `SSH_HOST_KEY_ALIAS` in `.env.local` if needed; Dropbear has no sftp, so the scripts use `scp -O`. Releases are built and signed on the maintainer's machine with `scripts/release.sh` and `scripts/publish.sh`.
-
-## Demo and project page
-
-`bun run build:demo` builds the demo (a simulated router in the browser, `build-demo/`). `bun run build:site` builds the project page from `site/` and puts the demo under `/nyx/` in `build-site/`. `bun run deploy:site` builds and publishes it to Cloudflare as static assets (`wrangler.jsonc` runs the build). A push to `main` does the same through Cloudflare Workers Builds when the repo is connected. Nothing from the demo is in the router build.
+Run `bun run check` and `bunx biome check .` before sending changes. To put a dev build on a router, `bun run build && sh scripts/install.sh` (`WRITE=1` adds the write ACL, `scripts/uninstall.sh` removes it). Set `SSH_KEY` and `SSH_HOST_KEY_ALIAS` in `.env.local` if needed; Dropbear has no sftp, so the scripts use `scp -O`.
 
 ## License
 

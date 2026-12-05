@@ -368,6 +368,14 @@
 				{#each extras as x (x)}<Badge variant="outline" class="px-3 py-1 text-sm">{x}</Badge>{/each}
 			</div>
 		</section>
+		<section class="rise mx-auto grid max-w-2xl gap-3 py-16 text-center">
+			<h2 class="text-2xl font-semibold tracking-tight">Using a mesh satellite?</h2>
+			<p class="text-white/75">
+				<a class="underline underline-offset-4" href="https://github.com/ossaidqadri/meshkeeper">meshkeeper</a>
+				is a tiny EasyMesh controller that lets a stock-firmware satellite like the TP-Link Archer AX12 join
+				an OpenWrt router over Wi-Fi and rejoin after a power cut. Same author, built to run together with Nyx.
+			</p>
+		</section>
 	</main>
 
 	<footer class="border-t py-8 text-center text-sm text-white/75">
