@@ -53,6 +53,8 @@ echo https://ossaidqadri.github.io/nyx-openwrt/packages.adb >> /etc/apk/reposito
 apk update && apk add nyx-ui nyx-ui-write
 ```
 
+Prefer an assistant to do the install? Point Claude Code, Codex or Cursor at [docs/install-with-ai.md](docs/install-with-ai.md); it checks first and asks before each change.
+
 Then open `https://<router>/nyx/`. `apk upgrade` picks up new releases and `apk del nyx-ui-write nyx-ui` removes it. The package is `nyx-ui` because OpenWrt's own repo has an unrelated `nyx`.
 
 `nyx-ui-write` is the opt-in write ACL (`router/nyx-write.json`). Without it every page still loads, but anything that edits fails with a toast. Edits are staged in uci first, and a banner offers Apply or Discard. Apply rolls back by itself if the router stops answering.
