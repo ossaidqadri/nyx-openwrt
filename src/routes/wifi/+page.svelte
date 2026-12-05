@@ -13,7 +13,7 @@
 	import WifiQrDialog from '$lib/components/wifi-qr-dialog.svelte';
 	import WifiScheduleCard from '$lib/components/wifi-schedule-card.svelte';
 	import WifiTuning from '$lib/components/wifi-tuning.svelte';
-	import { securityLabel, securityOptions } from '$lib/labels';
+	import { bandLabel, securityLabel, securityOptions } from '$lib/labels';
 	import { names, netName } from '$lib/names.svelte';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
 	import { poll } from '$lib/poll.svelte';
@@ -190,7 +190,7 @@
 		},
 		{ key: 'enabled', label: 'Enabled', type: 'switch' }
 	]);
-	const radioLabel = (band: string) => (band === '5g' ? '5 GHz radio' : band === '2g' ? '2.4 GHz radio' : band === '6g' ? '6 GHz radio' : 'Radio');
+	const radioLabel = (band: string) => (bandLabel(band) ? `${bandLabel(band)} radio` : 'Radio');
 	async function openAdd(preset: Record<string, string | boolean> = {}) {
 		const all = await uci('wireless');
 		devices = all.filter((s) => s.type === 'wifi-device').map((s) => ({ value: s.name, label: tag(radioLabel(String(s.v.band ?? s.v.hwmode ?? '')), s.name) }));

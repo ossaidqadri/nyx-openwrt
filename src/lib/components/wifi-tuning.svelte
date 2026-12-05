@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { bandLabel } from '$lib/labels';
 	import { poll } from '$lib/poll.svelte';
 	import { tag } from '$lib/raw.svelte';
 	import { stage } from '$lib/stage';
@@ -11,8 +12,7 @@
 	import { type Finding, tune } from '$lib/wifi-tune';
 
 	const facts = poll('Wi-Fi tuning', radioFacts, 30000);
-	const label = (band: string) =>
-		band === '5g' ? '5 GHz radio' : band === '2g' ? '2.4 GHz radio' : band === '6g' ? '6 GHz radio' : 'Radio';
+	const label = (band: string) => (bandLabel(band) ? `${bandLabel(band)} radio` : 'Radio');
 
 	const apply = (section: string, f: Finding) =>
 		stage(async () => {

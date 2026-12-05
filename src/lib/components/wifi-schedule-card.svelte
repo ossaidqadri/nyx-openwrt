@@ -4,6 +4,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import { bandLabel } from '$lib/labels';
 	import { validTime, WEEKDAYS } from '$lib/pause';
 	import { poll } from '$lib/poll.svelte';
 	import { call } from '$lib/ubus.svelte';
@@ -19,12 +20,11 @@
 				uci('wireless'),
 				call<{ data: string }>('file', 'read', { path: CRONTAB }).then((r) => r.data).catch(() => '')
 			]);
-			const band = (b: unknown) => (b === '2g' ? '2.4 GHz' : b === '5g' ? '5 GHz' : b === '6g' ? '6 GHz' : String(b ?? ''));
 			return {
 				tab,
 				schedule: readSchedule(tab),
 				busy: busyRadios(w),
-				radios: w.filter((s) => s.type === 'wifi-device').map((s) => ({ id: s.name, label: band(s.v.band) || s.name }))
+				radios: w.filter((s) => s.type === 'wifi-device').map((s) => ({ id: s.name, label: bandLabel(s.v.band) || s.name }))
 			};
 		},
 		60000

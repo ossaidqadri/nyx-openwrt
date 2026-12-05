@@ -6,6 +6,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import WifiQrDialog from '$lib/components/wifi-qr-dialog.svelte';
 	import { GUEST, type GuestOp, guestPlan, guestSections, validPassphrase } from '$lib/guest';
+	import { bandLabel } from '$lib/labels';
 	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
@@ -21,7 +22,6 @@
 				uci('firewall'),
 				uci('dhcp')
 			]);
-			const band = (b: unknown) => (b === '2g' ? '2.4 GHz' : b === '5g' ? '5 GHz' : b === '6g' ? '6 GHz' : String(b ?? ''));
 			const aps = wireless.filter((s) => s.type === 'wifi-iface' && list(s.v.network).includes(GUEST));
 			return {
 				network,
@@ -29,7 +29,7 @@
 				dhcp,
 				iface: network.find((s) => s.type === 'interface' && s.name === GUEST),
 				aps,
-				radios: wireless.filter((s) => s.type === 'wifi-device').map((s) => ({ id: s.name, label: band(s.v.band) || s.name })),
+				radios: wireless.filter((s) => s.type === 'wifi-device').map((s) => ({ id: s.name, label: bandLabel(s.v.band) || s.name })),
 				main: wireless.find((s) => s.type === 'wifi-iface' && s.v.mode === 'ap' && list(s.v.network).includes('lan'))
 			};
 		},

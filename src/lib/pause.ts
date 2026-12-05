@@ -49,7 +49,8 @@ export function pauseRules(mac: string, minutes: number | null, wall: Date): New
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 export const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
-const NEXT = (d: string) =>
+/** The weekday after `d` (`Sun` gives `Mon`). */
+export const nextDay = (d: string) =>
 	WEEKDAYS[(WEEKDAYS.indexOf(d as (typeof WEEKDAYS)[number]) + 1) % 7] ?? d;
 
 /**
@@ -87,7 +88,7 @@ export function bedtimeRules(mac: string, days: string[], start: string, stop: s
 			values: rule(mac, 'bedtime', {
 				start_time: '00:00:00',
 				stop_time: `${stop}:00`,
-				...on(WEEKDAYS.filter((d) => picked.some((p) => NEXT(p) === d)))
+				...on(WEEKDAYS.filter((d) => picked.some((p) => nextDay(p) === d)))
 			})
 		}
 	];

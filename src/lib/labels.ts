@@ -78,3 +78,7 @@ export function ledTrigger(trigger: string, dev: string, mode: string) {
 	if (trigger === 'none') return t('Off');
 	return trigger;
 }
+
+/** uci's radio band (`2g`, `5g`, `6g`) as people say it; empty when unknown. */
+export const bandLabel = (b: unknown) =>
+	b === '2g' ? '2.4 GHz' : b === '5g' ? '5 GHz' : b === '6g' ? '6 GHz' : '';
