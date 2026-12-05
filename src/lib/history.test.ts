@@ -186,3 +186,46 @@ test('a list replacement is one entry, not an unset plus a set', () => {
 	assert.equal(e.length, 1);
 	assert.deepEqual([e[0]?.old, e[0]?.new], [['a'], ['b', 'c']]);
 });
+
+test('a section removed and added again under its name is an edit, not a new section', () => {
+	forgetJournal();
+	noteSection('firewall', 'nyx_dmz', {
+		type: 'redirect',
+		values: { name: 'DMZ', dest_ip: '192.168.1.5' }
+	});
+	const same = diffEntries(
+		{
+			firewall: [
+				['remove', 'nyx_dmz'],
+				['add', 'nyx_dmz', 'redirect'],
+				['set', 'nyx_dmz', 'name', 'DMZ'],
+				['set', 'nyx_dmz', 'dest_ip', '192.168.1.5']
+			]
+		},
+		NOW
+	);
+	// moved to the end, nothing changed: nothing to log, and certainly no Undo that deletes it
+	assert.deepEqual(same, []);
+	const moved = diffEntries(
+		{
+			firewall: [
+				['remove', 'nyx_dmz'],
+				['add', 'nyx_dmz', 'redirect'],
+				['set', 'nyx_dmz', 'name', 'DMZ'],
+				['set', 'nyx_dmz', 'dest_ip', '192.168.1.9']
+			]
+		},
+		NOW
+	);
+	assert.deepEqual(
+		moved.map((e) => [e.kind, e.option, e.old, e.new]),
+		[['set', 'dest_ip', '192.168.1.5', '192.168.1.9']]
+	);
+	assert.deepEqual(inverse(moved[0] as Entry), {
+		op: 'set',
+		config: 'firewall',
+		section: 'nyx_dmz',
+		option: 'dest_ip',
+		value: '192.168.1.5'
+	});
+});

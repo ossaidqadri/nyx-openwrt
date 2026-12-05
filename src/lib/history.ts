@@ -121,6 +121,29 @@ export function diffEntries(changes: RawChanges, now: Date, user = 'root'): Entr
 			const [, section = '', option = ''] = k.split('\0');
 			if (!added.has(section)) out.push(optionEntry(base, section, option, v));
 		}
+		// Removed and added again under the same name (a section moved to the end, a pause re-set): that is an
+		// edit, not a new section, so log what changed and keep an Undo that edits instead of deleting.
+		for (const [section, e] of added) {
+			const was = journal.removed.get(skey(config, section));
+			if (!was) continue;
+			out.splice(out.indexOf(e), 1);
+			added.delete(section);
+			const now = e.values ?? {};
+			for (const k of new Set([...Object.keys(was.values), ...Object.keys(now)])) {
+				const a = was.values[k] ?? null;
+				const b = now[k] ?? null;
+				if (JSON.stringify(a) === JSON.stringify(b)) continue;
+				const secret = isSecret(k);
+				out.push({
+					...base,
+					section,
+					option: k,
+					kind: b === null ? 'unset' : 'set',
+					...(secret ? { secret: true } : { old: a, new: b }),
+					undoable: !secret
+				});
+			}
+		}
 		for (const e of added.values()) e.values = stripSecrets(e.values ?? {});
 	}
 	for (const e of out)
