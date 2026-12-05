@@ -1,5 +1,14 @@
 @custom-variant dark (&:is(.dark *));
 
+/* luma classes use Base UI attribute names; bits-ui emits data-state and data-orientation instead */
+@custom-variant data-active (&:is([data-active], [data-state="active"]));
+@custom-variant data-checked (&:is([data-checked], [data-state="checked"]));
+@custom-variant data-unchecked (&:is([data-unchecked], [data-state="unchecked"]));
+@custom-variant data-open (&:is([data-open], [data-state="open"], [data-state="delayed-open"], [data-state="instant-open"]));
+@custom-variant data-closed (&:is([data-closed], [data-state="closed"]));
+@custom-variant data-vertical (&:is([data-vertical], [data-orientation="vertical"]));
+@custom-variant data-horizontal (&:is([data-horizontal], [data-orientation="horizontal"]));
+
 :root {
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.145 0 0);
