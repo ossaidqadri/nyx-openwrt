@@ -10,6 +10,7 @@
 	import PageSearch from '$lib/components/page-search.svelte';
 	import PageTitle from '$lib/components/page-title.svelte';
 	import PendingChanges from '$lib/components/pending-changes.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
 	import * as Sidebar from '$lib/components/ui/sidebar';
@@ -46,6 +47,7 @@
 			<Sidebar.Trigger />
 			<Separator orientation="vertical" class="h-4" />
 			<h1 class="font-semibold">{titles[page.route.id ?? ''] ?? ''}</h1>
+			{#if import.meta.env.MODE === 'demo'}<Badge variant="secondary">Demo: simulated router</Badge>{/if}
 			<div class="ml-auto flex items-center gap-1">
 				<PageSearch />
 				<Button variant="ghost" onclick={logout}>Sign out</Button>

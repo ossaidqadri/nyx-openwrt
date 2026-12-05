@@ -21,6 +21,7 @@
 		"dev": "vite dev",
 		"dev:mock": "bun scripts/mock-ubus.ts & MOCK=1 vite dev; kill %1",
 		"build": "vite build",
+		"build:demo": "vite build --mode demo",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json",

@@ -7,6 +7,8 @@ import pkg from './package.json' with { type: 'json' };
 export default defineConfig(({ mode }) => {
 	// ROUTER=<ip or host> in .env.local (or the environment) points the dev proxy at your router.
 	const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
+	// `vite build --mode demo` is the public demo: simulated router in the browser, written to build-demo/.
+	const demo = mode === 'demo';
 	const router = env.ROUTER ?? '192.168.1.1';
 	// MOCK=1 (bun run dev:mock) sends /ubus to scripts/mock-ubus.ts instead, so writes never reach a router.
 	const proxy = env.MOCK
@@ -22,7 +24,10 @@ export default defineConfig(({ mode }) => {
 					runes: ({ filename }) =>
 						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 				},
-				adapter: adapter({ fallback: 'index.html' }),
+				adapter: adapter({
+					fallback: 'index.html',
+					...(demo && { pages: 'build-demo', assets: 'build-demo' })
+				}),
 				alias: { $lib: 'src/lib' },
 				paths: { base: '/nyx' },
 				router: { type: 'hash' }
