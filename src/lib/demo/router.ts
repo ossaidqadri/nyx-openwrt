@@ -232,7 +232,8 @@ const diff = () => {
 		for (const name of Object.keys(was)) if (!now[name]) rows.push(['remove', name]);
 		const before = Object.keys(was).filter((s) => now[s]);
 		const after = Object.keys(now).filter((s) => was[s]);
-		if (before.join() !== after.join()) after.forEach((s, i) => rows.push(['order', s, String(i)]));
+		if (before.join() !== after.join())
+			for (const [i, s] of after.entries()) rows.push(['order', s, String(i)]);
 		if (rows.length) out[k] = rows;
 	}
 	return out;
