@@ -41,6 +41,8 @@
 	};
 
 	const GITHUB = 'https://github.com/ossaidqadri/nyx-openwrt';
+	const MESHKEEPER = 'https://meshkeeper.ossaid.workers.dev';
+	const MESHKEEPER_GITHUB = 'https://github.com/ossaidqadri/meshkeeper';
 
 	// A fixed pseudo-random sky: the page is prerendered, so it must not change between builds.
 	let seed = 7;
@@ -235,7 +237,10 @@
 		<a href="/" class="flex items-center gap-2 font-semibold">
 			<NyxLogo class="size-8" />Nyx
 		</a>
-		<Button variant="ghost" size="sm" href={GITHUB}>GitHub</Button>
+		<nav class="flex gap-1">
+			<Button variant="ghost" size="sm" href={MESHKEEPER}>meshkeeper</Button>
+			<Button variant="ghost" size="sm" href={GITHUB}>GitHub</Button>
+		</nav>
 	</header>
 
 	<main class="mx-auto max-w-5xl px-6 pb-24">
@@ -371,10 +376,14 @@
 		<section class="rise mx-auto grid max-w-2xl gap-3 py-16 text-center">
 			<h2 class="text-2xl font-semibold tracking-tight">Using a mesh satellite?</h2>
 			<p class="text-white/75">
-				<a class="underline underline-offset-4" href="https://github.com/ossaidqadri/meshkeeper">meshkeeper</a>
+				<a class="underline underline-offset-4" href={MESHKEEPER}>meshkeeper</a>
 				is a tiny EasyMesh controller that lets a stock-firmware satellite like the TP-Link Archer AX12 join
-				an OpenWrt router over Wi-Fi and rejoin after a power cut. Same author, built to run together with Nyx.
+				an OpenWrt router over Wi-Fi and rejoin after a power cut. Same author, built to run together with Nyx. The Mesh page in Nyx shows its status.
 			</p>
+			<div class="flex flex-wrap justify-center gap-3">
+				<Button variant="outline" href={MESHKEEPER}>See meshkeeper</Button>
+				<Button variant="ghost" href={MESHKEEPER_GITHUB}>meshkeeper on GitHub</Button>
+			</div>
 		</section>
 	</main>
 

@@ -29,7 +29,7 @@ Developed against OpenWrt 25.12 on an ath79 device. Nothing is hardcoded to a bo
 
 ## Pairs with meshkeeper
 
-Running a stock-firmware satellite (like a TP-Link Archer AX12) behind an OpenWrt router? [meshkeeper](https://github.com/ossaidqadri/meshkeeper) is the tiny EasyMesh controller that lets it join over Wi-Fi and rejoin after a power cut. Nyx is the admin page for the same router. Both run together on one Archer C6.
+Running a stock-firmware satellite (like a TP-Link Archer AX12) behind an OpenWrt router? [meshkeeper](https://meshkeeper.ossaid.workers.dev) ([GitHub](https://github.com/ossaidqadri/meshkeeper)) is the tiny EasyMesh controller that lets it join over Wi-Fi and rejoin after a power cut. Nyx is the admin page for the same router. Both run together on one Archer C6.
 
 ## What it shows
 
