@@ -152,3 +152,37 @@ test('a broken file reads as empty history', () => {
 	assert.deepEqual(parseHistory(''), []);
 	assert.deepEqual(parseHistory('{"a":1}'), []);
 });
+
+test('changes to unnamed sections are logged without Undo, a removed one can come back', () => {
+	forgetJournal();
+	noteOption('firewall', 'cfg0a92bd', 'enabled', '1');
+	const [set] = diffEntries({ firewall: [['set', 'cfg0a92bd', 'enabled', '0']] }, new Date(0));
+	assert.equal(set?.unnamed, true);
+	assert.equal(inverse(set as Entry), null);
+	noteSection('firewall', 'cfg0b1c2d', { type: 'rule', values: { name: 'x' } });
+	const [del] = diffEntries({ firewall: [['remove', 'cfg0b1c2d']] }, new Date(0));
+	assert.deepEqual(inverse(del as Entry), {
+		op: 'restore',
+		config: 'firewall',
+		section: undefined,
+		type: 'rule',
+		values: { name: 'x' }
+	});
+});
+
+test('a list replacement is one entry, not an unset plus a set', () => {
+	forgetJournal();
+	noteOption('dhcp', 'lan', 'dhcp_option', ['a']);
+	const e = diffEntries(
+		{
+			dhcp: [
+				['remove', 'lan', 'dhcp_option'],
+				['list-add', 'lan', 'dhcp_option', 'b'],
+				['list-add', 'lan', 'dhcp_option', 'c']
+			]
+		},
+		new Date(0)
+	);
+	assert.equal(e.length, 1);
+	assert.deepEqual([e[0]?.old, e[0]?.new], [['a'], ['b', 'c']]);
+});

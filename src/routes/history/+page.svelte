@@ -2,7 +2,7 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { inverse } from '$lib/history';
+	import { inverse, noUndoReason } from '$lib/history';
 	import { loadHistory } from '$lib/history-store';
 	import { CONFIG_LABEL, describe, stageUndo } from '$lib/history-ui';
 	import { poll } from '$lib/poll.svelte';
@@ -40,7 +40,7 @@
 			{#if undo}
 				<Button variant="ghost" size="sm" onclick={() => stageUndo(undo)}>Undo</Button>
 			{:else}
-				<Badge variant="outline">No undo</Badge>
+				<Badge variant="outline" title={noUndoReason(row.entry)}>No undo</Badge>
 			{/if}
 		{:else}{row[key as keyof typeof row]}{/if}
 	{/snippet}

@@ -16,6 +16,8 @@ export type Entry = {
 	values?: Record<string, Val>;
 	/** The value was a password or key: it is never written to the file, so Undo is not offered. */
 	secret?: boolean;
+	/** An unnamed section (`cfg0a92bd`): uci renames it when its options change, so Undo can't find it. */
+	unnamed?: boolean;
 	undoable: boolean;
 };
 
@@ -88,6 +90,10 @@ export function diffEntries(changes: RawChanges, now: Date, user = 'root'): Entr
 				out.push(e);
 			}
 		}
+		// rpcd stages a list replacement as `remove` of the option followed by `list-add` rows: one change.
+		const listed = new Set(
+			rows.filter(([op]) => op === 'list-add').map(([, section = '', a = '']) => `${section}\0${a}`)
+		);
 		for (const [op, section = '', a, b] of rows) {
 			const add = added.get(section);
 			if (op === 'set' && a !== undefined && b !== undefined) {
@@ -107,7 +113,7 @@ export function diffEntries(changes: RawChanges, now: Date, user = 'root'): Entr
 						values: sec ? stripSecrets(sec.values) : undefined,
 						undoable: !!sec && !Object.keys(sec.values).some(isSecret)
 					});
-			} else if (op === 'remove' && a !== undefined && !add) {
+			} else if (op === 'remove' && a !== undefined && !add && !listed.has(`${section}\0${a}`)) {
 				out.push(optionEntry(base, section, a, null));
 			}
 		}
@@ -117,8 +123,17 @@ export function diffEntries(changes: RawChanges, now: Date, user = 'root'): Entr
 		}
 		for (const e of added.values()) e.values = stripSecrets(e.values ?? {});
 	}
+	for (const e of out)
+		if (UNNAMED.test(e.section)) {
+			e.unnamed = true;
+			// A removed one can still come back as a new unnamed section; anything else would target a stale name.
+			if (e.kind !== 'delete') e.undoable = false;
+		}
 	return out;
 }
+
+/** libuci names unnamed sections from their position and a hash of their options. */
+const UNNAMED = /^cfg[0-9a-f]{6}$/;
 
 const stripSecrets = (v: Record<string, Val>) =>
 	Object.fromEntries(Object.entries(v).filter(([k]) => !isSecret(k)));
@@ -155,7 +170,7 @@ export type UndoOp =
 	| { op: 'set'; config: string; section: string; option: string; value: Val }
 	| { op: 'unset'; config: string; section: string; option: string }
 	| { op: 'delete'; config: string; section: string }
-	| { op: 'restore'; config: string; section: string; type: string; values: Record<string, Val> };
+	| { op: 'restore'; config: string; section?: string; type: string; values: Record<string, Val> };
 
 /** The change that puts things back, or null when the old value was not kept. */
 export function inverse(e: Entry): UndoOp | null {
@@ -164,13 +179,27 @@ export function inverse(e: Entry): UndoOp | null {
 	if (e.kind === 'add') return { op: 'delete', config, section };
 	if (e.kind === 'delete')
 		return e.type && e.values
-			? { op: 'restore', config, section, type: e.type, values: e.values }
+			? {
+					op: 'restore',
+					config,
+					section: e.unnamed ? undefined : section,
+					type: e.type,
+					values: e.values
+				}
 			: null;
 	if (!e.option) return null;
 	return e.old === null || e.old === undefined
 		? { op: 'unset', config, section, option: e.option }
 		: { op: 'set', config, section, option: e.option, value: e.old };
 }
+
+/** Why an entry has no Undo, in plain words. */
+export const noUndoReason = (e: Entry) =>
+	e.secret
+		? 'Passwords and keys are never stored, so they cannot be put back.'
+		: e.unnamed
+			? 'This item has no fixed name: the router renames it when it changes, so Undo could hit the wrong one.'
+			: 'The old value was not known when this was applied (the page had been reloaded).';
 
 /** New entries go first; the file keeps the latest `cap`. */
 export const appendCapped = (existing: Entry[], added: Entry[], cap = CAP) =>
