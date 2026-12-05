@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { type Device, devices } from '$lib/api';
+	import DeviceDetails from '$lib/components/device-details.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import * as Sheet from '$lib/components/ui/sheet';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import * as Table from '$lib/components/ui/table';
 	import { pauseState, validTime, WEEKDAYS } from '$lib/pause';
@@ -28,6 +30,12 @@
 	const at = (d: Date) =>
 		d.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 
+	let detail = $state<Device | null>(null);
+	let sheet = $state(false);
+	const show = (d: Device) => {
+		detail = d;
+		sheet = true;
+	};
 	let target = $state<Device | null>(null);
 	let mode = $state<'pause' | 'bed'>('pause');
 	let open = $state(false);
@@ -119,7 +127,9 @@
 				{#each list.data as d (d.mac)}
 					{@const s = access(d.mac)}
 					<Table.Row>
-						<Table.Cell class="font-medium">{d.name || 'Unknown device'}</Table.Cell>
+						<Table.Cell class="font-medium">
+							<Button variant="link" class="h-auto p-0 font-medium" onclick={() => show(d)}>{d.name || 'Unknown device'}</Button>
+						</Table.Cell>
 						<Table.Cell>{d.ip}</Table.Cell>
 						<Table.Cell class="font-mono text-xs">{d.mac}</Table.Cell>
 						<Table.Cell>
@@ -160,3 +170,16 @@
 	{initial}
 	onsave={save}
 />
+
+<Sheet.Root bind:open={sheet}>
+	<Sheet.Content class="w-full overflow-y-auto sm:max-w-md">
+		<Sheet.Header>
+			<Sheet.Title>{detail?.name || 'Unknown device'}</Sheet.Title>
+			<Sheet.Description>Live details, refreshed every few seconds while this is open.</Sheet.Description>
+		</Sheet.Header>
+		{#if detail && sheet}
+			{@const d = detail}
+			<DeviceDetails {d} onpause={() => ask(d, 'pause')} onbedtime={() => ask(d, 'bed')} />
+		{/if}
+	</Sheet.Content>
+</Sheet.Root>
