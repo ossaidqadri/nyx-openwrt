@@ -375,6 +375,7 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'luci.getVersion': () => ({ branch: 'mock', revision: '0' }),
 	'system.info': () => ({
 		uptime: 93784,
+		localtime: Math.floor(Date.now() / 1000),
 		load: [6553, 3277, 1638],
 		memory: { total: 128e6, available: 61e6 },
 		root: { total: 15360, used: 9800, free: 5560 },

@@ -2,6 +2,8 @@ import { call } from './ubus.svelte';
 
 export type SysInfo = {
 	uptime: number;
+	/** Epoch seconds shifted by the router's timezone: read with UTC getters it is the router's wall clock. */
+	localtime?: number;
 	load: [number, number, number];
 	memory: { total: number; available: number };
 	root: { total: number; used: number; free: number };

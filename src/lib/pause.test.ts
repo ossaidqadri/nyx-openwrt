@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bedtimeRule, macKey, ownedNames, pauseRules, pauseState } from './pause';
+import { bedtimeRules, macKey, ownedNames, pauseRules, pauseState, WEEKDAYS } from './pause';
 import type { Section } from './uci-values';
 
 const MAC = 'AA:BB:CC:00:00:11';
@@ -25,7 +25,7 @@ test('pause until resumed matches the fw4 options', () => {
 	});
 });
 
-test('timed pause is one rule with a UTC date and time window', () => {
+test('timed pause is one rule from now to the end, in router local time', () => {
 	const now = new Date('2026-12-05T10:00:00Z');
 	const rs = pauseRules(MAC, 90, now);
 	assert.equal(rs.length, 1);
@@ -38,44 +38,48 @@ test('timed pause is one rule with a UTC date and time window', () => {
 			src_mac: 'aa:bb:cc:00:00:11',
 			proto: 'all',
 			target: 'REJECT',
-			utc_time: '1',
-			start_date: '2026-12-05',
-			stop_date: '2026-12-05',
-			start_time: '10:00:00',
-			stop_time: '11:30:00'
+			// fw4 reads full timestamps; a date alone would mean midnight and match nothing.
+			start_date: '2026-12-05T10:00:00',
+			stop_date: '2026-12-05T11:30:00'
 		}
 	);
 });
 
-test('a pause that crosses UTC midnight becomes two rules', () => {
+test('a pause across midnight is still one rule', () => {
 	const rs = pauseRules(MAC, 120, new Date('2026-12-05T23:00:00Z'));
 	assert.deepEqual(
-		rs.map((r) => r.name),
-		['nyx_pause_aabbcc000011_a', 'nyx_pause_aabbcc000011_b']
-	);
-	assert.deepEqual(rs[0]?.values.stop_time, '23:59:59');
-	assert.deepEqual(
-		[rs[1]?.values.start_date, rs[1]?.values.start_time, rs[1]?.values.stop_time],
-		['2026-12-06', '00:00:00', '01:00:00']
+		rs.map((r) => [r.name, r.values.start_date, r.values.stop_date]),
+		[['nyx_pause_aabbcc000011', '2026-12-05T23:00:00', '2026-12-06T01:00:00']]
 	);
 });
 
-test('bedtime uses local time and weekdays', () => {
-	const r = bedtimeRule(MAC, ['Fri', 'Mon', 'Sun'], '22:00', '07:00');
-	assert.equal(r.name, 'nyx_pause_aabbcc000011_bed');
-	assert.equal(r.values.start_time, '22:00:00');
-	assert.equal(r.values.stop_time, '07:00:00');
-	assert.equal(r.values.utc_time, '0');
-	assert.equal(r.values.weekdays, 'Mon Fri Sun'); // week order, not click order
-	assert.equal(r.values.src_mac, 'aa:bb:cc:00:00:11');
-	assert.equal(r.values.target, 'REJECT');
-	assert.equal(r.values.src, 'lan');
-	assert.equal(r.values.dest, 'wan');
-	// every day: no weekdays option at all
-	assert.equal(
-		bedtimeRule(MAC, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], '22:00', '07:00').values
-			.weekdays,
-		undefined
+test('bedtime on every night is one rule without weekdays', () => {
+	const rs = bedtimeRules(MAC, [...WEEKDAYS], '22:00', '07:00');
+	assert.equal(rs.length, 1);
+	assert.deepEqual(
+		[rs[0]?.name, rs[0]?.values.start_time, rs[0]?.values.stop_time, rs[0]?.values.weekdays],
+		['nyx_pause_aabbcc000011_bed', '22:00:00', '07:00:00', undefined]
+	);
+	assert.equal(rs[0]?.values.target, 'REJECT');
+	assert.equal(rs[0]?.values.src_mac, 'aa:bb:cc:00:00:11');
+});
+
+test('bedtime across midnight on some nights blocks the next mornings, not the same day', () => {
+	const rs = bedtimeRules(MAC, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'], '22:00', '07:00');
+	assert.deepEqual(
+		rs.map((r) => [r.name, r.values.start_time, r.values.stop_time, r.values.weekdays]),
+		[
+			['nyx_pause_aabbcc000011_bed', '22:00:00', '23:59:59', 'Mon Tue Wed Thu Sun'],
+			['nyx_pause_aabbcc000011_bed2', '00:00:00', '07:00:00', 'Mon Tue Wed Thu Fri']
+		]
+	);
+});
+
+test('an afternoon window on some days stays one rule', () => {
+	const rs = bedtimeRules(MAC, ['Sat'], '13:00', '15:00');
+	assert.deepEqual(
+		rs.map((r) => [r.values.start_time, r.values.stop_time, r.values.weekdays]),
+		[['13:00:00', '15:00:00', 'Sat']]
 	);
 });
 
@@ -87,17 +91,26 @@ test('state is read back from the rules', () => {
 	assert.deepEqual(timed, { until: new Date('2026-12-05T11:30:00Z') });
 	const later = new Date('2026-12-05T12:00:00Z');
 	assert.equal(pauseState(asSections(pauseRules(MAC, 60, now)), MAC, later).pause, 'expired');
-	const split = pauseState(
+	const overnight = pauseState(
 		asSections(pauseRules(MAC, 120, new Date('2026-12-05T23:00:00Z'))),
 		MAC,
 		new Date('2026-12-05T23:30:00Z')
 	);
-	assert.deepEqual(split.pause, { until: new Date('2026-12-06T01:00:00Z') });
-	const bed = pauseState(
-		asSections([bedtimeRule(MAC, ['Sat', 'Sun'], '21:30', '08:00')]),
+	assert.deepEqual(overnight.pause, { until: new Date('2026-12-06T01:00:00Z') });
+	// a split pause written by an older version still reads back
+	const old = pauseState(
+		[
+			{
+				name: 'nyx_pause_aabbcc000011_b',
+				type: 'rule',
+				v: { stop_date: '2026-12-06', stop_time: '01:00:00' }
+			}
+		],
 		MAC,
-		now
+		new Date('2026-12-05T23:30:00Z')
 	);
+	assert.deepEqual(old.pause, { until: new Date('2026-12-06T01:00:00Z') });
+	const bed = pauseState(asSections(bedtimeRules(MAC, ['Sat', 'Sun'], '21:30', '08:00')), MAC, now);
 	assert.deepEqual(bed.bedtime, { days: ['Sat', 'Sun'], start: '21:30', stop: '08:00' });
 	// other devices are not affected
 	assert.deepEqual(

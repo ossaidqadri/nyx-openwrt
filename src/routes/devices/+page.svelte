@@ -11,6 +11,7 @@
 		clearBedtime,
 		pauseDevice,
 		resumeDevice,
+		routerClock, 
 		setBedtime
 	} from '$lib/pause-write';
 	import { poll } from '$lib/poll.svelte';
@@ -21,8 +22,11 @@
 	// The staged view, so a pause shows as set as soon as it is staged.
 	const fw = poll('Firewall rules', () => uci('firewall'), 15000);
 	const mbit = (kbit?: number) => (kbit ? `${Math.round(kbit / 1000)}` : '');
-	const access = (mac: string) => pauseState(fw.data ?? [], mac, new Date());
-	const at = (d: Date) => d.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+	const clock = poll('Router clock', routerClock, 60000);
+	const access = (mac: string) => pauseState(fw.data ?? [], mac, clock.data ?? new Date());
+	// Pause times are the router's wall clock kept in UTC fields, so show them as UTC.
+	const at = (d: Date) =>
+		d.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 
 	let target = $state<Device | null>(null);
 	let mode = $state<'pause' | 'bed'>('pause');
@@ -45,7 +49,7 @@
 				{ value: '480', label: '8 hours' },
 				{ value: 'forever', label: 'Until I resume it' }
 			],
-			hint: 'Downloads already running can keep going for a short while.'
+			hint: 'New connections are blocked at once. Ones already open, like a running video or game, keep going until they close or the device reconnects.'
 		}
 	];
 	const bedFields: FormField[] = [
