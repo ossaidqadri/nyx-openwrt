@@ -207,6 +207,34 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const cfg = (n: string) => (staged[n] ??= clone(live[n] ?? {}));
 let n = 0;
 
+/** Staged versus live, as rows like rpcd's `uci changes`: add, set, remove. */
+const diff = () => {
+	const out: Record<string, string[][]> = {};
+	for (const k of Object.keys(staged)) {
+		const rows: string[][] = [];
+		const was = live[k] ?? {};
+		const now = staged[k] as Conf;
+		const val = (v: string | string[]) => (Array.isArray(v) ? v.join(' ') : v);
+		for (const [name, sec] of Object.entries(now)) {
+			const old = was[name];
+			if (!old) rows.push(['add', name, String(sec['.type'])]);
+			for (const [o, v] of Object.entries(sec)) {
+				if (o.startsWith('.')) continue;
+				if (!old || JSON.stringify(old[o]) !== JSON.stringify(v)) {
+					if (Array.isArray(v)) for (const item of v) rows.push(['list-add', name, o, item]);
+					else rows.push(['set', name, o, val(v as string | string[])]);
+				}
+			}
+			if (old)
+				for (const o of Object.keys(old))
+					if (!o.startsWith('.') && !(o in sec)) rows.push(['remove', name, o]);
+		}
+		for (const name of Object.keys(was)) if (!now[name]) rows.push(['remove', name]);
+		if (rows.length) out[k] = rows;
+	}
+	return out;
+};
+
 // biome-ignore lint/suspicious/noExplicitAny: mock handlers receive arbitrary JSON-RPC arguments
 const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'session.login': () => ({ ubus_rpc_session: 'a'.repeat(32) }),
@@ -219,7 +247,12 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 		kernel: '6.12.0',
 		release: { description: 'OpenWrt 25.12.6 r33311-981c978eff', target: 'demo/generic' }
 	}),
-	'uci.get': ({ config }) => ({ values: staged[config] ?? live[config] ?? {} }),
+	'uci.get': ({ config, section }) => {
+		const all = staged[config] ?? live[config] ?? {};
+		if (!section) return { values: all };
+		if (!all[section]) throw new Error('not found');
+		return { values: all[section] };
+	},
 	'uci.set': ({ config, section, values }) => {
 		Object.assign(
 			cfg(config)[section] ??
@@ -241,13 +274,7 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 		else delete cfg(config)[section];
 		return {};
 	},
-	'uci.changes': () => ({
-		changes: Object.fromEntries(
-			Object.keys(staged)
-				.filter((k) => JSON.stringify(staged[k]) !== JSON.stringify(live[k]))
-				.map((k) => [k, [['set', k]]])
-		)
-	}),
+	'uci.changes': () => ({ changes: diff() }),
 	'uci.revert': ({ config }) => {
 		delete staged[config];
 		return {};

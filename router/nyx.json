@@ -38,7 +38,8 @@
 				"/usr/sbin/nlbw -c json -g mac,ip": ["exec"],
 				"/bin/dmesg -r": ["exec"],
 				"/etc/apk/keys": ["list"],
-				"/etc/nftables.d/30-nyx-custom.nft": ["read"]
+				"/etc/nftables.d/30-nyx-custom.nft": ["read"],
+				"/etc/nyx/history.json": ["read"]
 			}
 		}
 	}

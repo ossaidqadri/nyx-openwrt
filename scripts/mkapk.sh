@@ -15,8 +15,8 @@ mkdir -p "$tmp/fakeroot/etc"
 echo "root:x:$(id -u):$(id -g):::" > "$tmp/fakeroot/etc/passwd"
 echo "root:x:$(id -g):" > "$tmp/fakeroot/etc/group"
 printf '#!/bin/sh\n/etc/init.d/rpcd reload\nexit 0\n' > "$tmp/reload.sh"
-# the custom firewall file must survive sysupgrade
-printf '#!/bin/sh\n/etc/init.d/rpcd reload\ngrep -qx /etc/nftables.d/30-nyx-custom.nft /etc/sysupgrade.conf || echo /etc/nftables.d/30-nyx-custom.nft >> /etc/sysupgrade.conf\nexit 0\n' > "$tmp/write-install.sh"
+# the custom firewall file and the change history must survive sysupgrade; rpcd cannot create /etc/nyx itself
+printf '#!/bin/sh\n/etc/init.d/rpcd reload\nmkdir -p /etc/nyx\nfor f in /etc/nftables.d/30-nyx-custom.nft /etc/nyx/history.json; do grep -qx $f /etc/sysupgrade.conf || echo $f >> /etc/sysupgrade.conf; done\nexit 0\n' > "$tmp/write-install.sh"
 chmod +x "$tmp/reload.sh" "$tmp/write-install.sh"
 mk() { # name root description depends
 	apk --root "$tmp/fakeroot" mkpkg --info "name:$1" --info "version:$v-r1" --info "arch:noarch" --info "license:MIT" \

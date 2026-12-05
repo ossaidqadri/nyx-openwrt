@@ -11,6 +11,7 @@ import FileCodeIcon from '@lucide/svelte/icons/file-code';
 import GlobeIcon from '@lucide/svelte/icons/globe';
 import GlobeLockIcon from '@lucide/svelte/icons/globe-lock';
 import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
+import HistoryIcon from '@lucide/svelte/icons/history';
 import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 import LayersIcon from '@lucide/svelte/icons/layers';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
@@ -118,6 +119,7 @@ export const nav: NavGroup[] = [
 			{ href: '/cron', label: 'Scheduled tasks', icon: CalendarClockIcon },
 			{ href: '/mounts', label: 'Mount points', icon: HardDriveIcon },
 			{ href: '/keys', label: 'Repository keys', icon: KeyRoundIcon },
+			{ href: '/history', label: 'Change history', icon: HistoryIcon },
 			{ href: '/backup', label: 'Backup', icon: DatabaseBackupIcon },
 			{ href: '/leds', label: 'LEDs', icon: LightbulbIcon, config: 'system' }
 		]
@@ -146,6 +148,7 @@ const BASIC = new Set([
 	'Bandwidth',
 	'System',
 	'Administration',
+	'Change history',
 	'Backup'
 ]);
 const inBasic = (l: Leaf) => BASIC.has(l.label);

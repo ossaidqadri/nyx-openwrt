@@ -27,6 +27,7 @@
 				"/usr/libexec/package-manager-call update": ["exec"],
 				"/etc/apk/keys/*": ["write"],
 				"/tmp/nyx-fw.new": ["write"],
+				"/etc/nyx/history.json": ["write"],
 				"/usr/libexec/nyx-fw-apply check": ["exec"],
 				"/usr/libexec/nyx-fw-apply apply *": ["exec"],
 				"/usr/libexec/nyx-fw-apply confirm": ["exec"],

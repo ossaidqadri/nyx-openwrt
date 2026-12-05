@@ -13,7 +13,7 @@ free_kb=$(rsh "df -k /overlay | awk 'NR==2{print \$4}'")
 rsh "rm -rf /www/nyx.new && mkdir -p /www/nyx.new"
 tar -C build -cf - . | rsh "tar -C /www/nyx.new -xf -"
 scp -O $SSH_OPTS router/nyx.json "root@$ROUTER:/usr/share/rpcd/acl.d/nyx.json"
-[ "${WRITE:-}" = 1 ] && scp -O $SSH_OPTS router/nyx-write.json "root@$ROUTER:/usr/share/rpcd/acl.d/nyx-write.json"
+[ "${WRITE:-}" = 1 ] && { scp -O $SSH_OPTS router/nyx-write.json "root@$ROUTER:/usr/share/rpcd/acl.d/nyx-write.json"; rsh "mkdir -p /etc/nyx"; }
 rsh "rm -rf /www/nyx && mv /www/nyx.new /www/nyx && /etc/init.d/rpcd reload"
 # Survive sysupgrade, once.
 rsh "for p in /www/nyx /usr/share/rpcd/acl.d/nyx.json /usr/share/rpcd/acl.d/nyx-write.json; do [ -e \$p ] && { grep -qxF \$p /etc/sysupgrade.conf || echo \$p >> /etc/sysupgrade.conf; }; done"

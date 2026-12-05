@@ -1,25 +1,49 @@
+import { forgetJournal, noteOption, noteSection } from './history';
 import { call } from './ubus.svelte';
 
 type Values = Record<string, string | string[]>;
 
-export const setOptions = (config: string, section: string, values: Values) =>
-	call('uci', 'set', { config, section, values });
+type Current = Record<string, string | string[]>;
+/** The section as it is right now (staged view). Null when it does not exist or cannot be read. */
+const current = (config: string, section: string) =>
+	call<{ values: Current }>('uci', 'get', { config, section })
+		.then((r) => r.values)
+		.catch(() => null);
+
+// The history page needs the old values, and uci only keeps the new ones once staged, so the
+// first value seen for each option is noted here before every write.
+export async function setOptions(config: string, section: string, values: Values) {
+	const cur = await current(config, section);
+	if (cur) for (const k of Object.keys(values)) noteOption(config, section, k, cur[k]);
+	return call('uci', 'set', { config, section, values });
+}
 
 export const addSection = (config: string, type: string, values: Values, name?: string) =>
 	call<{ section: string }>('uci', 'add', { config, type, values, ...(name ? { name } : {}) });
 
-export const deleteSection = (config: string, section: string) =>
-	call('uci', 'delete', { config, section });
+export async function deleteSection(config: string, section: string) {
+	const cur = await current(config, section);
+	if (cur) {
+		const values = Object.fromEntries(Object.entries(cur).filter(([k]) => !k.startsWith('.')));
+		noteSection(config, section, { type: String(cur['.type'] ?? ''), values });
+	}
+	return call('uci', 'delete', { config, section });
+}
 
-export const deleteOption = (config: string, section: string, option: string) =>
-	call('uci', 'delete', { config, section, option });
+export async function deleteOption(config: string, section: string, option: string) {
+	const cur = await current(config, section);
+	if (cur) noteOption(config, section, option, cur[option]);
+	return call('uci', 'delete', { config, section, option });
+}
 
 /** Configs that have staged (unapplied) changes in this session. */
 export const pendingConfigs = async () =>
 	Object.keys((await call<{ changes: Record<string, unknown[]> }>('uci', 'changes')).changes);
 
-export const discard = (configs: string[]) =>
-	Promise.all(configs.map((config) => call('uci', 'revert', { config })));
+export const discard = (configs: string[]) => {
+	forgetJournal(configs);
+	return Promise.all(configs.map((config) => call('uci', 'revert', { config })));
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
