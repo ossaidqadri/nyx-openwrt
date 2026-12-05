@@ -92,7 +92,12 @@
 			toast.success('Nyx updated, reloading…');
 			setTimeout(() => location.reload(), 1200); // the open page's chunks were replaced
 		} catch {
-			toast.error('Not allowed (write access not installed?)');
+			// The package's own post-upgrade step reloads rpcd, which can cut this very call after the upgrade worked.
+			const after = (await packages().catch(() => null))?.find((p) => p.name === 'nyx-ui')?.version;
+			if (after && after !== nyxNow) {
+				toast.success('Nyx updated, reloading…');
+				setTimeout(() => location.reload(), 1200);
+			} else toast.error('Not allowed (write access not installed?)');
 		} finally {
 			busy = '';
 		}
