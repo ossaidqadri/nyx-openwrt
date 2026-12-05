@@ -9,6 +9,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import WifiQrDialog from '$lib/components/wifi-qr-dialog.svelte';
 	import WifiTuning from '$lib/components/wifi-tuning.svelte';
 	import { securityLabel, securityOptions } from '$lib/labels';
 	import { names, netName } from '$lib/names.svelte';
@@ -23,6 +24,8 @@
 
 	const list = poll('Wi-Fi', radios, 10000);
 	let shown = $state<Record<string, boolean>>({});
+	let qr = $state<Radio | null>(null);
+	let qrOpen = $state(false);
 
 	const fields: FormField[] = [
 		{ key: 'ssid', label: 'Network name (SSID)' },
@@ -269,6 +272,9 @@
 				{/snippet}
 				{#snippet footer()}
 					<Button variant="outline" size="sm" onclick={() => edit(r)}>Edit</Button>
+					{#if r.mode === 'AP'}
+						<Button variant="ghost" size="sm" onclick={() => { qr = r; qrOpen = true; }}>QR code</Button>
+					{/if}
 					<Button variant="ghost" size="sm" onclick={() => editRadio(r)}>Radio settings</Button>
 					<Button variant="ghost" size="sm" onclick={() => askDelete(r)}>Remove</Button>
 				{/snippet}
@@ -278,6 +284,8 @@
 </div>
 
 <WifiTuning />
+
+<WifiQrDialog bind:open={qrOpen} network={qr && { ssid: qr.ssid, encryption: qr.encryption, key: qr.key, hidden: qr.hidden }} />
 
 <FormDialog bind:open title={`Edit ${editing?.ssid ?? ''}`} {fields} {initial} onsave={saveWifi} />
 <FormDialog bind:open={radioOpen} title="Radio settings" fields={radioFields} initial={radioInitial} onsave={saveRadio} />

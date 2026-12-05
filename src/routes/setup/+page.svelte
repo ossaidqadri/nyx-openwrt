@@ -32,6 +32,7 @@
 	import * as RadioGroup from '$lib/components/ui/radio-group';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { Spinner } from '$lib/components/ui/spinner';
+	import WifiQr from '$lib/components/wifi-qr.svelte';
 	import { useWifiUplink, useWired, type WiredProto, wiredProblem } from '$lib/internet';
 	import { interfaces, wanCarrier } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
@@ -467,6 +468,12 @@
 						<Alert.Title>{applied ? 'Your setup is live' : 'Nothing is waiting to be applied'}</Alert.Title>
 						<Alert.Description>{applied ? 'The changes are applied and confirmed.' : 'The staged setup was applied or discarded.'}</Alert.Description>
 					</Alert.Root>
+					{#if applied && !skipWifi && wssid.trim() && wkey}
+						<div class="mt-3 flex items-center gap-4 text-sm">
+							<WifiQr network={{ ssid: wssid.trim(), encryption: 'sae-mixed', key: wkey }} class="w-36 shrink-0" />
+							<p class="text-muted-foreground">Scan with a phone camera to join <b>{wssid.trim()}</b>. It holds the password, so show it only to people you would give the password to.</p>
+						</div>
+					{/if}
 					{#key check}
 						{#await uplink()}
 							<Alert.Root class="mt-3"><Spinner /><Alert.Title>Checking the internet connection</Alert.Title></Alert.Root>

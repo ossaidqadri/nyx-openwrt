@@ -2,12 +2,12 @@
 	import { toast } from 'svelte-sonner';
 	import { radios } from '$lib/api';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
-	import WanNotice from '$lib/components/wan-notice.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import ScanJoin from '$lib/components/scan-join.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import WanNotice from '$lib/components/wan-notice.svelte';
 	import { duration } from '$lib/format';
 	import { useWifiUplink, useWired, type WiredProto, wiredProblem } from '$lib/internet';
 	import { protocolLabel, securityOptions } from '$lib/labels';

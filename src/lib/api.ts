@@ -57,7 +57,13 @@ export async function zerotier(): Promise<ZtNetwork[] | null> {
 export type WIface = {
 	ifname: string;
 	section: string;
-	config: { mode?: string; encryption?: string; key?: string; multi_ap?: number | string };
+	config: {
+		mode?: string;
+		encryption?: string;
+		key?: string;
+		hidden?: string;
+		multi_ap?: number | string;
+	};
 	iwinfo?: { ssid?: string; channel?: number; frequency?: number; signal?: number };
 };
 export type Band = '5 GHz' | '2.4 GHz' | '';
@@ -131,6 +137,7 @@ export type Radio = {
 	clients?: number;
 	signal?: number;
 	key?: string;
+	hidden?: boolean;
 };
 export async function radios(): Promise<Radio[]> {
 	const ifaces = (await wireless()).filter((i) => String(i.config.multi_ap) !== '1'); // hide mesh backhaul BSS
@@ -151,7 +158,8 @@ export async function radios(): Promise<Radio[]> {
 				encryption: i.config.encryption ?? 'none',
 				clients,
 				signal: uplink ? i.iwinfo?.signal : undefined,
-				key: i.config.key
+				key: i.config.key,
+				hidden: i.config.hidden === '1'
 			};
 		})
 	);
