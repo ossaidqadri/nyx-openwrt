@@ -187,6 +187,11 @@
 	/* In the hero the figure stands on the night sky: plates take the sky's navy so it reads as a solid object, not a box. */
 	.figure.on-sky {
 		--hairline-plate: rgb(24 38 68);
+		/* the card greys vanish on navy; lighter, sky-tinted lines instead */
+		--hairline-edge: rgb(214 224 240);
+		--hairline-mid: rgb(150 168 198);
+		--hairline-lo: rgb(104 124 160);
+		filter: drop-shadow(0 0 12px rgb(150 180 230 / 0.25));
 	}
 	/* Stars only in the dark part. */
 	.stars {
@@ -235,32 +240,36 @@
 
 	<main class="mx-auto max-w-5xl px-6 pb-24">
 		<section class="hero">
-			<div class="stage grid justify-items-center gap-6 pt-12 pb-16 text-center">
-				<div aria-hidden="true" class="figure on-sky -my-8 aspect-[5/4] w-80 max-w-full" {@attach figureOf(routerFigure)}></div>
-				<div class="grid justify-items-center">
-					<div class="layer headline grid justify-items-center gap-6">
-						<h1 class="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-							The OpenWrt admin page you can read
-						</h1>
-						<p class="max-w-2xl text-lg text-white/80">
-							Nyx is a fast admin UI for OpenWrt. Plain labels, changes that undo themselves if they
-							cut you off, and about 2 MB on flash. It runs next to LuCI and needs no extra daemon.
+			<div class="stage grid items-center gap-10 pt-12 pb-16 md:grid-cols-[1fr_1.15fr]">
+				<div class="grid justify-items-start gap-6">
+					<div class="grid">
+						<div class="layer headline grid gap-6">
+							<h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">The OpenWrt admin page you can read</h1>
+							<p class="text-lg text-white/80">
+								Nyx is a fast admin UI for OpenWrt. Plain labels, changes that undo themselves if they cut you
+								off, and about 2 MB on flash. It runs next to LuCI and needs no extra daemon.
+							</p>
+						</div>
+						<p
+							class="layer statement text-3xl font-semibold tracking-tight sm:text-4xl"
+							style="--step: calc(60% / {statement.length})"
+						>
+							{#each statement as w, i (i)}<span class="word" style="--i: {i}">{w}</span>{' '}{/each}
 						</p>
 					</div>
-					<p
-						class="layer statement max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl"
-						style="--step: calc(60% / {statement.length})"
-					>
-						{#each statement as w, i (i)}<span class="word" style="--i: {i}">{w}</span>{' '}{/each}
+					<div class="flex flex-wrap gap-3">
+						<Button size="lg" href="/nyx/"><PlayIcon />Try the live demo</Button>
+						<Button size="lg" variant="outline" href="#install">Install on a router</Button>
+					</div>
+					<p class="text-sm text-white/80">
+						The demo runs a simulated router in your browser. Nothing you change leaves the tab.
 					</p>
 				</div>
-				<div class="flex flex-wrap justify-center gap-3">
-					<Button size="lg" href="/nyx/"><PlayIcon />Try the live demo</Button>
-					<Button size="lg" variant="outline" href="#install">Install on a router</Button>
-				</div>
-				<p class="text-sm text-white/80">
-					The demo runs a simulated router in your browser. Nothing you change leaves the tab.
-				</p>
+				<div
+					aria-hidden="true"
+					class="figure on-sky aspect-[5/4] w-full max-md:order-first max-md:mx-auto max-md:max-w-md md:scale-125"
+					{@attach figureOf(routerFigure)}
+				></div>
 			</div>
 		</section>
 
