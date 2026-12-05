@@ -519,8 +519,8 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 			command === '/usr/bin/apk' && params[0] === 'query'
 				? JSON.stringify(
 						params
-							.filter((n) => /^[a-z]/.test(n) && !n.startsWith('name'))
-							.map((name) => ({ name, 'installed-size': 1500000 }))
+							.filter((n: string) => /^[a-z]/.test(n) && !n.startsWith('name'))
+							.map((name: string) => ({ name, 'installed-size': 1500000 }))
 					)
 				: command === '/usr/bin/apk'
 					? [
