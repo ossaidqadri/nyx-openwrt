@@ -37,6 +37,8 @@
 				"/usr/bin/nslookup": ["exec"],
 				"/usr/sbin/nlbw -c json -g mac,ip": ["exec"],
 				"/bin/dmesg -r": ["exec"],
+				"/usr/bin/apk list -u": ["exec"],
+				"/rom/lib/apk/db/installed": ["read"],
 				"/etc/apk/keys": ["list"],
 				"/etc/nftables.d/30-nyx-custom.nft": ["read"],
 				"/etc/nyx/history.json": ["read"]

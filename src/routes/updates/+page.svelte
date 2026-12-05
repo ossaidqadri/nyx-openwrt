@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import { board, sysInfo } from '$lib/api';
+	import { board, exec, sysInfo } from '$lib/api';
 	import Confirm from '$lib/components/confirm.svelte';
 	import DataTable from '$lib/components/data-table.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -9,63 +9,114 @@
 	import { poll } from '$lib/poll.svelte';
 	import { type Room, roomCheck } from '$lib/room';
 	import { packages } from '$lib/system';
-	import { compareRelease, fetchLatest, type Latest, releaseVersion, series, upgradable } from '$lib/updates';
-	import { availablePackages, updateLists, upgradePackage, validPackage } from '$lib/write';
+	import { call } from '$lib/ubus.svelte';
+	import {
+		compareRelease,
+		fetchLatest,
+		growthKb,
+		imagePackages,
+		type Latest,
+		NYX,
+		parseUpgradable,
+		releaseVersion,
+		series
+	} from '$lib/updates';
+	import { availablePackages, downloadBackup, installedPackages, updateLists, upgradePackages, validPackage } from '$lib/write';
 
-	const info = poll('Updates', board, 600000);
-	const pk = poll('Updates packages', packages, 300000);
+	async function loadUpgrades() {
+		const r = await exec('/usr/bin/apk', ['list', '-u']);
+		if (!r) throw new Error('read permission file not installed');
+		const db = await call<{ data: string }>('file', 'read', { path: '/rom/lib/apk/db/installed' }).catch(() => null);
+		const image = imagePackages(db?.data ?? '');
+		const all = parseUpgradable(r.stdout ?? '');
+		return {
+			nyx: all.filter((u) => NYX.includes(u.name)),
+			addons: all.filter((u) => !NYX.includes(u.name) && !image.has(u.name)),
+			base: all.filter((u) => !NYX.includes(u.name) && image.has(u.name))
+		};
+	}
+
+	const up = poll('Updates', loadUpgrades, 600000);
+	const pk = poll('Installed packages', packages, 300000);
+	const info = poll('Firmware', board, 600000);
 	const current = $derived(releaseVersion(info.data?.release.description ?? ''));
+	const nyxNow = $derived(pk.data?.find((p) => p.name === 'nyx-ui')?.version);
+	const hasAsu = $derived(!!pk.data?.some((p) => p.name === 'luci-app-attendedsysupgrade'));
 
 	let latest = $state<Latest | null>(null);
 	let latestFailed = $state(false);
 	fetchLatest().then((l) => (latest = l), () => (latestFailed = true));
-
-	// Only the same release series gets a plain "update"; a new series changes the kernel and needs care.
+	// A fix release in the same series is a plain update; a new series changes more and needs the release notes.
 	const firmware = $derived.by(() => {
 		if (!current || !latest) return null;
-		const sameSeries = [latest.stable_version, latest.oldstable_version].find((v) => v && series(v) === series(current));
-		if (sameSeries && compareRelease(sameSeries, current) > 0) return { kind: 'point' as const, version: sameSeries };
-		if (compareRelease(latest.stable_version, current) > 0 && series(latest.stable_version) !== series(current))
-			return { kind: 'series' as const, version: latest.stable_version };
+		const same = [latest.stable_version, latest.oldstable_version].find((v) => v && series(v) === series(current));
+		if (same && compareRelease(same, current) > 0) return { kind: 'point' as const, version: same };
+		if (compareRelease(latest.stable_version, current) > 0) return { kind: 'series' as const, version: latest.stable_version };
 		return { kind: 'current' as const, version: current };
 	});
 
-	let found = $state<ReturnType<typeof upgradable<{ name: string; version: string; desc: string; sizeKb?: number }>> | null>(null);
-	let checking = $state(false);
+	const total = $derived(up.data ? up.data.nyx.length + up.data.addons.length : 0);
+	let busy = $state('');
+
+	async function room(names: string[]): Promise<Room> {
+		const [free, avail, inst] = await Promise.all([
+			sysInfo().then((s) => s.root.free),
+			availablePackages(),
+			installedPackages()
+		]);
+		return roomCheck(free, growthKb(names, avail, inst));
+	}
 	async function check() {
-		checking = true;
+		busy = 'check';
 		try {
 			const r = await updateLists();
 			if (r.code !== 0) throw new Error('lists');
-			found = upgradable(pk.data ?? (await packages()), await availablePackages());
+			up.refresh();
+			toast.success('Checked your package feeds');
 		} catch {
 			toast.error('Could not check (no internet, or write access not installed?)');
 		} finally {
-			checking = false;
+			busy = '';
+		}
+	}
+	async function updateNyx() {
+		busy = 'nyx';
+		try {
+			const names = NYX.filter((n) => pk.data?.some((p) => p.name === n));
+			const r = await room(names);
+			if (!r.ok) return void toast.error(r.message);
+			const res = await upgradePackages(...names);
+			if (res.code !== 0) return void toast.error(`Update failed. ${(res.stderr || res.stdout || '').slice(0, 200)}`);
+			toast.success('Nyx updated, reloading…');
+			setTimeout(() => location.reload(), 1200); // the open page's chunks were replaced
+		} catch {
+			toast.error('Not allowed (write access not installed?)');
+		} finally {
+			busy = '';
 		}
 	}
 
-	let pending = $state<{ name: string; size?: number } | null>(null);
+	let pending = $state<string[]>([]);
 	let open = $state(false);
-	let room = $state<Room | null>(null);
-	async function ask(row: { name: string; sizeKb?: number }) {
-		if (!validPackage(row.name)) return toast.error('Not a valid package name');
-		room = roomCheck((await sysInfo().catch(() => null))?.root.free ?? 0, row.sizeKb);
-		pending = { name: row.name, size: row.sizeKb };
+	let roomMsg = $state<Room | null>(null);
+	async function ask(names: string[]) {
+		if (!names.every(validPackage)) return toast.error('Not a valid package name');
+		roomMsg = await room(names).catch(() => null);
+		pending = names;
 		open = true;
 	}
-	async function run() {
-		if (!pending || (room && !room.ok)) return;
-		const { name } = pending;
+	async function runPending() {
+		if (!pending.length || (roomMsg && !roomMsg.ok)) return;
+		busy = 'addons';
 		try {
-			const r = await upgradePackage(name);
-			if (r.code === 0) {
-				toast.success(`${name} upgraded`);
-				found = found?.filter((p) => p.name !== name) ?? null;
-				pk.refresh();
-			} else toast.error(`${name}: failed. ${(r.stderr || r.stdout || '').slice(0, 200)}`);
+			const r = await upgradePackages(...pending);
+			if (r.code === 0) toast.success('Upgraded');
+			else toast.error(`Failed. ${(r.stderr || r.stdout || '').slice(0, 200)}`);
+			up.refresh();
 		} catch {
 			toast.error('Not allowed (write access not installed?)');
+		} finally {
+			busy = '';
 		}
 	}
 </script>
@@ -73,72 +124,121 @@
 <div class="grid gap-6">
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>Router firmware</Card.Title>
-			<Card.Description>
-				Installed: OpenWrt {current ?? '…'}.
-				{#if latest}Latest stable: {latest.stable_version}.{/if}
-			</Card.Description>
+			<Card.Title>
+				{#if !up.data}Checking…{:else if total}{total} update{total === 1 ? '' : 's'} ready{:else}Everything is up to date{/if}
+			</Card.Title>
+			<Card.Description>Looks at the package feeds your router already uses.</Card.Description>
+			<Card.Action>
+				<Button size="sm" variant="outline" onclick={check} disabled={busy === 'check'}>
+					{busy === 'check' ? 'Checking…' : 'Check now'}
+				</Button>
+			</Card.Action>
 		</Card.Header>
-		<Card.Content class="grid gap-3 text-sm">
-			{#if latestFailed}
-				<p class="text-muted-foreground">Could not reach openwrt.org to look for a newer release.</p>
-			{:else if !firmware}
-				<p class="text-muted-foreground">Checking…</p>
-			{:else if firmware.kind === 'current'}
-				<Badge variant="secondary" class="w-fit">Up to date</Badge>
-			{:else if firmware.kind === 'point'}
-				<Badge class="w-fit">OpenWrt {firmware.version} is available</Badge>
-				<p>A fix release for your series. Back up first, then update with LuCI's Attended Sysupgrade, which keeps your settings.</p>
-			{:else}
-				<Badge variant="outline" class="w-fit">New series {series(firmware.version)} is out</Badge>
-				<p>Read its release notes before moving, since a new series can change how some settings work.</p>
-			{/if}
-			<p class="text-muted-foreground">
-				Nyx doesn't flash firmware. A bad image can brick the router, so that step stays in
-				<a class="underline" href="/cgi-bin/luci/admin/system/attendedsysupgrade">LuCI</a> where it checks the image first.
-			</p>
-		</Card.Content>
 	</Card.Root>
 
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>Package updates</Card.Title>
+			<Card.Title>Nyx</Card.Title>
 			<Card.Description>
-				Checks your package feeds for newer versions of what is installed. Each one is upgraded on its own, after
-				checking there is room.
+				Installed: {nyxNow ?? '…'}.
+				{#if up.data?.nyx[0]}New: {up.data.nyx[0].to}. <a class="underline" href="https://github.com/ossaidqadri/nyx-openwrt/releases/latest">What's new</a>{/if}
 			</Card.Description>
-			<Card.Action><Button size="sm" onclick={check} disabled={checking}>{checking ? 'Checking…' : 'Check for updates'}</Button></Card.Action>
+			{#if up.data?.nyx.length}
+				<Card.Action>
+					<Button size="sm" onclick={updateNyx} disabled={busy === 'nyx'}>{busy === 'nyx' ? 'Updating…' : 'Update Nyx'}</Button>
+				</Card.Action>
+			{/if}
+		</Card.Header>
+		{#if up.data && !up.data.nyx.length}
+			<Card.Content><Badge variant="secondary">Up to date</Badge></Card.Content>
+		{/if}
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>Add-ons</Card.Title>
+			<Card.Description>Software you installed yourself. Each upgrade checks there is room first.</Card.Description>
+			{#if up.data?.addons.length}
+				<Card.Action>
+					<Button size="sm" variant="outline" onclick={() => ask(up.data?.addons.map((u) => u.name) ?? [])} disabled={busy === 'addons'}>Update all</Button>
+				</Card.Action>
+			{/if}
 		</Card.Header>
 		<Card.Content>
-			{#if found === null}
-				<p class="text-sm text-muted-foreground">Not checked yet.</p>
-			{:else if !found.length}
-				<Badge variant="secondary">Everything is up to date</Badge>
+			{#if !up.data}
+				<p class="text-sm text-muted-foreground">Checking…</p>
+			{:else if !up.data.addons.length}
+				<Badge variant="secondary">Up to date</Badge>
 			{:else}
 				<DataTable
-					rows={found.map((p) => ({ ...p, id: p.name }))}
+					rows={up.data.addons.map((p) => ({ ...p, id: p.name }))}
 					columns={[
 						{ key: 'name', label: 'Package', class: 'font-medium' },
 						{ key: 'from', label: 'Now', class: 'font-mono text-xs' },
-						{ key: 'version', label: 'New', class: 'font-mono text-xs' },
+						{ key: 'to', label: 'New', class: 'font-mono text-xs' },
 						{ key: 'id', label: '' }
 					]}
 				>
 					{#snippet cell(row, key)}
 						{#if key === 'id'}
-							<Button variant="ghost" size="sm" onclick={() => ask(row)}>Upgrade</Button>
+							<Button variant="ghost" size="sm" onclick={() => ask([row.name])}>Upgrade</Button>
 						{:else}{row[key as keyof typeof row]}{/if}
 					{/snippet}
 				</DataTable>
 			{/if}
 		</Card.Content>
 	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>Router firmware</Card.Title>
+			<Card.Description>
+				{#if current}Installed: OpenWrt {current}.{:else}This is a development build, so there is nothing to compare.{/if}
+				{#if latest && current}Latest stable: {latest.stable_version}.{/if}
+			</Card.Description>
+		</Card.Header>
+		<Card.Content class="grid gap-3 text-sm">
+			{#if latestFailed}
+				<p class="text-muted-foreground">Could not reach openwrt.org to look for a newer release.</p>
+			{:else if current && !firmware}
+				<p class="text-muted-foreground">Checking…</p>
+			{:else if firmware?.kind === 'current'}
+				<Badge variant="secondary" class="w-fit">Up to date</Badge>
+			{:else if firmware}
+				<Badge class="w-fit">OpenWrt {firmware.version} is available</Badge>
+				<p>
+					{firmware.kind === 'point'
+						? 'A fix release for your version.'
+						: 'A newer release series. Read its release notes first, since settings can work differently.'}
+					Download a backup, then update with Attended Sysupgrade, which keeps your settings.
+				</p>
+				<div class="flex flex-wrap gap-2">
+					<Button size="sm" variant="outline" onclick={() => downloadBackup().catch(() => toast.error('Backup failed'))}>Download backup</Button>
+					{#if hasAsu}<Button size="sm" href="/cgi-bin/luci/admin/system/attendedsysupgrade">Open Attended Sysupgrade</Button>{/if}
+				</div>
+			{/if}
+			<p class="text-muted-foreground">
+				Nyx doesn't flash firmware itself. A bad image can brick the router, so that step stays where the image is checked first.
+			</p>
+		</Card.Content>
+	</Card.Root>
+
+	{#if up.data?.base.length}
+		<details class="rounded-3xl border p-4 text-sm">
+			<summary class="cursor-pointer font-medium">Included with your firmware: {up.data.base.length} newer builds</summary>
+			<p class="mt-3 text-muted-foreground">
+				These come with OpenWrt (Wi-Fi, internet, DNS, the web server). They arrive together in a firmware update. Updating them one by
+				one can cut Wi-Fi or internet partway, so Nyx leaves them alone.
+			</p>
+			<p class="mt-2 font-mono text-xs text-muted-foreground">{up.data.base.map((u) => u.name).join(', ')}</p>
+		</details>
+	{/if}
 </div>
 
 <Confirm
 	bind:open
-	title={pending ? `Upgrade ${pending.name}?` : ''}
-	description={room?.message ?? ''}
-	action={room && !room.ok ? 'Cancel' : 'Upgrade'}
-	onconfirm={run}
+	title={`Upgrade ${pending.length === 1 ? pending[0] : `${pending.length} packages`}?`}
+	description={roomMsg?.message ?? 'Could not check the free space, so keep at least 1 MB free.'}
+	action={roomMsg && !roomMsg.ok ? 'Cancel' : 'Upgrade'}
+	onconfirm={runPending}
 />

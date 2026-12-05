@@ -149,6 +149,7 @@ const BASIC = new Set([
 	'Diagnostics',
 	'Bandwidth',
 	'System',
+	'Updates',
 	'Administration',
 	'Change history',
 	'Backup'

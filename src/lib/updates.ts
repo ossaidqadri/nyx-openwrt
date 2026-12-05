@@ -1,12 +1,38 @@
-type Pkg = { name: string; version: string };
+export type Upgrade = { name: string; from: string; to: string };
 
-/** Installed packages whose version differs from the feed's (an apk index holds one version per name). */
-export function upgradable<T extends Pkg>(installed: Pkg[], available: T[]) {
-	const have = new Map(installed.map((p) => [p.name, p.version]));
-	return available
-		.filter((a) => have.has(a.name) && have.get(a.name) !== a.version)
-		.map((a) => ({ ...a, from: have.get(a.name) as string }));
+/** `apk list -u` lines: `name-ver-r1 arch {origin} (licence) [upgradable from: name-oldver-r1]`. The name ends at the first hyphen followed by a digit. */
+export function parseUpgradable(out: string): Upgrade[] {
+	const split = (id: string) => /^(.+?)-(\d.*)$/.exec(id);
+	const list: Upgrade[] = [];
+	for (const line of out.split('\n')) {
+		const m = /^(\S+) .*\[upgradable from: (\S+)\]/.exec(line);
+		const [n, o] = m ? [split(m[1] ?? ''), split(m[2] ?? '')] : [];
+		if (n?.[1] && n[2] && o?.[2]) list.push({ name: n[1], from: o[2], to: n[2] });
+	}
+	return list.sort((x, y) => x.name.localeCompare(y.name));
 }
+
+/** Names in an apk database (`P:` lines): the packages the firmware image shipped with. */
+export const imagePackages = (db: string) =>
+	new Set([...db.matchAll(/^P:(\S+)$/gm)].map((m) => m[1]));
+
+type Sized = { name: string; sizeKb?: number };
+
+/** Extra flash the upgrades need: new installed size minus old. undefined when a size is unknown, so the dialog says so. */
+export function growthKb(names: string[], available: Sized[], installed: Sized[]) {
+	let sum = 0;
+	for (const n of names) {
+		const [a, i] = [
+			available.find((p) => p.name === n)?.sizeKb,
+			installed.find((p) => p.name === n)?.sizeKb
+		];
+		if (a === undefined || i === undefined) return undefined;
+		sum += Math.max(a - i, 0);
+	}
+	return sum;
+}
+
+export const NYX = ['nyx-ui', 'nyx-ui-write'];
 
 const triple = (v: string) => v.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
 
