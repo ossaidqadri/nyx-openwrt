@@ -442,9 +442,11 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 								['00:11:22:33:44:55', '192.168.1.50', 2.4e7, 1.2e7]
 							]
 						})
-					: command === '/bin/dmesg'
-						? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
-						: `mock ${command} ${params.join(' ')}\n`
+					: command === '/usr/bin/nslookup'
+						? 'Name: openwrt.org\nAddress: 203.0.113.80\n'
+						: command === '/bin/dmesg'
+							? '<5>[    0.000000] Linux version mock\n<6>[    1.250000] mock: booted\n<3>[   12.500000] mock: something failed\n'
+							: `mock ${command} ${params.join(' ')}\n`
 	}),
 	'luci.getMountPoints': () => ({
 		result: [

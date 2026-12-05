@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { board, sysInfo, uplink, zerotier } from '$lib/api';
+	import WanNotice from '$lib/components/wan-notice.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import { duration, kb, mb } from '$lib/format';
 	import { netWithDevice } from '$lib/names.svelte';
@@ -18,6 +19,7 @@
 	const flashPct = $derived(info.data ? Math.round((info.data.root.used / info.data.root.total) * 100) : 0);
 </script>
 
+<WanNotice />
 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 	{#if up.data && !up.data.v}
 		<KvCard title="Internet" description="Connection to the internet" rows={[['Status', 'Down']]} />

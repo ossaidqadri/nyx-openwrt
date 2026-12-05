@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { radios } from '$lib/api';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
+	import WanNotice from '$lib/components/wan-notice.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import ScanJoin from '$lib/components/scan-join.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -124,6 +125,7 @@
 </script>
 
 <div class="grid gap-6">
+	<WanNotice />
 	<KvCard
 		title="Internet connection"
 		description="Where this router gets its internet from right now"

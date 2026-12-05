@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { exec } from '$lib/api';
+	import ConnectionCheck from '$lib/components/connection-check.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
@@ -32,6 +33,8 @@
 	}
 </script>
 
+<div class="grid gap-4">
+<ConnectionCheck />
 <Card.Root class="max-w-3xl">
 	<Card.Header><Card.Title>Network utilities</Card.Title></Card.Header>
 	<Card.Content class="grid gap-3">
@@ -45,3 +48,4 @@
 		{#if out}<pre class="max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">{out}</pre>{/if}
 	</Card.Content>
 </Card.Root>
+</div>

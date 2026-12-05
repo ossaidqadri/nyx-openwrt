@@ -20,7 +20,7 @@ export type Iface = {
 	uptime?: number;
 	l3_device?: string;
 	'ipv4-address'?: { address: string }[];
-	route?: { mask: number }[];
+	route?: { mask: number; nexthop?: string }[];
 };
 type ExecResult = { code: number; stdout?: string };
 
