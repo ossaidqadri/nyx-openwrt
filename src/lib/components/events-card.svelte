@@ -37,9 +37,10 @@
 		login: { icon: KeyRoundIcon, tone: 'text-sky-500' },
 		warn: { icon: TriangleAlertIcon, tone: 'text-destructive' }
 	};
+	const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' });
 	const ago = (ms: number) => {
-		const m = Math.round((Date.now() - ms) / 60000);
-		return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(ms).toLocaleDateString();
+		const m = Math.round((ms - Date.now()) / 60000);
+		return m > -60 ? rtf.format(m, 'minute') : m > -1440 ? rtf.format(Math.round(m / 60), 'hour') : new Date(ms).toLocaleDateString();
 	};
 </script>
 

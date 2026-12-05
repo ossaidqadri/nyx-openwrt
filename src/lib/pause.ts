@@ -26,13 +26,11 @@ const rule = (mac: string, label: string, extra: Record<string, string>) => ({
 	...extra
 });
 
-const pad = (n: number) => String(n).padStart(2, '0');
 /**
- * `wall` is the router's local clock: system info's `localtime` read with UTC getters. fw4 hands dates
- * to nft as router local time (its `utc_time` option is parsed but never used).
+ * `wall` is the router's local clock: system info's `localtime` read with UTC getters, so its ISO form
+ * without the zone is the router's wall time. fw4 hands dates to nft as local time (`utc_time` is unused).
  */
-const stamp = (wall: Date) =>
-	`${wall.getUTCFullYear()}-${pad(wall.getUTCMonth() + 1)}-${pad(wall.getUTCDate())}T${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}:${pad(wall.getUTCSeconds())}`;
+const stamp = (wall: Date) => wall.toISOString().slice(0, 19);
 
 /** Pause now, for `minutes` or (null) until resumed: one rule over the whole stretch, midnight included. */
 export function pauseRules(mac: string, minutes: number | null, wall: Date): NewRule[] {

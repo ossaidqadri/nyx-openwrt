@@ -19,7 +19,7 @@
 	import { Progress } from '$lib/components/ui/progress';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import * as Tabs from '$lib/components/ui/tabs';
-	import { duration } from '$lib/format';
+	import { duration, mbit } from '$lib/format';
 	import { mesh } from '$lib/mesh';
 	import { netName } from '$lib/names.svelte';
 	import { interfaces } from '$lib/network';
@@ -81,7 +81,6 @@
 				]
 			: []
 	);
-	const rate = (kbit?: number) => (kbit ? `${Math.round(kbit / 1000)} Mbit/s` : 'n/a');
 	const netLabel = (n: string) => (n ? netName(n) : 'Other addresses');
 </script>
 
@@ -138,7 +137,7 @@
 					<dt class="text-muted-foreground">Signal</dt><dd>{d.signal} dBm</dd>
 				{/if}
 				{#if d.rx || d.tx}
-					<dt class="text-muted-foreground">Speed</dt><dd>{rate(d.tx)} down, {rate(d.rx)} up</dd>
+					<dt class="text-muted-foreground">Speed</dt><dd>{mbit(d.tx)} down, {mbit(d.rx)} up</dd>
 				{/if}
 			</dl>
 			{#if d.ip}

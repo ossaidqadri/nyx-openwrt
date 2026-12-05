@@ -1,5 +1,6 @@
 import { call } from './ubus.svelte';
 import { isOn, list, ofType, uci } from './uci';
+import { serviceAction, writeFile } from './write';
 
 type Board = {
 	hostname: string;
@@ -57,9 +58,20 @@ export async function packages() {
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const CRONTAB = '/etc/crontabs/root';
+/** The root crontab as written; empty when there is none yet. */
+export const crontab = () =>
+	call<{ data: string }>('file', 'read', { path: CRONTAB })
+		.then((r) => r.data)
+		.catch(() => '');
+/** Replaces the root crontab and restarts cron so it takes effect. */
+export async function saveCrontab(text: string) {
+	await writeFile(CRONTAB, text.endsWith('\n') || !text ? text : `${text}\n`);
+	await serviceAction('cron', 'restart');
+}
+
 export async function cron() {
-	const { data } = await call<{ data: string }>('file', 'read', { path: '/etc/crontabs/root' });
-	return data
+	return (await crontab())
 		.split('\n')
 		.map((l) => l.trim())
 		.filter((l) => l && !l.startsWith('#'));

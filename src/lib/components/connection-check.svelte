@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { exec, type Iface, uplink } from '$lib/api';
+	import { exec, uplink } from '$lib/api';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -15,7 +15,7 @@
 			return {
 				device: u.l3_device,
 				ip: u['ipv4-address']?.[0]?.address,
-				gateway: (u as Iface).route?.find((r) => r.mask === 0)?.nexthop
+				gateway: u.route?.find((r) => r.mask === 0)?.nexthop
 			};
 		},
 		carrier: async (device) =>

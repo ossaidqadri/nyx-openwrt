@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { bytes } from '$lib/format';
+	import { bytes, mbit } from '$lib/format';
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { connections } from '$lib/status';
@@ -38,7 +38,6 @@
 		5000
 	);
 	const WORD = { great: 'Strong signal', good: 'Fair signal', weak: 'Weak signal, may drop or slow down' };
-	const mbit = (k?: number) => (k ? `${Math.round(k / 1000)} Mbit/s` : 'n/a');
 	const keep = () =>
 		stage(
 			() => {

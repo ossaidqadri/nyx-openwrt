@@ -1,3 +1,5 @@
+import { kb } from './format';
+
 /** Flash the router needs to keep free so it can still save settings. */
 export const RESERVE_KB = 1024;
 
@@ -8,13 +10,13 @@ export type Room = { ok: boolean; message: string };
  * says (it does not on every router). With no size nothing is refused, only the free space is shown.
  */
 export function roomCheck(freeKb: number, sizeKb?: number): Room {
-	const free = `${(freeKb / 1024).toFixed(1)} MB free`;
+	const free = `${kb(freeKb)} free`;
 	if (sizeKb === undefined)
 		return {
 			ok: true,
 			message: `${free}. The size of this package is not known, so keep at least 1 MB free after it.`
 		};
-	const size = `${(sizeKb / 1024).toFixed(1)} MB`;
+	const size = kb(sizeKb);
 	return freeKb - sizeKb < RESERVE_KB
 		? {
 				ok: false,

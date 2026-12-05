@@ -1,13 +1,11 @@
 <script lang="ts">
 	import TextEditor from '$lib/components/text-editor.svelte';
 	import { poll } from '$lib/poll.svelte';
-	import { cron } from '$lib/system';
-	import { serviceAction, writeFile } from '$lib/write';
+	import { cron, saveCrontab } from '$lib/system';
 
 	const jobs = poll('Scheduled tasks', cron, 60000);
 	const save = async (text: string) => {
-		await writeFile('/etc/crontabs/root', text.endsWith('\n') || !text ? text : `${text}\n`);
-		await serviceAction('cron', 'restart');
+		await saveCrontab(text);
 		jobs.refresh();
 	};
 </script>

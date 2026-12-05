@@ -7,18 +7,16 @@
 	import { bandLabel } from '$lib/labels';
 	import { validTime, WEEKDAYS } from '$lib/pause';
 	import { poll } from '$lib/poll.svelte';
-	import { call } from '$lib/ubus.svelte';
+	import { crontab, saveCrontab } from '$lib/system';
 	import { uci } from '$lib/uci';
 	import { busyRadios, readSchedule, type Schedule, withSchedule } from '$lib/wifi-schedule';
-	import { serviceAction, writeFile } from '$lib/write';
 
-	const CRONTAB = '/etc/crontabs/root';
 	const data = poll(
 		'Wi-Fi schedule',
 		async () => {
 			const [w, tab] = await Promise.all([
 				uci('wireless'),
-				call<{ data: string }>('file', 'read', { path: CRONTAB }).then((r) => r.data).catch(() => '')
+				crontab()
 			]);
 			return {
 				tab,
@@ -41,8 +39,7 @@
 	]);
 
 	async function write(s: Schedule | null) {
-		await writeFile(CRONTAB, withSchedule(data.data?.tab ?? '', s));
-		await serviceAction('cron', 'restart');
+		await saveCrontab(withSchedule(data.data?.tab ?? '', s));
 		data.refresh();
 		toast.success(s ? 'Wi-Fi schedule saved' : 'Wi-Fi schedule removed');
 	}

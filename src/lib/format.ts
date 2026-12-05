@@ -1,6 +1,9 @@
 export const mb = (bytes: number) => `${(bytes / 1048576).toFixed(0)} MB`;
 export const kb = (k: number) => `${(k / 1024).toFixed(1)} MB`;
 
+/** A Wi-Fi link rate given in kbit/s. */
+export const mbit = (kbit?: number) => (kbit ? `${Math.round(kbit / 1000)} Mbit/s` : 'n/a');
+
 export function duration(sec: number) {
 	const d = Math.floor(sec / 86400);
 	const h = Math.floor((sec % 86400) / 3600);

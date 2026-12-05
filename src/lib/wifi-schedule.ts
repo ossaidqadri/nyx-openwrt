@@ -5,15 +5,10 @@ import { list, type Section } from './uci-values';
 export const TAG = '# nyx-wifi-schedule';
 export type Schedule = { radios: string[]; days: string[]; off: string; on: string };
 
-const CRON_DAY: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-const DAY_OF = Object.fromEntries(Object.entries(CRON_DAY).map(([k, v]) => [v, k]));
+/** cron counts weekdays from Sunday = 0; WEEKDAYS starts on Monday. */
+const cronDay = (d: string) => (WEEKDAYS.indexOf(d as (typeof WEEKDAYS)[number]) + 1) % 7;
 const dow = (days: string[]) =>
-	days.length === 7 || !days.length
-		? '*'
-		: days
-				.map((d) => CRON_DAY[d])
-				.sort()
-				.join(',');
+	days.length === 7 || !days.length ? '*' : days.map(cronDay).sort().join(',');
 
 /** Crontab lines: radios go off at `off` on the chosen days and back on at `on` (the next morning if earlier). */
 export function scheduleLines(s: Schedule): string[] {
@@ -43,7 +38,7 @@ export function readSchedule(crontab: string): Schedule | null {
 		days:
 			first[3] === '*'
 				? [...WEEKDAYS]
-				: (first[3] ?? '').split(',').map((n) => DAY_OF[Number(n)] ?? n),
+				: (first[3] ?? '').split(',').map((n) => WEEKDAYS[(Number(n) + 6) % 7] ?? n),
 		off: t(first),
 		on: t(up)
 	};
