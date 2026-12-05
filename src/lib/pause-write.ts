@@ -3,11 +3,13 @@ import { bedtimeRules, isBedtime, type NewRule, ownedNames, pauseRules } from '.
 import { uci } from './uci';
 import { addSection, deleteSection } from './uci-write';
 
-/** The router's local clock, read with UTC getters (system info's `localtime`). */
-export const routerClock = async () => {
+/** How far the router's wall clock (system info's `localtime`, read as UTC) is from real UTC, in ms. */
+export const routerOffset = async () => {
 	const t = (await sysInfo()).localtime;
-	return new Date((t ?? Date.now() / 1000) * 1000);
+	return t === undefined ? 0 : Math.round((t * 1000 - Date.now()) / 60000) * 60000;
 };
+/** The router's local clock now, read with UTC getters. */
+export const routerClock = async () => new Date(Date.now() + (await routerOffset()));
 
 /** Removes those of `names` that exist; a failed removal is reported, not swallowed. */
 async function drop(names: string[]) {

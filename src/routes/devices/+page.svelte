@@ -13,7 +13,7 @@
 		clearBedtime,
 		pauseDevice,
 		resumeDevice,
-		routerClock, 
+		routerOffset,
 		setBedtime
 	} from '$lib/pause-write';
 	import { poll } from '$lib/poll.svelte';
@@ -24,8 +24,15 @@
 	// The staged view, so a pause shows as set as soon as it is staged.
 	const fw = poll('Firewall rules', () => uci('firewall'), 15000);
 	const mbit = (kbit?: number) => (kbit ? `${Math.round(kbit / 1000)}` : '');
-	const clock = poll('Router clock', routerClock, 60000);
-	const access = (mac: string) => pauseState(fw.data ?? [], mac, clock.data ?? new Date());
+	// The offset barely changes; the clock itself ticks here so an expired pause shows as such on time.
+	const offset = poll('Router clock', async () => ({ ms: await routerOffset() }), 300000);
+	let tick = $state(Date.now());
+	$effect(() => {
+		const t = setInterval(() => (tick = Date.now()), 15000);
+		return () => clearInterval(t);
+	});
+	const access = (mac: string) =>
+		offset.data ? pauseState(fw.data ?? [], mac, new Date(tick + offset.data.ms)) : {};
 	// Pause times are the router's wall clock kept in UTC fields, so show them as UTC.
 	const at = (d: Date) =>
 		d.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
