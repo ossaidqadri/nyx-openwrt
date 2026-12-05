@@ -2,9 +2,11 @@
 	import { toast } from 'svelte-sonner';
 	import Confirm from '$lib/components/confirm.svelte';
 	import DataTable from '$lib/components/data-table.svelte';
+	import DmzCard from '$lib/components/dmz-card.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { DMZ, keepDmzLast } from '$lib/dmz';
 	import { firewallDefault, policyLabel } from '$lib/labels';
 	import { netName } from '$lib/names.svelte';
 	import { firewall } from '$lib/network';
@@ -195,7 +197,11 @@
 			dest_ip: String(v.dest_ip),
 			dest_port: String(v.dest_port)
 		};
-		await stage(() => (editId ? setOptions('firewall', editId, values) : addSection('firewall', 'redirect', values)));
+		await stage(async () => {
+			if (editId) return setOptions('firewall', editId, values);
+			await addSection('firewall', 'redirect', values);
+			await keepDmzLast(await uci('firewall'));
+		});
 	}
 	const toggle = (id: string, on: boolean) =>
 		stage(() => setOptions('firewall', id, { enabled: on ? '0' : '1' })).catch(() => {});
@@ -278,7 +284,7 @@
 	<div class="grid gap-2">
 		<div class="flex justify-end"><Button size="sm" onclick={() => openForm()}>Add port forward</Button></div>
 		<DataTable
-			rows={fw.data?.redirects}
+			rows={fw.data?.redirects.filter((r) => r.id !== DMZ)}
 			empty="No port forwards."
 			columns={[
 				{ key: 'name', label: 'Port forward', class: 'font-medium' },
@@ -300,6 +306,7 @@
 			{/snippet}
 		</DataTable>
 	</div>
+	<DmzCard />
 </div>
 
 <FormDialog bind:open title={editId ? 'Edit port forward' : 'Add port forward'} {fields} {initial} onsave={save} />

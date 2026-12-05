@@ -1,0 +1,28 @@
+import type { Section } from './uci-values';
+import { addSection, deleteSection } from './uci-write';
+
+/** The one section Nyx owns for the DMZ: everything from the internet that no port forward claims. */
+export const DMZ = 'nyx_dmz';
+
+export const dmzValues = (ip: string, enabled = true): Record<string, string> => ({
+	name: 'DMZ',
+	src: 'wan',
+	dest: 'lan',
+	proto: 'all',
+	target: 'DNAT',
+	dest_ip: ip,
+	...(enabled ? {} : { enabled: '0' })
+});
+
+export const findDmz = (rules: Section[]) => rules.find((s) => s.name === DMZ);
+
+/**
+ * fw4 keeps redirects in config order and the DMZ matches every port, so it has to stay last or it
+ * swallows port forwards added after it. Re-adding it moves it to the end.
+ */
+export async function keepDmzLast(rules: Section[]) {
+	const d = findDmz(rules);
+	if (!d) return;
+	await deleteSection('firewall', DMZ);
+	await addSection('firewall', 'redirect', d.v, DMZ);
+}
