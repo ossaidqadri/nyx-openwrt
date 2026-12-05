@@ -53,6 +53,7 @@ let live = seed({
 				device: 'radio1',
 				mode: 'ap',
 				ssid: 'Home-2.4G',
+				wps_pushbutton: '1',
 				encryption: 'sae-mixed',
 				key: 'demo-pass-123',
 				network: 'lan'
@@ -116,6 +117,12 @@ let live = seed({
 				network: ['wan', 'wwan']
 			}
 		],
+		[
+			'z3',
+			'zone',
+			{ name: 'guest', input: 'REJECT', output: 'ACCEPT', forward: 'REJECT', network: ['guest'] }
+		],
+		['f1', 'forwarding', { src: 'guest', dest: 'lan' }],
 		[
 			'r1',
 			'redirect',

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { board, sysInfo, uplink, zerotier } from '$lib/api';
-	import WanNotice from '$lib/components/wan-notice.svelte';
+	import HealthCard from '$lib/components/health-card.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
+	import WanNotice from '$lib/components/wan-notice.svelte';
 	import { duration, kb, mb } from '$lib/format';
 	import { netWithDevice } from '$lib/names.svelte';
 	import { poll } from '$lib/poll.svelte';
@@ -20,6 +21,7 @@
 </script>
 
 <WanNotice />
+<HealthCard />
 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 	{#if up.data && !up.data.v}
 		<KvCard title="Internet" description="Connection to the internet" rows={[['Status', 'Down']]} />

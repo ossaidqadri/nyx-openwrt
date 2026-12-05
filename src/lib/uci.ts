@@ -1,6 +1,7 @@
 import { call } from './ubus.svelte';
+import type { Section } from './uci-values';
 
-export type Section = { name: string; type: string; v: Record<string, string | string[]> };
+export { isOn, list, ofType, type Section } from './uci-values';
 
 /** All sections of a uci config, in file order. */
 export async function uci(config: string): Promise<Section[]> {
@@ -17,16 +18,3 @@ export async function uci(config: string): Promise<Section[]> {
 			v: Object.fromEntries(Object.entries(s).filter(([k]) => !k.startsWith('.')))
 		}));
 }
-
-/** uci options are a string or a list; always get a list. */
-export const list = (x: string | string[] | undefined): string[] =>
-	Array.isArray(x) ? x : x ? [x] : [];
-
-export const ofType = (sections: Section[], type: string) =>
-	sections.filter((s) => s.type === type);
-
-/** uci booleans are written as 1/0, on/off, true/false, yes/no. */
-export const isOn = (x: string | string[] | undefined, dflt = false) => {
-	const v = list(x)[0]?.toLowerCase();
-	return v === undefined ? dflt : ['1', 'on', 'true', 'yes', 'enabled'].includes(v);
-};

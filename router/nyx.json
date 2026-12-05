@@ -24,6 +24,7 @@
 				"https-dns-proxy",
 				"dropbear",
 				"uhttpd",
+				"sqm",
 				"meshkeeper"
 			],
 			"file": {
