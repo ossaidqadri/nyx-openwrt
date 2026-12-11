@@ -42,7 +42,8 @@
 				"/usr/bin/apk query --fields name,installed-size --format json --available *": ["exec"],
 				"/rom/lib/apk/db/installed": ["read"],
 				"/etc/board.json": ["read"],
-				"/sbin/swconfig dev * get arl_table": ["exec"],
+				"/sbin/swconfig dev switch0 get arl_table": ["exec"],
+				"/sbin/swconfig dev switch1 get arl_table": ["exec"],
 				"/etc/apk/keys": ["list"],
 				"/etc/nftables.d/30-nyx-custom.nft": ["read"],
 				"/etc/nyx/history.json": ["read"]
