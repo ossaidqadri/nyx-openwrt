@@ -95,11 +95,13 @@ type Lease = { hostname?: string; ipaddr: string; macaddr: string };
 type Assoc = { mac: string; signal: number; rx: { rate: number }; tx: { rate: number } };
 
 export async function devices(): Promise<Device[]> {
-	const [leases, hints, ifaces] = await Promise.all([
+	const [leases, rawHints, ifaces] = await Promise.all([
 		call<{ dhcp_leases: Lease[] }>('luci-rpc', 'getDHCPLeases', { family: 4 }),
 		call<Record<string, { name?: string }>>('luci-rpc', 'getHostHints'),
 		wireless()
 	]);
+	// rpcd keys hints by upper-case MAC; everything here is lower case.
+	const hints = Object.fromEntries(Object.entries(rawHints).map(([k, v]) => [k.toLowerCase(), v]));
 	const byMac = new Map<string, Device>();
 	for (const l of leases.dhcp_leases ?? []) {
 		const mac = l.macaddr.toLowerCase();
