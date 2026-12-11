@@ -14,10 +14,20 @@ export type MapDevice = {
 	rx?: number;
 	tx?: number;
 	quality?: Quality;
+	/** Router LAN port it was last seen on, when the switch reports it. */
+	port?: string;
 };
 export type MapBand = { band: string; channel?: number; ssids: string[]; devices: MapDevice[] };
 export type MapWired = { network: string; devices: MapDevice[] };
 export type MapSatellite = { name: string; online: boolean; link?: number; devices: MapDevice[] };
+/** A plain access point or extender on a cable: the router can't see into its Wi-Fi, only what its port carries. */
+export type MapAccessPoint = {
+	mac: string;
+	name: string;
+	ip: string;
+	port?: string;
+	devices: MapDevice[];
+};
 
 export type NetworkMap = {
 	internet: {
@@ -32,6 +42,7 @@ export type NetworkMap = {
 	bands: MapBand[];
 	wired: MapWired[];
 	satellites: MapSatellite[];
+	accessPoints: MapAccessPoint[];
 	total: number;
 };
 
@@ -60,6 +71,10 @@ export type MapInput = {
 	satellites: { name: string; online: boolean; link?: number; macs: string[] }[];
 	/** Devices a satellite reports, by satellite name. */
 	satelliteDevices: { mac: string; name: string; on: string; signal?: number }[];
+	/** Devices the owner marked as access points (fixed addresses with `nyx_ap`). */
+	accessPoints?: { mac: string; name: string; ip: string }[];
+	/** LAN port by lowercase MAC from the switch's address table; partial, so a missing MAC means unknown. */
+	ports?: Map<string, string>;
 };
 
 const PROTO: Record<string, string> = {
@@ -99,8 +114,13 @@ export function buildMap(i: MapInput): NetworkMap {
 		i.satelliteDevices.filter((d) => sats.has(d.on)).map((d) => [d.mac.toLowerCase(), d])
 	);
 	const lease = new Map(i.devices.map((d) => [d.mac.toLowerCase(), d]));
+	const apMacs = new Set((i.accessPoints ?? []).map((a) => a.mac.toLowerCase()));
+	const portOf = (mac: string) => i.ports?.get(mac.toLowerCase());
 	const devs = i.devices.filter(
-		(d) => !backhaul.has(d.mac.toLowerCase()) && (d.band || !onSatellite.has(d.mac.toLowerCase()))
+		(d) =>
+			!backhaul.has(d.mac.toLowerCase()) &&
+			!apMacs.has(d.mac.toLowerCase()) &&
+			(d.band || !onSatellite.has(d.mac.toLowerCase()))
 	);
 	const aps = i.radios.filter((r) => r.mode === 'AP');
 
@@ -124,11 +144,27 @@ export function buildMap(i: MapInput): NetworkMap {
 
 	const uplinkName = i.uplink?.name;
 	const nets = i.networks.filter((n) => n.name !== uplinkName);
+	// Only a port seen on both the device and an access point puts the device behind it; unknown stays unknown.
+	const accessPoints: MapAccessPoint[] = (i.accessPoints ?? []).map((a) => ({
+		mac: a.mac.toLowerCase(),
+		name: a.name,
+		ip: a.ip,
+		port: portOf(a.mac),
+		devices: []
+	}));
+	const apOnPort = new Map(accessPoints.filter((a) => a.port).map((a) => [a.port, a]));
 	const groups = new Map<string, MapDevice[]>();
 	for (const d of devs.filter((x) => !x.band)) {
+		const md = { ...mapDevice(d), port: portOf(d.mac) };
+		const ap = md.port ? apOnPort.get(md.port) : undefined;
+		if (ap) {
+			ap.devices.push(md);
+			continue;
+		}
 		const net = nets.find((n) => inCidr(d.ip, n.cidr))?.name ?? '';
-		groups.set(net, [...(groups.get(net) ?? []), mapDevice(d)]);
+		groups.set(net, [...(groups.get(net) ?? []), md]);
 	}
+	for (const a of accessPoints) a.devices.sort(byName);
 	const wired = [...groups]
 		.map(([network, ds]) => ({ network, devices: ds.sort(byName) }))
 		.sort((a, b) =>
@@ -175,9 +211,11 @@ export function buildMap(i: MapInput): NetworkMap {
 		bands,
 		wired,
 		satellites,
+		accessPoints,
 		total:
 			bands.reduce((n, b) => n + b.devices.length, 0) +
 			wired.reduce((n, w) => n + w.devices.length, 0) +
-			satellites.reduce((n, s) => n + s.devices.length, 0)
+			satellites.reduce((n, s) => n + s.devices.length, 0) +
+			accessPoints.reduce((n, a) => n + a.devices.length, 0)
 	};
 }

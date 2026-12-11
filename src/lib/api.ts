@@ -1,3 +1,4 @@
+import { lanPorts, parseArl } from './switch-ports';
 import { call } from './ubus.svelte';
 
 export type SysInfo = {
@@ -187,4 +188,31 @@ export async function services(): Promise<InitScript[]> {
 			running: r.running ?? null
 		}))
 		.sort((a, b) => (a.start ?? 999) - (b.start ?? 999) || a.name.localeCompare(b.name));
+}
+
+/**
+ * The LAN port each device was last seen on, by MAC, read from the switch chip's address table. Partial by nature:
+ * the driver lists at most 100 entries (a busy WAN side can fill most of them), so a missing MAC means unknown,
+ * never "not cabled". null on routers without swconfig (DSA targets) or without the ACL.
+ */
+export async function switchPorts(): Promise<Map<string, string> | null> {
+	const raw = await call<{ data: string }>('file', 'read', { path: '/etc/board.json' }).catch(
+		() => null
+	);
+	let sw: ReturnType<typeof lanPorts> = [];
+	try {
+		sw = lanPorts(JSON.parse(raw?.data || '{}')).filter((s) => s.labels.size);
+	} catch {}
+	if (!sw.length) return null;
+	const out = new Map<string, string>();
+	for (const s of sw) {
+		const r = await exec('/sbin/swconfig', ['dev', s.name, 'get', 'arl_table']);
+		if (!r?.stdout) continue;
+		// CPU and WAN ports are not in `labels`, so the router's own Wi-Fi clients and the ISP side drop out here.
+		for (const [mac, port] of parseArl(r.stdout)) {
+			const label = s.labels.get(port);
+			if (label) out.set(mac, label);
+		}
+	}
+	return out;
 }

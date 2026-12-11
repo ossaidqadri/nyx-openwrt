@@ -92,3 +92,39 @@ test('internet: protocol word, shared-address kind, Wi-Fi uplink', () => {
 	assert.deepEqual(w.internet.wifi, { ssid: 'Cafe', signal: -66 });
 	assert.equal(buildMap({ ...base, uplink: null }).internet.online, false);
 });
+
+test('an access point gathers the devices seen on its port; unknown ports stay with the cable devices', () => {
+	const m = buildMap({
+		...base,
+		devices: [...base.devices, { mac: 'ap1', name: 'Hall-AP', ip: '192.168.1.2' }],
+		accessPoints: [{ mac: 'AP1', name: 'Hall-AP', ip: '192.168.1.2' }],
+		ports: new Map([
+			['ap1', 'LAN 2'],
+			['c', 'LAN 2'],
+			['d', 'LAN 4']
+		])
+	});
+	assert.deepEqual(
+		m.accessPoints.map((a) => [a.name, a.port, a.devices.map((d) => d.name)]),
+		[['Hall-AP', 'LAN 2', ['NAS']]]
+	);
+	// The access point is a box, not a device; Camera keeps its own port; Mystery has none.
+	assert.deepEqual(
+		m.wired.map((w) => [w.network, w.devices.map((d) => [d.name, d.port])]),
+		[
+			['iot', [['Camera', 'LAN 4']]],
+			['', [['Mystery', undefined]]]
+		]
+	);
+	assert.equal(m.total, 6);
+});
+
+test('an access point whose port is unknown claims nobody', () => {
+	const m = buildMap({
+		...base,
+		accessPoints: [{ mac: 'ap1', name: 'Hall-AP', ip: '192.168.1.2' }]
+	});
+	assert.deepEqual(m.accessPoints[0]?.devices, []);
+	assert.equal(m.accessPoints[0]?.port, undefined);
+	assert.equal(m.wired[0]?.devices[0]?.name, 'NAS');
+});

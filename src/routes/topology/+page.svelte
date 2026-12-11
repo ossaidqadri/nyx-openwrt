@@ -12,7 +12,7 @@
 	import WifiIcon from '@lucide/svelte/icons/wifi';
 	import type { Component, Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { board, devices, radios, sysInfo, uplink } from '$lib/api';
+	import { board, devices, radios, switchPorts, sysInfo, uplink } from '$lib/api';
 	import { Badge } from '$lib/components/ui/badge';
 	import { buttonVariants } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
@@ -24,21 +24,30 @@
 	import { duration, mbit } from '$lib/format';
 	import { mesh } from '$lib/mesh';
 	import { netName } from '$lib/names.svelte';
-	import { interfaces } from '$lib/network';
+	import { dhcpConfig, interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
-	import { buildMap, type MapBand, type MapDevice, type MapSatellite, type Quality } from '$lib/topology';
+	import {
+		buildMap,
+		type MapAccessPoint,
+		type MapBand,
+		type MapDevice,
+		type MapSatellite,
+		type Quality
+	} from '$lib/topology';
 	import { cn } from '$lib/utils';
 
 	const map = poll(
 		'Network map',
 		async () => {
-			const [up, b, info, r, d, nets] = await Promise.all([
+			const [up, b, info, r, d, nets, dhcp, ports] = await Promise.all([
 				uplink(),
 				board(),
 				sysInfo(),
 				radios(),
 				devices(),
-				interfaces()
+				interfaces(),
+				dhcpConfig().catch(() => null),
+				switchPorts()
 			]);
 			const m = await mesh(d).catch(() => null);
 			return buildMap({
@@ -54,7 +63,9 @@
 				devices: d,
 				networks: nets.flatMap((n) => n.ipv4.map((cidr) => ({ name: n.name, cidr }))),
 				satellites: m?.running ? m.satellites : [],
-				satelliteDevices: m?.running ? m.clients : []
+				satelliteDevices: m?.running ? m.clients : [],
+				accessPoints: dhcp?.statics.filter((h) => h.ap) ?? [],
+				ports: ports ?? undefined
 			});
 		},
 		10000
@@ -66,6 +77,10 @@
 	const hit = (d: MapDevice) =>
 		!q || [d.name, d.ip, d.mac].some((v) => v.toLowerCase().includes(q));
 	const wiredCount = $derived(map.data?.wired.reduce((n, w) => n + w.devices.length, 0) ?? 0);
+	const apCount = $derived(map.data?.accessPoints.reduce((n, a) => n + a.devices.length, 0) ?? 0);
+	const wiredPorts = $derived(
+		[...new Set(map.data?.wired.flatMap((w) => w.devices.flatMap((d) => (d.port ? [d.port] : []))))].sort()
+	);
 
 	const QUALITY: Record<Quality, { word: string; icon: Component; tone: string }> = {
 		great: { word: 'Strong signal', icon: SignalHighIcon, tone: 'text-emerald-500' },
@@ -73,11 +88,12 @@
 		weak: { word: 'Weak signal', icon: SignalLowIcon, tone: 'text-destructive' }
 	};
 	type NodeOpts = { count?: number; status?: { label: string; bad: boolean }; body?: Snippet; glow?: boolean };
-	type Column = { key: string; band?: MapBand; wired?: true; sat?: MapSatellite };
+	type Column = { key: string; band?: MapBand; ap?: MapAccessPoint; wired?: true; sat?: MapSatellite };
 	const columns = $derived<Column[]>(
 		map.data
 			? [
 					...map.data.bands.map((band) => ({ key: `b-${band.band}`, band })),
+					...map.data.accessPoints.map((ap) => ({ key: `a-${ap.mac}`, ap })),
 					...(map.data.wired.length ? [{ key: 'wired', wired: true as const }] : []),
 					...map.data.satellites.map((sat) => ({ key: `s-${sat.name}`, sat }))
 				]
@@ -135,6 +151,7 @@
 			<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
 				{#if d.ip}<dt class="text-muted-foreground">Address</dt><dd class="font-mono">{d.ip}</dd>{/if}
 				{#if d.ip}<dt class="text-muted-foreground">Hardware ID</dt><dd class="font-mono">{d.mac}</dd>{/if}
+				{#if d.port}<dt class="text-muted-foreground">Port</dt><dd>{d.port}</dd>{/if}
 				{#if d.signal !== undefined}
 					<dt class="text-muted-foreground">Signal</dt><dd>{d.signal} dBm</dd>
 				{/if}
@@ -169,6 +186,7 @@
 				<Card.Description>
 					{#if map.data}
 						{map.data.total} devices: {map.data.bands.reduce((n, b) => n + b.devices.length, 0)} on Wi-Fi,
+						{apCount ? `${apCount} behind access points,` : ''}
 						{wiredCount} by cable or another route{map.data.satellites.length ? ', the rest on satellites' : ''}.
 						Click a device for details.
 					{:else}
@@ -249,8 +267,23 @@
 								{@render node(WifiIcon, `Wi-Fi ${b.band}`, b.channel ? `Channel ${b.channel}` : 'Channel n/a', { count: b.devices.length, body: bandBody })}
 								{@render link(b.devices.length > 0)}
 								{@render chips(b.devices, 'No devices connected')}
+							{:else if col.ap}
+								{@const a = col.ap}
+								{@render node(RouterIcon, a.name || a.ip, a.port ? `Access point on ${a.port}` : 'Access point, port not seen', {
+									count: a.devices.length
+								})}
+								{@render link(a.devices.length > 0)}
+								{@render chips(
+									a.devices,
+									a.port ? 'No devices seen on its port yet' : 'The switch hasn’t reported its port, so its devices are listed with cable'
+								)}
 							{:else if col.wired}
-								{@render node(CableIcon, 'Cable and other routes', 'Port not reported', { count: wiredCount })}
+								{@render node(
+									CableIcon,
+									'Cable and other routes',
+									wiredPorts.length ? `Seen on ${wiredPorts.join(', ')}` : 'Cable, or an access point’s Wi-Fi',
+									{ count: wiredCount }
+								)}
 								{@render link(wiredCount > 0)}
 								<div class="flex w-72 flex-col gap-3">
 									{#each m.wired as w (w.network)}
@@ -304,6 +337,16 @@
 							{#each w.devices.filter(hit) as d (d.mac)}
 								<li class="py-0.5">{d.name || d.mac} <span class="text-muted-foreground">{d.ip}</span></li>
 							{/each}
+						</ul>
+					</section>
+				{/each}
+				{#each m.accessPoints as a (a.mac)}
+					<section>
+						<h3 class="font-medium">{a.name || a.ip} <span class="text-muted-foreground">(access point{a.port ? ` on ${a.port}` : ''})</span></h3>
+						<ul class="mt-1 ml-3 border-l pl-4">
+							{#each a.devices.filter(hit) as d (d.mac)}
+								<li class="py-0.5">{d.name || d.mac} <span class="text-muted-foreground">{d.ip}</span></li>
+							{:else}<li class="text-muted-foreground py-0.5">None seen</li>{/each}
 						</ul>
 					</section>
 				{/each}

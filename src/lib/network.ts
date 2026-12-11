@@ -215,7 +215,7 @@ export async function ipsets(): Promise<IpSet[]> {
 
 export type DhcpCfg = {
 	pools: { name: string; start: string; limit: string; leasetime: string; ignore: boolean }[];
-	statics: { id: string; name: string; mac: string; ip: string; leasetime: string }[];
+	statics: { id: string; name: string; mac: string; ip: string; leasetime: string; ap: boolean }[];
 	dnsmasq: [string, string][];
 };
 export async function dhcpConfig(): Promise<DhcpCfg> {
@@ -235,7 +235,8 @@ export async function dhcpConfig(): Promise<DhcpCfg> {
 			leasetime: str(h.v.leasetime),
 			name: str(h.v.name),
 			mac: str(h.v.mac),
-			ip: str(h.v.ip)
+			ip: str(h.v.ip),
+			ap: isOn(h.v.nyx_ap)
 		})),
 		dnsmasq: Object.entries(ofType(s, 'dnsmasq')[0]?.v ?? {})
 			.filter(([k]) => !skip.has(k))

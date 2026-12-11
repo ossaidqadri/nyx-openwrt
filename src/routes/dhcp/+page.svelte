@@ -4,6 +4,7 @@
 	import DataTable from '$lib/components/data-table.svelte';
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import KvCard from '$lib/components/kv-card.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { dnsmasqOption } from '$lib/labels';
 	import { netName } from '$lib/names.svelte';
@@ -22,7 +23,13 @@
 		{ key: 'name', label: 'Hostname' },
 		{ key: 'mac', label: 'MAC address', hint: 'aa:bb:cc:dd:ee:ff' },
 		{ key: 'ip', label: 'IPv4 address' },
-		{ key: 'leasetime', label: 'Lease time', hint: 'Optional, for example 12h, 3d or infinite' }
+		{ key: 'leasetime', label: 'Lease time', hint: 'Optional, for example 12h, 3d or infinite' },
+		{
+			key: 'ap',
+			label: 'This is an access point',
+			type: 'switch',
+			hint: 'A Wi-Fi access point or extender plugged into this router. The network map draws it with the devices seen on its port.'
+		}
 	];
 	const mac = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
 	const dnsFields: FormField[] = [
@@ -99,9 +106,9 @@
 	let initial = $state<Record<string, string | boolean>>({});
 	const del = pendingDelete();
 
-	const openForm = (row?: { id: string; name: string; mac: string; ip: string; leasetime?: string }) => {
+	const openForm = (row?: { id: string; name: string; mac: string; ip: string; leasetime?: string; ap?: boolean }) => {
 		editId = row?.id ?? null;
-		initial = { name: row?.name ?? '', mac: row?.mac ?? '', ip: row?.ip ?? '', leasetime: row?.leasetime ?? '' };
+		initial = { name: row?.name ?? '', mac: row?.mac ?? '', ip: row?.ip ?? '', leasetime: row?.leasetime ?? '', ap: row?.ap ?? false };
 		open = true;
 	};
 	async function save(v: Record<string, string | boolean>) {
@@ -114,11 +121,15 @@
 			name: String(v.name),
 			mac: String(v.mac).toLowerCase(),
 			ip: String(v.ip),
-			...(v.leasetime ? { leasetime: String(v.leasetime) } : {})
+			...(v.leasetime ? { leasetime: String(v.leasetime) } : {}),
+			// dnsmasq ignores options it doesn't know, so the access point marker rides on the lease itself.
+			...(v.ap ? { nyx_ap: '1' } : {})
 		};
-		await stage(() =>
-			editId ? setOptions('dhcp', editId, values) : addSection('dhcp', 'host', values)
-		);
+		await stage(async () => {
+			if (!editId) return void (await addSection('dhcp', 'host', values));
+			await setOptions('dhcp', editId, values);
+			if (!v.ap) await deleteOption('dhcp', editId, 'nyx_ap').catch(() => {});
+		});
 	}
 
 	async function removeLease() {
@@ -167,6 +178,8 @@
 						<Button variant="ghost" size="sm" onclick={() => openForm(row)}>Edit</Button>
 						<Button variant="ghost" size="sm" onclick={() => del.ask(row.id)}>Delete</Button>
 					</span>
+				{:else if key === 'name'}
+					{row.name}{#if row.ap}<Badge variant="outline" class="ml-2">Access point</Badge>{/if}
 				{:else}{row[key as keyof typeof row]}{/if}
 			{/snippet}
 		</DataTable>
