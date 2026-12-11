@@ -119,12 +119,49 @@ test('an access point gathers the devices seen on its port; unknown ports stay w
 	assert.equal(m.total, 6);
 });
 
-test('an access point whose port is unknown claims nobody', () => {
+test('the only access point lists unseen devices on its network as unconfirmed', () => {
 	const m = buildMap({
 		...base,
 		accessPoints: [{ mac: 'ap1', name: 'Hall-AP', ip: '192.168.1.2' }]
 	});
-	assert.deepEqual(m.accessPoints[0]?.devices, []);
 	assert.equal(m.accessPoints[0]?.port, undefined);
+	assert.deepEqual(m.accessPoints[0]?.devices, []);
+	assert.deepEqual(
+		m.accessPoints[0]?.unsure.map((d) => d.name),
+		['NAS']
+	);
+	// Camera is on another network and Mystery on none, so neither is guessed onto the access point.
+	assert.deepEqual(
+		m.wired.map((w) => [w.network, w.devices.map((d) => d.name)]),
+		[
+			['iot', ['Camera']],
+			['', ['Mystery']]
+		]
+	);
+	assert.equal(m.total, 6);
+});
+
+test('a device seen on another port stays with cable even with one access point', () => {
+	const m = buildMap({
+		...base,
+		accessPoints: [{ mac: 'ap1', name: 'Hall-AP', ip: '192.168.1.2' }],
+		ports: new Map([['c', 'LAN 3']])
+	});
+	assert.deepEqual(m.accessPoints[0]?.unsure, []);
+	assert.deepEqual(
+		m.wired[0]?.devices.map((d) => [d.name, d.port]),
+		[['NAS', 'LAN 3']]
+	);
+});
+
+test('with several access points and no ports, nobody is guessed onto one', () => {
+	const m = buildMap({
+		...base,
+		accessPoints: [
+			{ mac: 'ap1', name: 'Hall-AP', ip: '192.168.1.2' },
+			{ mac: 'ap2', name: 'Loft-AP', ip: '192.168.1.3' }
+		]
+	});
+	assert.ok(m.accessPoints.every((a) => !a.devices.length && !a.unsure.length));
 	assert.equal(m.wired[0]?.devices[0]?.name, 'NAS');
 });

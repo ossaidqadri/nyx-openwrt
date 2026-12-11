@@ -270,13 +270,23 @@
 							{:else if col.ap}
 								{@const a = col.ap}
 								{@render node(RouterIcon, a.name || a.ip, a.port ? `Access point on ${a.port}` : 'Access point, port not seen', {
-									count: a.devices.length
+									count: a.devices.length + a.unsure.length
 								})}
-								{@render link(a.devices.length > 0)}
-								{@render chips(
-									a.devices,
-									a.port ? 'No devices seen on its port yet' : 'The switch hasn’t reported its port, so its devices are listed with cable'
-								)}
+								{@render link(a.devices.length + a.unsure.length > 0)}
+								<div class="flex w-72 flex-col gap-3">
+									{#if a.devices.length || !a.unsure.length}
+										{@render chips(
+											a.devices,
+											a.port ? 'No devices seen on its port yet' : 'Its port hasn’t been seen, so its devices are listed with cable'
+										)}
+									{/if}
+									{#if a.unsure.length}
+										<div class="flex flex-col gap-1.5">
+											<span class="text-muted-foreground text-xs font-medium">Port not seen: its Wi-Fi or a cable</span>
+											{@render chips(a.unsure, '')}
+										</div>
+									{/if}
+								</div>
 							{:else if col.wired}
 								{@render node(
 									CableIcon,
@@ -344,8 +354,10 @@
 					<section>
 						<h3 class="font-medium">{a.name || a.ip} <span class="text-muted-foreground">(access point{a.port ? ` on ${a.port}` : ''})</span></h3>
 						<ul class="mt-1 ml-3 border-l pl-4">
-							{#each a.devices.filter(hit) as d (d.mac)}
-								<li class="py-0.5">{d.name || d.mac} <span class="text-muted-foreground">{d.ip}</span></li>
+							{#each [...a.devices, ...a.unsure].filter(hit) as d (d.mac)}
+								<li class="py-0.5">
+									{d.name || d.mac} <span class="text-muted-foreground">{d.ip}{a.unsure.includes(d) ? ', port not seen' : ''}</span>
+								</li>
 							{:else}<li class="text-muted-foreground py-0.5">None seen</li>{/each}
 						</ul>
 					</section>

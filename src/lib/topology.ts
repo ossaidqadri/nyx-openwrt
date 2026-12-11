@@ -26,7 +26,10 @@ export type MapAccessPoint = {
 	name: string;
 	ip: string;
 	port?: string;
+	/** Seen on the access point's port. */
 	devices: MapDevice[];
+	/** Port not seen, only when it is the only access point: its Wi-Fi or a cable, the router can't tell. */
+	unsure: MapDevice[];
 };
 
 export type NetworkMap = {
@@ -144,27 +147,32 @@ export function buildMap(i: MapInput): NetworkMap {
 
 	const uplinkName = i.uplink?.name;
 	const nets = i.networks.filter((n) => n.name !== uplinkName);
-	// Only a port seen on both the device and an access point puts the device behind it; unknown stays unknown.
+	const netOf = (ip: string) => nets.find((n) => inCidr(ip, n.cidr))?.name ?? '';
 	const accessPoints: MapAccessPoint[] = (i.accessPoints ?? []).map((a) => ({
 		mac: a.mac.toLowerCase(),
 		name: a.name,
 		ip: a.ip,
 		port: portOf(a.mac),
-		devices: []
+		devices: [],
+		unsure: []
 	}));
 	const apOnPort = new Map(accessPoints.filter((a) => a.port).map((a) => [a.port, a]));
+	// A seen port always wins. With a single access point, a device on its network whose port wasn't seen is
+	// shown under it as unconfirmed; with several, there is no telling which, so it stays with cable.
+	const only = accessPoints.length === 1 ? accessPoints[0] : undefined;
 	const groups = new Map<string, MapDevice[]>();
 	for (const d of devs.filter((x) => !x.band)) {
 		const md = { ...mapDevice(d), port: portOf(d.mac) };
+		const net = netOf(d.ip);
 		const ap = md.port ? apOnPort.get(md.port) : undefined;
-		if (ap) {
-			ap.devices.push(md);
-			continue;
-		}
-		const net = nets.find((n) => inCidr(d.ip, n.cidr))?.name ?? '';
-		groups.set(net, [...(groups.get(net) ?? []), md]);
+		if (ap) ap.devices.push(md);
+		else if (!md.port && only && net && net === netOf(only.ip)) only.unsure.push(md);
+		else groups.set(net, [...(groups.get(net) ?? []), md]);
 	}
-	for (const a of accessPoints) a.devices.sort(byName);
+	for (const a of accessPoints) {
+		a.devices.sort(byName);
+		a.unsure.sort(byName);
+	}
 	const wired = [...groups]
 		.map(([network, ds]) => ({ network, devices: ds.sort(byName) }))
 		.sort((a, b) =>
@@ -216,6 +224,6 @@ export function buildMap(i: MapInput): NetworkMap {
 			bands.reduce((n, b) => n + b.devices.length, 0) +
 			wired.reduce((n, w) => n + w.devices.length, 0) +
 			satellites.reduce((n, s) => n + s.devices.length, 0) +
-			accessPoints.reduce((n, a) => n + a.devices.length, 0)
+			accessPoints.reduce((n, a) => n + a.devices.length + a.unsure.length, 0)
 	};
 }
