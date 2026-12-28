@@ -19,7 +19,7 @@
 		return {
 			firewall,
 			wireless,
-			zapret: rc.some((s) => s.name === 'zapret' && s.enabled),
+			zapret: rc.some((s) => /^zapret2?$/.test(s.name) && s.enabled),
 			sqm: sqm.some((s) => s.type === 'queue' && s.v.enabled === '1')
 		};
 	}
