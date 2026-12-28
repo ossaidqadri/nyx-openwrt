@@ -3,6 +3,7 @@
 	import TimeChart from '$lib/components/time-chart.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import { graphDevices } from '$lib/graph-devices';
 	import { netWithDevice } from '$lib/names.svelte';
 	import { interfaces } from '$lib/network';
 	import { poll } from '$lib/poll.svelte';
@@ -12,11 +13,7 @@
 	type P = { t: Date } & Record<string, number | Date>;
 
 	const ifs = poll('Interfaces', interfaces, 30000);
-	const devices = $derived(
-		(ifs.data ?? [])
-			.filter((i) => i.up && i.device)
-			.map((i) => ({ name: i.name, dev: i.device as string, uplink: !!i.gateway }))
-	);
+	const devices = $derived(graphDevices(ifs.data ?? []));
 	let pick = $state<string>();
 	const dev = $derived(pick ?? devices.find((d) => d.uplink)?.dev ?? devices[0]?.dev);
 

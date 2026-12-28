@@ -437,6 +437,16 @@ const methods: Record<string, (a: Record<string, any>) => unknown> = {
 				route: [{ target: '0.0.0.0', mask: 0, nexthop: '203.0.113.1' }],
 				'dns-server': ['1.1.1.1']
 			},
+			// IPv6 on the same line shares its device, as on real routers.
+			{
+				interface: 'wan_6',
+				proto: 'dhcpv6',
+				up: true,
+				uptime: 90000,
+				l3_device: 'eth0.2',
+				'ipv6-address': [{ address: '2001:db8::9', mask: 64 }],
+				route: [{ target: '::', mask: 0, nexthop: 'fe80::1' }]
+			},
 			{
 				interface: 'wwan',
 				proto: 'dhcp',
