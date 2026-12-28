@@ -28,3 +28,4 @@ signing.key
 /build-site-pages
 /.svelte-kit-site
 site/static/install-with-ai.md
+.claude/settings.local.json
