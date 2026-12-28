@@ -91,6 +91,8 @@ test('internet: protocol word, shared-address kind, Wi-Fi uplink', () => {
 	assert.equal(w.internet.via, 'Wi-Fi');
 	assert.deepEqual(w.internet.wifi, { ssid: 'Cafe', signal: -66 });
 	assert.equal(buildMap({ ...base, uplink: null }).internet.online, false);
+	assert.equal(m.internet.online, true);
+	assert.equal(buildMap({ ...base, noInternet: true }).internet.online, false);
 });
 
 test('an access point gathers the devices seen on its port; unknown ports stay with the cable devices', () => {

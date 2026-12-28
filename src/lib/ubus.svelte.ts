@@ -1,3 +1,5 @@
+import { parseStatus, type RouterStatus } from './router-status';
+
 const NULL_SESSION = '0'.repeat(32);
 const KEY = 'ubus_rpc_session';
 
@@ -53,12 +55,13 @@ const post = (
 		signal
 	});
 
-/** Whether rpcd answers at all. Works before sign-in: any HTTP 200, even a denial, means the router is up. */
-export async function reachable(): Promise<boolean> {
+/** Asks the router whether the internet answers. Works before sign-in. The router's own probe can take 6 s. */
+export async function routerStatus(): Promise<RouterStatus> {
 	try {
-		return (await post(NULL_SESSION, 'session', 'access', {}, AbortSignal.timeout(4000))).ok;
+		const res = await post(NULL_SESSION, 'nyx', 'internet', {}, AbortSignal.timeout(8000));
+		return res.ok ? parseStatus(await res.json()) : 'no-response';
 	} catch {
-		return false;
+		return 'no-response';
 	}
 }
 

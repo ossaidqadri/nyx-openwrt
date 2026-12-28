@@ -1,4 +1,8 @@
 {
+	"unauthenticated": {
+		"description": "Nyx: online badge on the sign-in screen",
+		"read": { "ubus": { "nyx": ["internet"] } }
+	},
 	"nyx": {
 		"description": "Nyx: read status, logs and settings",
 		"read": {

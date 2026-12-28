@@ -1,0 +1,24 @@
+#!/bin/sh
+# rpcd plugin `nyx`: does the internet answer right now? The sign-in screen calls it without a session,
+# so it says only yes or no, and one probe serves everyone for 10 s.
+CACHE=${NYX_CACHE:-/var/run/nyx-internet}
+case "$1" in
+	list) echo '{"internet":{}}' ;;
+	call)
+		[ "$2" = internet ] || exit 1
+		now=$(date +%s) at='' online=''
+		[ -f "$CACHE" ] && read -r at online < "$CACHE"
+		age=$((now - ${at:-0}))
+		# A negative age means the clock was set back since.
+		if [ $age -ge 10 ] || [ $age -lt 0 ]; then
+			# Claim the slot first, so calls during a slow probe reuse the last answer (null before the first).
+			echo "$now ${online:-null}" > "$CACHE"
+			online=false
+			for ip in 1.1.1.1 9.9.9.9 8.8.8.8; do
+				ping -c 1 -W 2 $ip > /dev/null 2>&1 && online=true && break
+			done
+			echo "$now $online" > "$CACHE"
+		fi
+		echo "{\"online\":$online}"
+		;;
+esac

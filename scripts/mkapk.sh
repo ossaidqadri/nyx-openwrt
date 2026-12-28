@@ -5,9 +5,10 @@ set -eu
 cd "$(dirname "$0")/.."
 v=$1 out=$2
 tmp=$(mktemp -d)
-mkdir -p "$out" "$tmp/nyx/www" "$tmp/nyx/usr/share/rpcd/acl.d" "$tmp/write/usr/share/rpcd/acl.d" "$tmp/write/usr/libexec"
+mkdir -p "$out" "$tmp/nyx/www" "$tmp/nyx/usr/share/rpcd/acl.d" "$tmp/nyx/usr/libexec/rpcd" "$tmp/write/usr/share/rpcd/acl.d" "$tmp/write/usr/libexec"
 cp -r build "$tmp/nyx/www/nyx"
 cp router/nyx.json "$tmp/nyx/usr/share/rpcd/acl.d/"
+install -m 755 router/nyx-internet "$tmp/nyx/usr/libexec/rpcd/nyx"
 cp router/nyx-write.json "$tmp/write/usr/share/rpcd/acl.d/"
 install -m 755 router/nyx-fw-apply "$tmp/write/usr/libexec/nyx-fw-apply"
 # apk takes file owners from <root>/etc/passwd; map whoever runs this to root so installs own files as root.

@@ -7,10 +7,18 @@
 	import { duration, kb, mb } from '$lib/format';
 	import { netWithDevice } from '$lib/names.svelte';
 	import { poll } from '$lib/poll.svelte';
+	import { routerStatus } from '$lib/ubus.svelte';
 
 	const info = poll('System info', sysInfo);
 	const brd = poll('Board', board, 60000);
-	const up = poll('Uplink', async () => ({ v: await uplink() }), 15000);
+	const up = poll(
+		'Uplink',
+		async () => {
+			const [v, status] = await Promise.all([uplink(), routerStatus()]);
+			return { v, status };
+		},
+		15000
+	);
 	const zt = poll('ZeroTier', async () => ({ v: await zerotier() }), 60000);
 
 	const memPct = $derived(
@@ -31,7 +39,7 @@
 			title="Internet"
 			description="Connection to the internet"
 			rows={up.data?.v ? [
-				['Status', 'Up'],
+				['Status', up.data.status === 'no-internet' ? 'Connected, but no internet' : 'Up'],
 				['Connected through', netWithDevice(up.data.v.name, up.data.v.l3_device)],
 				['Address on that connection', up.data.v['ipv4-address']?.[0]?.address ?? 'none'],
 				['Connected for', duration(up.data.v.uptime ?? 0)]

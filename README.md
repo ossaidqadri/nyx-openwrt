@@ -59,7 +59,7 @@ Then open `https://<router>/nyx/`. `apk upgrade` picks up new releases and `apk 
 
 `nyx-ui-write` is the opt-in write ACL (`router/nyx-write.json`). Without it every page still loads, but anything that edits fails with a toast. Edits are staged in uci first, and a banner offers Apply or Discard. Apply rolls back by itself if the router stops answering.
 
-`router/nyx.json` grants the extra read calls Nyx needs beyond LuCI's own. Without it some cards show "n/a".
+`router/nyx.json` grants the extra read calls Nyx needs beyond LuCI's own. Without it some cards show "n/a". It also lets the sign-in screen ask, without a session, whether the internet answers (`router/nyx-internet`, yes or no only).
 
 ## Develop
 

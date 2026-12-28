@@ -40,6 +40,8 @@ define Package/nyx-ui/install
 	$(CP) $(PKG_BUILD_DIR)/build/. $(1)/www/nyx/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/router/nyx.json $(1)/usr/share/rpcd/acl.d/nyx.json
+	$(INSTALL_DIR) $(1)/usr/libexec/rpcd
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/router/nyx-internet $(1)/usr/libexec/rpcd/nyx
 endef
 
 define Package/nyx-ui/postinst

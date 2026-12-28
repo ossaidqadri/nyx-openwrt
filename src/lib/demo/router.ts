@@ -258,6 +258,7 @@ const diff = () => {
 const methods: Record<string, (a: Record<string, any>) => unknown> = {
 	'session.login': () => ({ ubus_rpc_session: 'a'.repeat(32) }),
 	'session.access': () => ({ access: true }),
+	'nyx.internet': () => ({ online: true }),
 	'system.board': () => ({
 		hostname: live.system?.sys?.hostname ?? 'mock',
 		model: 'Demo Router AC1200',

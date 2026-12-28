@@ -34,6 +34,8 @@ export type MapAccessPoint = {
 
 export type NetworkMap = {
 	internet: {
+		/** The line is connected; `online` also needs something beyond it to answer. */
+		up: boolean;
 		online: boolean;
 		via: string;
 		address?: string;
@@ -51,6 +53,8 @@ export type NetworkMap = {
 
 export type MapInput = {
 	uplink: { name: string; proto?: string; ip?: string; device?: string } | null;
+	/** The router's own check failed: the line is up but nothing beyond it answers. */
+	noInternet?: boolean;
 	router: NetworkMap['router'];
 	radios: {
 		dev?: string;
@@ -205,7 +209,8 @@ export function buildMap(i: MapInput): NetworkMap {
 	const viaWifi = !!sta?.dev && i.uplink?.device === sta.dev;
 	return {
 		internet: {
-			online: !!i.uplink,
+			up: !!i.uplink,
+			online: !!i.uplink && !i.noInternet,
 			via: !i.uplink
 				? 'not connected'
 				: viaWifi

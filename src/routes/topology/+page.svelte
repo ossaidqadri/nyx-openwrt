@@ -34,12 +34,13 @@
 		type MapSatellite,
 		type Quality
 	} from '$lib/topology';
+	import { routerStatus } from '$lib/ubus.svelte';
 	import { cn } from '$lib/utils';
 
 	const map = poll(
 		'Network map',
 		async () => {
-			const [up, b, info, r, d, nets, dhcp, ports] = await Promise.all([
+			const [up, b, info, r, d, nets, dhcp, ports, status] = await Promise.all([
 				uplink(),
 				board(),
 				sysInfo(),
@@ -47,11 +48,13 @@
 				devices(),
 				interfaces(),
 				dhcpConfig().catch(() => null),
-				switchPorts()
+				switchPorts(),
+				routerStatus()
 			]);
 			const m = await mesh(d).catch(() => null);
 			return buildMap({
 				uplink: up && { name: up.name, proto: nets.find((n) => n.name === up.name)?.proto, ip: up['ipv4-address']?.[0]?.address, device: up.l3_device },
+				noInternet: status === 'no-internet',
 				router: {
 					name: b.hostname,
 					model: b.model,
@@ -223,9 +226,9 @@
 				{@render node(
 					GlobeIcon,
 					'Internet',
-					m.internet.online ? `By ${m.internet.via}${m.internet.address ? `, ${m.internet.address}` : ''}` : 'Not connected',
+					m.internet.up ? `By ${m.internet.via}${m.internet.address ? `, ${m.internet.address}` : ''}` : 'Not connected',
 					{
-						status: { label: m.internet.online ? 'Online' : 'Offline', bad: !m.internet.online },
+						status: { label: m.internet.online ? 'Online' : m.internet.up ? 'No internet' : 'Offline', bad: !m.internet.online },
 						body: m.internet.kind === 'cgnat' || m.internet.kind === 'private' || m.internet.wifi ? netBody : undefined
 					}
 				)}

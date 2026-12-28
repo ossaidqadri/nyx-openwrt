@@ -14,7 +14,8 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { savedRouter } from '$lib/router-id';
-	import { login, reachable, UbusError } from '$lib/ubus.svelte';
+	import type { RouterStatus } from '$lib/router-status';
+	import { login, routerStatus, UbusError } from '$lib/ubus.svelte';
 
 	let password = $state('');
 	let shown = $state(false);
@@ -62,13 +63,19 @@
 			return { from, to, duration: 2.5 + Math.random() * 2.5, delay: Math.random() * 5 };
 		});
 
-	// Live router check: rpcd answers before sign-in, so this is real status, not decoration.
-	let online = $state<boolean | null>(null);
+	// The router checks the internet itself and answers before sign-in, so this is real status, not decoration.
+	const STATUS: Record<RouterStatus, { label: string; dot: string }> = {
+		online: { label: 'Online', dot: 'status-on bg-emerald-500' },
+		'no-internet': { label: 'No internet', dot: 'bg-destructive' },
+		'no-response': { label: 'No response', dot: 'bg-amber-500' },
+		unknown: { label: 'Router on', dot: 'bg-muted-foreground' }
+	};
+	let status = $state<RouterStatus | null>(null);
 	$effect(() => {
 		let alive = true;
 		const check = async () => {
-			const ok = await reachable();
-			if (alive) online = ok;
+			const s = await routerStatus();
+			if (alive) status = s;
 		};
 		check();
 		const timer = setInterval(check, 10000);
@@ -176,7 +183,7 @@
 				data-theme="dark"
 				class="-my-10 w-96 max-w-full [--hairline-edge:#a3a6b4] [--hairline-hi:#f5f6fa] [--hairline-lo:#3b3e4c] [--hairline-mid:#666a7a] [--hairline-plate:oklch(0.17_0.04_270)]"
 			>
-				<HairlineFigure name="router" {online} class="w-full">
+				<HairlineFigure name="router" online={status && status === 'online'} class="w-full">
 					{#snippet fallback()}
 						<NyxLogo class="mx-auto size-16" />
 					{/snippet}
@@ -198,15 +205,8 @@
 					</div>
 				</div>
 				<Badge variant="outline" class="shrink-0 gap-1.5" aria-live="polite">
-					<span
-						class={[
-							'size-1.5 rounded-full',
-							online === null && 'bg-muted-foreground',
-							online === true && 'status-on bg-emerald-500',
-							online === false && 'bg-amber-500'
-						]}
-					></span>
-					{online === null ? 'Checking' : online ? 'Online' : 'No response'}
+					<span class={['size-1.5 rounded-full', status ? STATUS[status].dot : 'bg-muted-foreground']}></span>
+					{status ? STATUS[status].label : 'Checking'}
 				</Badge>
 			</div>
 			<div class="grid gap-2">

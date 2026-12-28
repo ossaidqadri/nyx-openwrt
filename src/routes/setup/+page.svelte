@@ -38,6 +38,7 @@
 	import { poll } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import type { AirNet } from '$lib/status';
+	import { routerStatus } from '$lib/ubus.svelte';
 	import { list, ofType, type Section, uci } from '$lib/uci';
 	import { discard, setOptions } from '$lib/uci-write';
 	import { radioForBand, setUplinkNetwork } from '$lib/wifi-write';
@@ -475,14 +476,15 @@
 						</div>
 					{/if}
 					{#key check}
-						{#await uplink()}
+						{#await Promise.all([uplink(), routerStatus()])}
 							<Alert.Root class="mt-3"><Spinner /><Alert.Title>Checking the internet connection</Alert.Title></Alert.Root>
-						{:then u}
+						{:then [u, status]}
+							{@const ok = u && status !== 'no-internet'}
 							<Alert.Root class="mt-3">
-								{#if u}<CircleCheckIcon />{:else}<TriangleAlertIcon />{/if}
-								<Alert.Title>{u ? 'Internet reachable' : 'No internet yet'}</Alert.Title>
+								{#if ok}<CircleCheckIcon />{:else}<TriangleAlertIcon />{/if}
+								<Alert.Title>{ok ? 'Internet reachable' : 'No internet yet'}</Alert.Title>
 								<Alert.Description>
-									{u ? `Connected through ${u.name}${u['ipv4-address']?.[0] ? ` (${u['ipv4-address'][0].address})` : ''}.` : 'Give it about 30 seconds after applying, then check again.'}
+									{u ? `Connected through ${u.name}${u['ipv4-address']?.[0] ? ` (${u['ipv4-address'][0].address})` : ''}${ok ? '.' : ', but nothing beyond it answers yet.'}` : 'Give it about 30 seconds after applying, then check again.'}
 								</Alert.Description>
 							</Alert.Root>
 						{:catch}
