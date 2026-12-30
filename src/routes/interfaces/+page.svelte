@@ -16,7 +16,7 @@
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 	import { ipv4Cidr } from '$lib/validate';
 
-	const ifs = poll('Interfaces', interfaces, 5000);
+	const ifs = poll('Interfaces', interfaces, 5000, ['net']);
 	const fw = poll('Firewall zones', firewall, 60000);
 
 	/** The interface that holds the default route or the address this page was loaded from: a wrong edit here cuts the connection. */

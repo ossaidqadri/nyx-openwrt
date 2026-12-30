@@ -20,7 +20,7 @@
 	import { stage } from '$lib/stage';
 	import { uci } from '$lib/uci';
 
-	const list = poll('Devices', devices);
+	const list = poll('Devices', devices, 5000, ['wifi']);
 	// The staged view, so a pause shows as set as soon as it is staged.
 	const fw = poll('Firewall rules', () => uci('firewall'), SETTINGS_MS);
 	const mbit = (kbit?: number) => (kbit ? `${Math.round(kbit / 1000)}` : '');

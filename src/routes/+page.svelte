@@ -17,7 +17,8 @@
 			const [v, status] = await Promise.all([uplink(), routerStatus()]);
 			return { v, status };
 		},
-		15000
+		15000,
+		['net']
 	);
 	const zt = poll('ZeroTier', async () => ({ v: await zerotier() }), 60000);
 

@@ -71,7 +71,8 @@
 				ports: ports ?? undefined
 			});
 		},
-		10000
+		10000,
+		['net', 'wifi']
 	);
 
 	let view = $state('map');

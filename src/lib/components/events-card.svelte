@@ -27,7 +27,8 @@
 				net: (n) => `${netName(n)} connection`
 			});
 		},
-		15000
+		15000,
+		['net', 'wifi']
 	);
 	const ICON: Record<EventKind, { icon: Component; tone: string }> = {
 		joined: { icon: LogInIcon, tone: 'text-emerald-500' },

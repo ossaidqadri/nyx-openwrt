@@ -17,7 +17,8 @@
 				"luci-rpc": ["getDHCPLeases", "getHostHints", "getWirelessDevices"],
 				"luci.https-dns-proxy": ["getInitStatus"],
 				"network.device": ["status"],
-				"network.interface": ["dump"]
+				"network.interface": ["dump", ":subscribe"],
+				"hostapd.*": [":subscribe"]
 			},
 			"uci": [
 				"wireless",

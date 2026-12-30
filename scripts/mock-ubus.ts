@@ -5,6 +5,7 @@ import { handle } from '../src/lib/demo/router';
 Bun.serve({
 	port: Number(process.env.MOCK_PORT ?? 8099),
 	async fetch(req) {
+		if (req.method !== 'POST') return new Response(null, { status: 404 }); // no event streams: pages keep polling
 		const { id, params } = (await req.json()) as {
 			id: number;
 			params: [string, string, string, Record<string, unknown>];

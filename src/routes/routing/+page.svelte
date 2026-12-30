@@ -13,7 +13,7 @@
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 	import { ipv4, ipv4Cidr } from '$lib/validate';
 
-	const r = poll('Routing', routes, 10000);
+	const r = poll('Routing', routes, 10000, ['net']);
 	const configured = poll('Static routes', staticRoutes, SETTINGS_MS);
 	const ifs = poll('Interfaces', interfaces, 60000);
 

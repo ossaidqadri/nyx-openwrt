@@ -24,7 +24,7 @@
 	import { deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 	import { addNetwork } from '$lib/wifi-write';
 
-	const list = poll('Wi-Fi', radios, 10000);
+	const list = poll('Wi-Fi', radios, 10000, ['wifi']);
 	let shown = $state<Record<string, boolean>>({});
 	let qr = $state<Radio | null>(null);
 	let qrOpen = $state(false);

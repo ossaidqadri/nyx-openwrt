@@ -4,7 +4,7 @@
 	import { classifyWan, wanNotice } from '$lib/connection';
 	import { poll } from '$lib/poll.svelte';
 
-	const up = poll('Uplink address', async () => ({ v: await uplink() }), 30000);
+	const up = poll('Uplink address', async () => ({ v: await uplink() }), 30000, ['net']);
 	const notice = $derived(wanNotice(classifyWan(up.data?.v?.['ipv4-address']?.[0]?.address)));
 </script>
 

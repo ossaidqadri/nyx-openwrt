@@ -18,7 +18,7 @@
 	import { list, uci } from '$lib/uci';
 	import { radioForBand, setUplinkNetwork } from '$lib/wifi-write';
 
-	const ifs = poll('Interfaces', interfaces, 5000);
+	const ifs = poll('Interfaces', interfaces, 5000, ['net']);
 	const wifi = poll('Wi-Fi', radios, 15000);
 	const joined = $derived(wifi.data?.find((r) => r.mode === 'Uplink'));
 	/** The interface that currently holds the default route is the one the internet comes through. */
