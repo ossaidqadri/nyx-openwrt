@@ -7,4 +7,4 @@
 @source '../routes';
 @source '../lib/*.ts';
 @source '../lib/components/*.svelte';
-@source '../lib/components/ui/{alert,alert-dialog,badge,button,card,chart,checkbox,command,dialog,field,input,input-group,label,native-select,radio-group,separator,sheet,sidebar,skeleton,sonner,switch,table,textarea,tooltip}';
+@source '../lib/components/ui/{alert,alert-dialog,badge,button,card,checkbox,command,dialog,field,input,input-group,label,native-select,radio-group,separator,sheet,sidebar,skeleton,sonner,switch,table,textarea,tooltip}';
