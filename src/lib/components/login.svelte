@@ -121,7 +121,7 @@
 
 <main
 	{onpointermove}
-	class="relative grid min-h-svh grid-cols-1 place-items-center overflow-hidden bg-[oklch(0.17_0.04_270)] p-4"
+	class="relative grid min-h-svh grid-cols-1 place-items-center overflow-clip bg-[oklch(0.17_0.04_270)] p-4"
 	style:background-image="radial-gradient(ellipse 120% 60% at 50% 110%, {sky.glow}, transparent 70%)"
 >
 	<div
@@ -176,12 +176,12 @@
 		{/each}
 	</div>
 
-	<div class="relative grid w-full max-w-sm grid-cols-1 gap-6 [@media(max-height:480px)]:gap-3">
+	<div class="relative grid w-full max-w-sm grid-cols-1 gap-6 landscape:max-lg:gap-3">
 		<div class="rise grid grid-cols-1 justify-items-center gap-3 text-center">
 			<!-- dark lines on the night sky; plates take the sky's colour so they stay opaque without showing as boxes -->
 			<div
 				data-theme="dark"
-				class="-my-6 w-[min(24rem,50svh)] max-w-full [@media(min-height:700px)]:-my-10 [@media(max-height:480px)]:hidden [--hairline-edge:#a3a6b4] [--hairline-hi:#f5f6fa] [--hairline-lo:#3b3e4c] [--hairline-mid:#666a7a] [--hairline-plate:oklch(0.17_0.04_270)]"
+				class="-my-6 w-full max-w-72 sm:-my-10 sm:max-w-96 landscape:max-lg:hidden [--hairline-edge:#a3a6b4] [--hairline-hi:#f5f6fa] [--hairline-lo:#3b3e4c] [--hairline-mid:#666a7a] [--hairline-plate:oklch(0.17_0.04_270)]"
 			>
 				<HairlineFigure name="router" online={status && status === 'online'} class="w-full">
 					{#snippet fallback()}
@@ -195,7 +195,7 @@
 			</div>
 		</div>
 
-		<form bind:this={form} onsubmit={submit} class="rise grid gap-4 rounded-2xl border bg-card/95 p-4 sm:p-6 shadow-2xl backdrop-blur [animation-delay:120ms]">
+		<form bind:this={form} onsubmit={submit} class="rise grid grid-cols-1 gap-4 rounded-2xl border bg-card/95 p-4 sm:p-6 shadow-2xl backdrop-blur [animation-delay:120ms]">
 			<div class="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2">
 				<RouterIcon class="size-5 shrink-0 text-muted-foreground" />
 				<div class="min-w-0 flex-1 text-sm">
