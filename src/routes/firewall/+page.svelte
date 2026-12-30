@@ -10,14 +10,14 @@
 	import { firewallDefault, policyLabel } from '$lib/labels';
 	import { netName } from '$lib/names.svelte';
 	import { firewall } from '$lib/network';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { raw, tag } from '$lib/raw.svelte';
 	import { stage } from '$lib/stage';
 	import { isOn, list, uci } from '$lib/uci';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 	import { ipv4 } from '$lib/validate';
 
-	const fw = poll('Firewall', firewall, 30000);
+	const fw = poll('Firewall', firewall, SETTINGS_MS);
 
 	const baseFields: FormField[] = [
 		{ key: 'name', label: 'Name' },

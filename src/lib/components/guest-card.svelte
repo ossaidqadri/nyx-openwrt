@@ -8,7 +8,7 @@
 	import { GUEST, guestPlan, guestSections, validPassphrase } from '$lib/guest';
 	import { bandLabel } from '$lib/labels';
 	import { interfaces } from '$lib/network';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { list, type UciOp, uci } from '$lib/uci';
 	import { deleteOption, deleteSection, runOps, setOptions } from '$lib/uci-write';
@@ -33,7 +33,7 @@
 				main: wireless.find((s) => s.type === 'wifi-iface' && s.v.mode === 'ap' && list(s.v.network).includes('lan'))
 			};
 		},
-		30000
+		SETTINGS_MS
 	);
 	const g = $derived(cfg.data);
 	const ssid = $derived(String(g?.aps[0]?.v.ssid ?? ''));

@@ -10,14 +10,14 @@
 	import { netName } from '$lib/names.svelte';
 	import { dhcpConfig } from '$lib/network';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { raw, tag } from '$lib/raw.svelte';
 	import { stage } from '$lib/stage';
 	import { isOn, list, uci } from '$lib/uci';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 	import { ipv4 } from '$lib/validate';
 
-	const d = poll('DHCP', dhcpConfig, 30000);
+	const d = poll('DHCP', dhcpConfig, SETTINGS_MS);
 
 	const fields: FormField[] = [
 		{ key: 'name', label: 'Hostname' },

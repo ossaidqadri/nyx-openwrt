@@ -16,13 +16,13 @@
 		routerOffset,
 		setBedtime
 	} from '$lib/pause-write';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { uci } from '$lib/uci';
 
 	const list = poll('Devices', devices);
 	// The staged view, so a pause shows as set as soon as it is staged.
-	const fw = poll('Firewall rules', () => uci('firewall'), 15000);
+	const fw = poll('Firewall rules', () => uci('firewall'), SETTINGS_MS);
 	const mbit = (kbit?: number) => (kbit ? `${Math.round(kbit / 1000)}` : '');
 	// The offset barely changes; the clock itself ticks here so an expired pause shows as such on time.
 	const offset = poll('Router clock', async () => ({ ms: await routerOffset() }), 300000);

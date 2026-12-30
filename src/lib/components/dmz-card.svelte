@@ -6,13 +6,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { DMZ, dmzValues, findDmz } from '$lib/dmz';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { uci } from '$lib/uci';
 	import { addSection, deleteSection, setOptions } from '$lib/uci-write';
 	import { ipv4 } from '$lib/validate';
 
-	const fw = poll('Firewall', () => uci('firewall'), 15000);
+	const fw = poll('Firewall', () => uci('firewall'), SETTINGS_MS);
 	const devs = poll('Devices', devices, 60000);
 	const dmz = $derived(fw.data && findDmz(fw.data));
 	const ip = $derived(dmz ? String(dmz.v.dest_ip ?? '') : '');

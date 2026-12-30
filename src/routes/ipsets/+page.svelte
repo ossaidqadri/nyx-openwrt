@@ -6,11 +6,11 @@
 	import { Button } from '$lib/components/ui/button';
 	import { type IpSet, ipsets } from '$lib/network';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 
-	const sets = poll('IP sets', ipsets, 30000);
+	const sets = poll('IP sets', ipsets, SETTINGS_MS);
 
 	const fields: FormField[] = [
 		{ key: 'name', label: 'Name', hint: 'Letters, digits and underscores; rules refer to the set by this name' },

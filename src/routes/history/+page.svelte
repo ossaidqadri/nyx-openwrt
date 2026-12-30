@@ -5,10 +5,10 @@
 	import { inverse, noUndoReason } from '$lib/history';
 	import { loadHistory } from '$lib/history-store';
 	import { CONFIG_LABEL, describe, stageUndo } from '$lib/history-ui';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { tag } from '$lib/raw.svelte';
 
-	const log = poll('Change history', loadHistory, 15000);
+	const log = poll('Change history', loadHistory, SETTINGS_MS);
 	const rows = $derived(
 		log.data?.map((e, i) => ({
 			id: String(i),

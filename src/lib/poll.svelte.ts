@@ -2,6 +2,9 @@ import { toast } from 'svelte-sonner';
 import { changes } from './changes.svelte';
 import { repeat } from './repeat';
 
+/** For polls that only read settings: they re-read after every change made here, so this just catches edits made elsewhere. */
+export const SETTINGS_MS = 60000;
+
 /**
  * Runs `fn` now and every `ms` while the tab is visible. Call during component init. Failures toast once per outage.
  */

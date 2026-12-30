@@ -7,12 +7,12 @@
 	import { netName } from '$lib/names.svelte';
 	import { firewall, type NatRule } from '$lib/network';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { addSection, deleteOption, deleteSection, setOptions } from '$lib/uci-write';
 	import { ipv4Cidr as ipv4 } from '$lib/validate';
 
-	const fw = poll('NAT rules', firewall, 30000);
+	const fw = poll('NAT rules', firewall, SETTINGS_MS);
 
 	const port = /^\d{1,5}(-\d{1,5})?$/;
 	const base: FormField[] = [

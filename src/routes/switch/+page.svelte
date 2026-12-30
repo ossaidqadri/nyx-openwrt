@@ -5,7 +5,7 @@
 	import FormDialog, { type FormField } from '$lib/components/form-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { pendingDelete } from '$lib/pending-delete.svelte';
-	import { poll } from '$lib/poll.svelte';
+	import { poll, SETTINGS_MS } from '$lib/poll.svelte';
 	import { stage } from '$lib/stage';
 	import { ofType, uci } from '$lib/uci';
 	import { addSection, deleteSection, setOptions } from '$lib/uci-write';
@@ -21,7 +21,7 @@
 				ports: String(s.v.ports ?? ''),
 				description: String(s.v.description ?? '')
 			})),
-		30000
+		SETTINGS_MS
 	);
 
 	const fields: FormField[] = [
